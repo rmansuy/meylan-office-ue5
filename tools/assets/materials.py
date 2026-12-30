@@ -321,12 +321,12 @@ def make_mark():
     make_sprite("M_Mark", MARK_CODE, ["Seed", "Steel"])
 
 
-def make_model_material():
+def make_model_material(name="M_Model", people=False):
     """For the furniture: a color, a relief (slopes with green upwards), the roughness in green and the metal in blue."""
-    graph = Graph("/Game/Materials/M_Model")
+    graph = Graph("/Game/Materials/" + name)
     graph.material.set_editor_property("two_sided", True)
-    graph.material.set_editor_property("used_with_instanced_static_meshes", True)
-    graph.material.set_editor_property("used_with_nanite", True)
+    for use in ("used_with_skeletal_mesh",) if people else ("used_with_instanced_static_meshes", "used_with_nanite"):
+        graph.material.set_editor_property(use, True)
     kinds = unreal.MaterialSamplerType
     white, flat, black = (unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"),
                           unreal.load_asset("/Engine/EngineMaterials/FlatNormal"), unreal.load_asset("/Engine/EngineResources/Black"))

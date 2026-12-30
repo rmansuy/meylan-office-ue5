@@ -30,7 +30,10 @@ They are described in `Source/MeylanOffice/Rules/game/arsenal.cpp`.
 - `Import/furniture`, `Import/trees`: the furniture and the trees; where they come from is in their `LICENSE.txt`.
 - `Content/Vehicles`, `Content/Weapons`: the car and the pistol that come with Unreal Engine, under the licence of Epic.
 - `Tests` and `Source/MeylanOffice/Tests`: the unit tests of the rules, and of the stage.
-- `Content/Characters`: the mannequins that come with Unreal, only to be used with Unreal.
+- `Import/people`: the bodies of Lolo and of the hackers, from the Microsoft Rocketbox library, under the MIT licence of their `LICENSE.txt`.
+  Their pictures are smaller than the originals, and some were repainted: dark clothes, masks and gloves, a red jacket, "FIREWALL" labels.
+- `Content/Characters`: these bodies, and the mannequins that come with Unreal, only to be used with Unreal: they are the arms of the player
+  and their animations are made to fit the bodies (`tools/make_assets.sh people`).
 
 ## Checking without playing
 

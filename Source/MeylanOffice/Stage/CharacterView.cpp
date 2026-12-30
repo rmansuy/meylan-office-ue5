@@ -4,7 +4,6 @@
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/BlendSpace.h"
 #include "Engine/SkeletalMesh.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 #include "Stage/BlockMesh.h"
 #include "Stage/Units.h"
@@ -12,17 +11,18 @@
 
 namespace
 {
-const FString Mannequins = TEXT("/Game/Characters/Mannequins/");
+const FString People = TEXT("/Game/Characters/People/");
+const FName Head(TEXT("Bip01-Head")), Chest(TEXT("Bip01-Spine2"));
 
 template <typename T>
 T* Load(const FString& Name)
 {
-	return LoadObject<T>(nullptr, *(Mannequins + Name + TEXT(".") + FPaths::GetBaseFilename(Name)));
+	return LoadObject<T>(nullptr, *(People + Name + TEXT(".") + FPaths::GetBaseFilename(Name)));
 }
 
 constexpr float CrouchTime = 0.15f;  // of a landing: the knees are bent
 
-// The mannequins look to the right of their component.
+// The bodies look to the right of their component.
 const FQuat Ahead(FVector::UpVector, -UE_HALF_PI);
 }
 
@@ -33,37 +33,42 @@ UCharacterView::UCharacterView()
 	bCastDynamicShadow = true;
 }
 
+void UCharacterView::TakeBody(const FString& Name)
+{
+	SetSkeletalMesh(Load<USkeletalMesh>(TEXT("SKM_") + Name));
+	Walking = Load<UBlendSpace>(TEXT("Anims/BS_Idle_Walk_Run"));
+	// What was not given a material is not worn: a weapon, locks of hair.
+	const TArray<FSkeletalMaterial>& Slots = GetSkeletalMeshAsset()->GetMaterials();
+	for (int32 I = 0; I < Slots.Num(); ++I)
+		if (!Slots[I].MaterialInterface) ShowMaterialSection(I, I, false, 0);
+}
+
 void UCharacterView::DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces)
 {
-	SetSkeletalMesh(Load<USkeletalMesh>(TEXT("Meshes/SKM_Manny_Simple")));
-	Walking = Load<UBlendSpace>(TEXT("Anims/Unarmed/BS_Idle_Walk_Run"));
-	const CharacterModel Drawn = CharacterModel::hacker(Kind);
-	Paint(FLinearColor(Drawn.clothes().x, Drawn.clothes().y, Drawn.clothes().z), 0.75f);
-	Wear(Drawn, Surfaces);
+	const TCHAR* Names[] = {TEXT("regular"), TEXT("runner"), TEXT("brute"), TEXT("boss")};
+	TakeBody(Names[static_cast<int32>(Kind)]);
+	Wear(CharacterModel::hacker(Kind), Surfaces);
 	SetRelativeScale3D(FVector(HackerSpec::of(Kind).size));
 }
 
 void UCharacterView::DressLolo(USurfaceLibrary& Surfaces)
 {
-	SetSkeletalMesh(Load<USkeletalMesh>(TEXT("Meshes/SKM_Quinn_Simple")));
-	Walking = Load<UBlendSpace>(TEXT("Anims/Unarmed/BS_Idle_Walk_Run"));
-	Hanging = Load<UAnimSequence>(TEXT("Anims/Unarmed/Jump/MM_Fall_Loop"));
-	for (const TCHAR* Name : {TEXT("01"), TEXT("02")}) Punches.Add(Load<UAnimSequence>(FString(TEXT("Anims/Unarmed/Attack/MM_Attack_")) + Name));
-	Crouching = Load<UAnimSequence>(TEXT("Anims/Unarmed/Jump/MM_Land"));
-	Paint(FLinearColor(0.35f, 0.52f, 0.85f), 0.7f);
+	TakeBody(TEXT("lolo"));
+	Hanging = Load<UAnimSequence>(TEXT("Anims/MM_Fall_Loop"));
+	for (const TCHAR* Name : {TEXT("01"), TEXT("02")}) Punches.Add(Load<UAnimSequence>(FString(TEXT("Anims/MM_Attack_")) + Name));
+	Crouching = Load<UAnimSequence>(TEXT("Anims/MM_Land"));
 	Wear(CharacterModel::lolo(), Surfaces);
+	HideBoneByName(Head, PBO_None);  // the one with the picture is in its place
 }
 
 void UCharacterView::Wear(const CharacterModel& Drawn, USurfaceLibrary& Surfaces)
 {
-	FBlockMesh OnNeck, OnChest;
-	if (Drawn.face()) OnNeck.Add(*Drawn.face(), true);
-	for (const Box& Block : Drawn.boxes()) OnNeck.Add(Block);
-	Attach(OnNeck, TEXT("neck_02"), Surfaces);
-	HideBoneByName(TEXT("head"), PBO_None);
-	if (Drawn.chest().empty()) return;
+	FBlockMesh OnHead, OnChest;
+	if (Drawn.face()) OnHead.Add(*Drawn.face(), true);
+	for (const Box& Block : Drawn.boxes()) OnHead.Add(Block);
 	for (const Box& Block : Drawn.chest()) OnChest.Add(Block);
-	Attach(OnChest, TEXT("spine_04"), Surfaces);
+	if (Drawn.face() || !Drawn.boxes().empty()) Attach(OnHead, Head, Surfaces);
+	if (!Drawn.chest().empty()) Attach(OnChest, Chest, Surfaces);
 }
 
 void UCharacterView::Attach(const FBlockMesh& Triangles, FName Bone, USurfaceLibrary& Surfaces)
@@ -77,23 +82,11 @@ void UCharacterView::Attach(const FBlockMesh& Triangles, FName Bone, USurfaceLib
 	UProceduralMeshComponent* Worn = NewObject<UProceduralMeshComponent>(GetOwner(), NAME_None, RF_Transient);
 	Worn->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Triangles.Show(*Worn, Surfaces);
-	// The space of the drawing looks along +X, the one of the mannequin along +Y; its neck is 144 cm high.
-	const FTransform Drawing(Ahead.Inverse(), FVector(0, 0, PlaceOf(TEXT("neck_02")).GetLocation().Z - 144));
+	// The space of the drawing looks along +X, the one of the body along +Y.
+	const FTransform Drawing(Ahead.Inverse());
 	Worn->SetupAttachment(this, Bone);
 	Worn->SetRelativeTransform(Drawing.GetRelativeTransform(PlaceOf(Bone)));
 	Worn->RegisterComponent();
-}
-
-void UCharacterView::Paint(FLinearColor Color, float Roughness)
-{
-	for (int32 I = 0; I < GetNumMaterials(); ++I)
-		if (UMaterialInstanceDynamic* Material = CreateDynamicMaterialInstance(I))
-		{
-			Material->SetVectorParameterValue(TEXT("Paint Tint"), Color);
-			Material->SetVectorParameterValue(TEXT("LogoTint"), FLinearColor::Black);
-			Material->SetScalarParameterValue(TEXT("MetalPaintRoughness"), Roughness);
-			Material->SetScalarParameterValue(TEXT("MetalPaintMetallic"), 0);
-		}
 }
 
 void UCharacterView::Show(const Hacker& Who, float Seconds)
@@ -135,8 +128,8 @@ void UCharacterView::Fall()
 	if (IsSimulatingPhysics()) return;
 	SetCollisionProfileName(TEXT("Ragdoll"));
 	SetSimulatePhysics(true);
-	// Pushed backwards by the shot; the mannequin looks along its Y axis.
-	AddImpulse(GetRightVector() * -220, TEXT("spine_03"), true);
+	// Pushed backwards by the shot; the body looks along its Y axis.
+	AddImpulse(GetRightVector() * -220, Chest, true);
 }
 
 void UCharacterView::Walk(const Character& Body, float Seconds)

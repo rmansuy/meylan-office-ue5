@@ -1,5 +1,7 @@
 #include "Misc/AutomationTest.h"
 
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/BlendSpace.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PoseableMeshComponent.h"
@@ -309,7 +311,7 @@ bool FHackerFallsTest::RunTest(const FString&)
 	Stage.Play(0.2f);
 	TestEqual(TEXT("alive, the body is where the rules say"), View->GetComponentLocation(), Feet, 0.1f);
 	TestFalse(TEXT("and moved by them"), View->IsSimulatingPhysics());
-	const double Standing = View->GetBoneLocation(TEXT("pelvis")).Z - Feet.Z;
+	const double Standing = View->GetBoneLocation(TEXT("Bip01-Pelvis")).Z - Feet.Z;
 	TestTrue(TEXT("it stands"), Standing > 70);
 
 	Who.health = 0;
@@ -321,7 +323,7 @@ bool FHackerFallsTest::RunTest(const FString&)
 		Stage.Play(0.1f);
 	}
 	// Straight from the physics: without a screen, Unreal does not move the bones after them.
-	const double Lying = View->GetBodyInstance(TEXT("pelvis"))->GetUnrealWorldTransform().GetLocation().Z - Feet.Z;
+	const double Lying = View->GetBodyInstance(TEXT("Bip01-Pelvis"))->GetUnrealWorldTransform().GetLocation().Z - Feet.Z;
 	TestTrue(FString::Printf(TEXT("it lies on the floor, not under it: %.0f cm"), Lying), Lying > 0 && Lying < 45);
 	return true;
 }
@@ -344,10 +346,38 @@ bool FHackerKindsTest::RunTest(const FString&)
 		TArray<USceneComponent*> Worn;
 		View->GetChildrenComponents(true, Worn);
 		const FString Name = UTF8_TO_TCHAR(Who.spec().name);
-		TestEqual(Name + TEXT(" wears a head, and the strong ones something on the chest"), Worn.Num(), I < static_cast<int32>(HackerKind::Brute) ? 1 : 2);
-		const FBox Head = Worn[0]->Bounds.GetBox();
-		const double Eyes = FUnits::Place(Who.body.feet()).Z + 165 * Who.spec().size;
-		TestTrue(Name + TEXT(" is as tall as the shots expect"), Head.Min.Z < Eyes && Head.Max.Z > Eyes);
+		const int32 Expected[] = {1, 1, 0, 2};  // eyes that shine; headphones; nothing; a mask with a crown, and a chain
+		TestEqual(Name + TEXT(" wears what makes them easy to know"), Worn.Num(), Expected[I]);
+		const double Head = View->GetSocketLocation(TEXT("Bip01-Head")).Z, Size = Who.spec().size;
+		const double Eyes = FUnits::Place(Who.body.feet()).Z + 165 * Size;
+		TestTrue(Name + TEXT(" is as tall as the shots expect"), Head < Eyes && Head + 25 * Size > Eyes);
+		for (const FSkeletalMaterial& Slot : View->GetSkeletalMeshAsset()->GetMaterials())
+			if (Slot.MaterialSlotName.ToString().Contains(TEXT("body"))) TestNotNull(Name + TEXT(" has clothes"), Slot.MaterialInterface.Get());
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWalkTest, "Meylan.Stage.PeopleWalkOnTheGround", Flags)
+bool FWalkTest::RunTest(const FString&)
+{
+	FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	UCharacterView* View = AddTo<UCharacterView>(*Office);
+	View->DressHacker(HackerKind::Regular, Office->GetSurfaces());
+	UBlendSpace* Walking = LoadObject<UBlendSpace>(nullptr, TEXT("/Game/Characters/People/Anims/BS_Idle_Walk_Run.BS_Idle_Walk_Run"));
+	if (!TestNotNull(TEXT("the walk is there"), Walking)) return false;
+	View->PlayAnimation(Walking, true);
+	for (const float Speed : {0.0f, 230.0f, 500.0f})
+	{
+		View->GetSingleNodeInstance()->SetBlendSpacePosition(FVector(0, Speed, 0));
+		double Lowest = 1000;
+		for (int32 I = 0; I < 20; ++I)
+		{
+			Stage.Play(0.06f);
+			for (const TCHAR* Foot : {TEXT("Bip01-L-Foot"), TEXT("Bip01-R-Foot")})
+				Lowest = FMath::Min(Lowest, View->GetBoneLocation(Foot).Z - View->GetComponentLocation().Z);
+		}
+		TestTrue(FString::Printf(TEXT("at %.0f cm/s the ankles come down to %.0f cm"), Speed, Lowest), Lowest > 4 && Lowest < 16);
 	}
 	return true;
 }

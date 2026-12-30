@@ -8,8 +8,8 @@
 #include "game/hacker_spec.h"
 #include "game/lolo.h"
 
-// The heads of the characters and what they wear on the chest, as boxes with round edges, looking
-// towards -Z with the feet at 0. Their bodies are the mannequins of Unreal.
+// What the characters wear on the head and on the chest, as boxes with round edges, looking towards -Z
+// with the feet at 0. Their bodies are in Content/Characters/People.
 class CharacterModel {
 public:
     static CharacterModel hacker(HackerKind kind);
@@ -20,7 +20,6 @@ public:
 
     const std::vector<Box>& boxes() const { return boxes_; }
     const std::vector<Box>& chest() const { return chest_; }
-    Vec3 clothes() const { return clothes_; }  // color of the body
     // The head whose front shows the picture of the face, if there is one.
     const std::optional<Box>& face() const { return face_; }
 
@@ -28,11 +27,9 @@ private:
     void add(Vec3 center, Vec3 size, Vec3 color, Surface surface = {}, float round = 0);  // round: radius of the edges
 
     void wear(Vec3 center, Vec3 size, Vec3 color, Surface surface = {}, float round = 0);  // on the chest
-    void add_hood(Vec3 cloth, Vec3 eyes);
-    void dress_brute();
+    void add_eyes(Vec3 color);
     void dress_boss();
 
     std::vector<Box> boxes_, chest_;
-    Vec3 clothes_;
     std::optional<Box> face_;
 };

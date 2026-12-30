@@ -13,7 +13,7 @@ class UBlendSpace;
 class UProceduralMeshComponent;
 class USurfaceLibrary;
 
-// The body of Lolo or of a hacker: a mannequin of Unreal, moved by the rules of the game.
+// The body of Lolo or of a hacker, moved by the rules of the game with the animations of Unreal.
 UCLASS()
 class UCharacterView : public USkeletalMeshComponent
 {
@@ -32,8 +32,8 @@ private:
 	void Walk(const Character& Body, float Seconds);
 	void Fall();  // the physics of Unreal move the body from there
 	void Play(UAnimSequence* Animation);
-	void Paint(FLinearColor Color, float Roughness);
-	// A head in place of the one of the mannequin, and what is worn on the chest.
+	void TakeBody(const FString& Name);
+	// What is worn on the head and on the chest.
 	void Wear(const CharacterModel& Drawn, USurfaceLibrary& Surfaces);
 	void Attach(const class FBlockMesh& Triangles, FName Bone, USurfaceLibrary& Surfaces);
 
