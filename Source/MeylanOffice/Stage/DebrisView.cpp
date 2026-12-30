@@ -30,9 +30,8 @@ UInstancedStaticMeshComponent* UDebrisView::AddKind(const TCHAR* Mesh, UMaterial
 
 void UDebrisView::Make(USurfaceLibrary& Surfaces)
 {
-	FSurfaceKey Plain, Spark, Bit, Glass;
+	FSurfaceKey Plain, Spark, Glass;
 	Spark.Light = Glow::Lamp;
-	Bit.Light = Glow::Led;
 	Glass.bGlass = Glass.bShard = true;
 	const auto Load = [](const TCHAR* Name) { return LoadObject<UMaterialInterface>(nullptr, Name); };
 	for (int32 I = 0; I < static_cast<int32>(Debris::Look::Count); ++I)
@@ -40,7 +39,8 @@ void UDebrisView::Make(USurfaceLibrary& Surfaces)
 		{
 		case Debris::Look::Tracer:
 		case Debris::Look::Spark: Kinds.Add(AddKind(Block, Surfaces.Find(Spark, true))); break;
-		case Debris::Look::Bit: Kinds.Add(AddKind(Block, Surfaces.Find(Bit, true))); break;
+		case Debris::Look::Drop:
+		case Debris::Look::Flesh: Kinds.Add(AddKind(TEXT("/Engine/BasicShapes/Sphere.Sphere"), Surfaces.Find(Plain, true))); break;
 		case Debris::Look::Shard: Kinds.Add(AddKind(TEXT("/Engine/BasicShapes/Cube.Cube"), Surfaces.Find(Glass, true))); break;
 		case Debris::Look::Case:
 		case Debris::Look::Shell: Kinds.Add(AddKind(Cylinder, Surfaces.Find(Plain, true))); break;
@@ -89,7 +89,7 @@ void UDebrisView::Show(const Debris& Flying, const std::vector<Hit>& Marks, Vec3
 		else
 		{
 			const bool bCase = Piece.look == Debris::Look::Case;
-			Group.Data.Append({bCase ? 0.28f : 0.7f, bCase ? 0.9f : 0.0f, 1});
+			Group.Data.Append({bCase ? 0.28f : Piece.look == Debris::Look::Drop || Piece.look == Debris::Look::Flesh ? 0.18f : 0.7f, bCase ? 0.9f : 0.0f, 1});
 		}
 		Place.SetScale3D(FUnits::Size(Piece.drawn()).ComponentMax(FVector(0.01)) / 100.0);
 		Group.Places.Add(Place);

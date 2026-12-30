@@ -18,6 +18,8 @@ constexpr float kBetweenEngines = 0.35f;
 constexpr float kNoises = 0.6f;        // volume of all that is not a voice
 constexpr float kUnderVoice = 0.12f;   // and while somebody talks
 constexpr float kShotUnderVoice = 0.3f;  // the player must still feel the pistol
+constexpr float kPainUnderVoice = 0.6f;  // a scream goes through everything
+constexpr float kScream = 0.9f;        // seconds
 constexpr float kCaseFalls = 0.6f;     // seconds after the shot
 constexpr float kShellFalls = 1.0f;
 constexpr float kClose = 12.0f;        // Lolo sees the hackers and stands up to them
@@ -36,25 +38,28 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
         stride_ = 0;
         silence_ = kBeforeFirstLine;
         rotor_ = engine_ = case_ = 0;
+        crying_.clear();
         return cues;
     }
     if (game.shots() > shots_) hear_shot(game, cues);
     hear_cases(game, dt, cues);
     hear_weapon(game.arsenal(), cues);
     hear_gunfire(game, cues);
+    hear_pain(game, dt, cues);
     hear_steps(game, cues);
     hear_vehicles(game, dt, cues);
+    if (game.arsenal().has(WeaponKind::Axe) && !has_axe_) cues.push_back({"hero_axe", {}, 1, false, true});
     if (game.mission()) {
         // One voice at a time: Lolo lets the player jump first.
         const Arrival::Phase phase = game.arrival().phase();
         const bool jumping = phase == Arrival::Phase::Aboard || phase == Arrival::Phase::Falling;
-        if (!game.health().down()) hear_mission(*game.mission(), dt, talking || jumping, cues);
+        if (!game.health().down()) hear_mission(*game.mission(), dt, talking || jumping || (game.arsenal().has(WeaponKind::Axe) && !has_axe_), cues);
     }
     const bool voice = talking || std::any_of(cues.begin(), cues.end(), [](const SoundCue& cue) { return cue.voice(); });
     for (SoundCue& cue : cues) {
         if (cue.voice()) continue;
         cue.volume *= kNoises;
-        if (voice) cue.volume *= !cue.place && cue.name == game.arsenal().spec().sound ? kShotUnderVoice : kUnderVoice;
+        if (voice) cue.volume *= cue.name.starts_with("scream") ? kPainUnderVoice : !cue.place && cue.name == game.arsenal().spec().sound ? kShotUnderVoice : kUnderVoice;
     }
     remember(game);
     return cues;
@@ -64,6 +69,8 @@ void SoundDirector::remember(const Game& game) {
     elapsed_ = game.elapsed();
     shots_ = game.shots();
     clicks_ = game.arsenal().clicks();
+    swings_ = game.arsenal().swings();
+    has_axe_ = game.arsenal().has(WeaponKind::Axe);
     reloads_ = game.arsenal().reloads();
     weapon_ = game.arsenal().kind();
     const float spin = game.arsenal().spin();
@@ -73,25 +80,29 @@ void SoundDirector::remember(const Game& game) {
     phase_ = game.arrival().phase();
     walked_.clear();
     aiming_.clear();
+    health_.clear();
     wounds_ = game.health().wounds();
     down_ = game.health().down();
     if (!game.mission()) return;
     const Mission& mission = *game.mission();
     for (const Hacker& hacker : mission.hackers()) {
         walked_.push_back(hacker.body.walked());
+        health_[hacker.number] = hacker.health;
         if (hacker.aiming > 0) aiming_.insert(hacker.number);
     }
     wave_ = mission.wave();
     hackers_left_ = mission.hackers_left();
     kidnapped_ = mission.kidnapper() != nullptr;
     punches_ = mission.lolo().punches();
+    lolo_has_axe_ = mission.lolo().has_axe();
     truck_ = mission.truck().state();
     state_ = mission.state();
 }
 
 void SoundDirector::hear_shot(const Game& game, std::vector<SoundCue>& cues) const {
     const WeaponKind kind = game.arsenal().kind();
-    cues.push_back({game.arsenal().spec().sound, {}, kind == WeaponKind::MachineGun ? 0.6f : 0.8f});
+    const bool axe = kind == WeaponKind::Axe;  // it was heard when the arms moved
+    if (!axe) cues.push_back({game.arsenal().spec().sound, {}, kind == WeaponKind::MachineGun ? 0.6f : 0.8f});
     const auto hit = [&](HitKind kind) {
         return std::find_if(game.hits().begin(), game.hits().end(), [&](const Hit& one) { return one.kind == kind; });
     };
@@ -99,6 +110,7 @@ void SoundDirector::hear_shot(const Game& game, std::vector<SoundCue>& cues) con
     if (game.mission())
         for (const Hacker& hacker : game.mission()->hackers())
             if (hacker.hurt == 1) {  // just now
+                if (axe) cues.push_back({"axe_hit", {}, 0.9f});
                 cues.push_back({hacker.alive() ? "hit" : "down", hacker.body.feet() + Vec3{0, 1, 0}});
                 return;
             }
@@ -111,11 +123,12 @@ void SoundDirector::hear_shot(const Game& game, std::vector<SoundCue>& cues) con
 // The empty case touches the floor a little after the shot. When there are many, not all are heard.
 void SoundDirector::hear_cases(const Game& game, float dt, std::vector<SoundCue>& cues) {
     if (case_ > 0 && (case_ -= dt) <= 0) cues.push_back({"case", game.feet(), 0.3f});
-    if (game.shots() > shots_ && case_ <= 0) case_ = game.arsenal().kind() == WeaponKind::Shotgun ? kShellFalls : kCaseFalls;
+    if (game.shots() > shots_ && case_ <= 0 && game.arsenal().spec().reach == 0) case_ = game.arsenal().kind() == WeaponKind::Shotgun ? kShellFalls : kCaseFalls;
 }
 
 void SoundDirector::hear_weapon(const Arsenal& arsenal, std::vector<SoundCue>& cues) const {
     if (arsenal.clicks() > clicks_) cues.push_back({"empty", {}, 0.7f});
+    if (arsenal.swings() > swings_) cues.push_back({arsenal.spec().sound, {}, 0.8f});
     if (arsenal.kind() != weapon_) cues.push_back({"take", {}, 0.6f});
     if (arsenal.spin() > spin_ && !faster_) cues.push_back({"barrels_start", {}, 0.6f});
     if (arsenal.spin() < spin_ && faster_) cues.push_back({"barrels_stop", {}, 0.6f});
@@ -135,6 +148,28 @@ void SoundDirector::hear_gunfire(const Game& game, std::vector<SoundCue>& cues) 
     if (!game.stray().empty()) cues.push_back({game.stray().front().kind == HitKind::Glass ? "glass" : "wall", game.stray().front().place, 0.7f});
     if (game.health().wounds() > wounds_) cues.push_back({"wound", {}, 0.9f});
     if (game.health().down() && !down_) cues.push_back({"lost", {}, 0.6f});
+}
+
+// One scream at a time for each of them; the last one is always heard, but not without a head.
+void SoundDirector::hear_pain(const Game& game, float dt, std::vector<SoundCue>& cues) {
+    for (auto& [who, left] : crying_) left -= dt;
+    float& player = crying_[-1];
+    if (game.health().wounds() > wounds_ && player <= 0) {
+        cues.push_back({"scream_player", {}, 0.9f});
+        player = kScream;
+    }
+    if (!game.mission()) return;
+    for (const Hacker& hacker : game.mission()->hackers()) {
+        const auto before = health_.find(hacker.number);
+        if (before == health_.end() || hacker.health >= before->second) continue;
+        if (!hacker.alive()) {
+            cues.push_back({"gore", hacker.body.feet() + Vec3{0, 1, 0}, 1});
+            if (!hacker.headless) cues.push_back({"scream_death", mouth(hacker), 1});
+        } else if (float& left = crying_[hacker.number]; left <= 0) {
+            cues.push_back({"scream_hurt", mouth(hacker), 1});
+            left = kScream;
+        }
+    }
 }
 
 void SoundDirector::hear_steps(const Game& game, std::vector<SoundCue>& cues) {
@@ -182,7 +217,8 @@ void SoundDirector::hear_mission(const Mission& mission, float dt, bool talking,
     };
     const bool kidnapped = mission.kidnapper() != nullptr;
     const bool punched = mission.lolo().punches() > punches_;
-    if (punched) cues.push_back({"punch", lolo, 1});
+    const bool axe = mission.lolo().has_axe();
+    if (punched) cues.push_back({axe ? "axe_hit" : "punch", lolo, 1});
 
     if (mission.state() != Mission::State::Playing) {
         if (state_ != Mission::State::Playing) return;
@@ -201,6 +237,8 @@ void SoundDirector::hear_mission(const Mission& mission, float dt, bool talking,
     if (mission.hackers_left() == 0 && hackers_left_ > 0 && mission.wave() < Mission::waves())
         return say("lolo_relieved", kBetweenLines);
 
+    if (axe && !lolo_has_axe_) return say("lolo_axe", kBetweenLines);
+
     if (talking) return;
     const Hacker* boss = mission.boss();
     const auto boss_says = [&](const char* line) {
@@ -213,7 +251,7 @@ void SoundDirector::hear_mission(const Mission& mission, float dt, bool talking,
         return boss_says("boss_here");
     }
     boss_known_ = boss != nullptr;
-    if (punched && silence_ < kBetweenLines / 2) return say("lolo_punch", kBetweenLines);
+    if (punched && silence_ < kBetweenLines / 2) return say(axe ? "lolo_chop" : "lolo_punch", kBetweenLines);
     silence_ -= dt;
     if (silence_ > 0) return;
     if (boss && boss_talks_next_) return boss_says("boss_taunt");

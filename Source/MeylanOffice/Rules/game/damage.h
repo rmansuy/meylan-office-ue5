@@ -6,6 +6,7 @@ struct Damage {
     int head;
     float near = 1000;  // metres
     float far = 1000;
+    bool severs = false;  // the last blow takes the head off
 
     int at(float distance, bool in_head) const;
 };

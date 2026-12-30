@@ -20,8 +20,10 @@ constexpr float kStepHeight = 0.25f;     // climbed without jumping
 constexpr float kClimbSmoothing = 12.0f;  // how fast the eyes follow, per second
 constexpr float kGap = 0.001f;  // kept between the player and a wall, against rounding errors
 constexpr std::size_t kMaxImpacts = 200;
-constexpr Vec3 kBits{0.25f, 1.00f, 0.35f};  // what the hackers are made of
+constexpr Vec3 kBlood{0.30f, 0.004f, 0.006f};
 constexpr float kLookingDown = -0.45f;  // from the helicopter
+constexpr float kArm = 1.2f;          // metres: to take the axe
+constexpr float kNews = 5.0f;
 constexpr float kLostBullet = 60.0f;  // metres: it goes to the sky
 constexpr float kFallTime = 0.7f;     // seconds, once they are down
 constexpr float kEyesDown = 0.35f;
@@ -68,6 +70,7 @@ void Game::restart() {
     pitch_ = arrival_.flying() ? kLookingDown : 0;
     fall_speed_ = 0;
     arsenal_ = {};
+    news_ = 0;
     shots_ = 0;
     weapon_ = {};
     climbing_ = 0;
@@ -134,9 +137,11 @@ void Game::update(const Controls& asked, float dt) {
     stay_around();
 
     const float moved = std::hypot(feet_.x - before.x, feet_.z - before.z);
+    news_ = std::max(0.0f, news_ - dt);
+    look_for_axe();
     weapon_.update(controls.turn, pitch_ - pitch_before, on_ground_ && dt > 0 ? moved / dt : 0, dt);
 
-    if (arsenal_.update({controls.shoot, controls.reload, controls.take, controls.next_weapon}, dt)) shoot();
+    if (arsenal_.update({controls.shoot, controls.reload, controls.take, controls.next_weapon}, dt)) arsenal_.spec().reach > 0 ? strike() : shoot();
 }
 
 void Game::fly(Vec3 steering, bool faster, float dt) {
@@ -211,6 +216,39 @@ void Game::shoot() {
     }
 }
 
+// The axe is wide: whoever stands in front of it is hit, a little on the side too.
+void Game::strike() {
+    ++shots_;
+    const Camera eyes = camera();
+    const WeaponSpec& axe = arsenal_.spec();
+    if (mission_)
+        for (float aside : {0.0f, 0.15f, -0.15f, 0.3f, -0.3f, 0.45f, -0.45f}) {
+            const Vec3 way = normalize(eyes.forward() + eyes.right() * aside);
+            const auto wall = wall_ahead(eyes.position, way);
+            const auto distance = mission_->shoot(eyes.position, way, wall ? std::min(wall->distance, axe.reach) : axe.reach, axe.damage);
+            if (!distance) continue;
+            hits_.push_back({eyes.position + way * *distance, way * -1.0f, way, HitKind::Hacker, kBlood});
+            return;
+        }
+    const auto wall = wall_ahead(eyes.position, eyes.forward());
+    if (!wall || wall->distance > axe.reach) return;
+    const std::vector<Hit> marks = impacts_;
+    strike(*wall, eyes.position, eyes.forward(), hits_);
+    impacts_ = marks;  // the ones of bullets
+}
+
+void Game::look_for_axe() {
+    if (!level_.axe || arsenal_.has(WeaponKind::Axe) || health_.down()) return;
+    const Vec3 way = level_.axe->base - feet_;
+    if (std::hypot(way.x, way.z) > kArm || std::abs(way.y) > 0.5f) return;
+    const Vec3 eyes = camera().position, sight = level_.axe->base + Vec3{0, 0.4f, 0} - eyes;
+    const float far = std::sqrt(dot(sight, sight));
+    const auto wall = wall_ahead(eyes, sight * (1 / far));
+    if (wall && wall->distance < far) return;  // on the other side of a wall
+    arsenal_.find_axe();
+    news_ = kNews;
+}
+
 std::optional<Game::Wall> Game::wall_ahead(Vec3 from, Vec3 direction) const {
     std::optional<Wall> found;
     const auto keep = [&](std::optional<float> distance, std::size_t what, bool truck) {
@@ -244,7 +282,7 @@ void Game::shoot(Vec3 from, Vec3 direction, const Damage& damage) {
         const auto wall = wall_ahead(from, direction);
         if (mission_)
             if (auto distance = mission_->shoot(from, direction, wall ? wall->distance : std::numeric_limits<float>::infinity(), damage)) {
-                hits_.push_back({from + direction * *distance, direction * -1.0f, direction, HitKind::Hacker, kBits});
+                hits_.push_back({from + direction * *distance, direction * -1.0f, direction, HitKind::Hacker, kBlood});
                 return;
             }
         if (!wall || !strike(*wall, from, direction, hits_)) return;

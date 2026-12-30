@@ -54,7 +54,8 @@ public:
     Vec3 feet() const { return feet_; }
     bool on_ground() const { return on_ground_; }
     const Arsenal& arsenal() const { return arsenal_; }
-    int shots() const { return shots_; }
+    bool just_found_axe() const { return news_ > 0; }  // for a few seconds
+    int shots() const { return shots_; }  // and blows of the axe
     const WeaponMotion& weapon() const { return weapon_; }
     const Arrival& arrival() const { return arrival_; }
     const Mission* mission() const { return mission_ ? &*mission_ : nullptr; }
@@ -71,6 +72,8 @@ private:
     bool climb(const Box& box);     // steps onto the box if it is low enough
     void shoot();
     void shoot(Vec3 from, Vec3 direction, const Damage& damage);
+    void strike();  // with the axe
+    void look_for_axe();
     void be_shot(Gunshot& shot);
 
     // What stops a bullet: the truck, or a block of solids_.
@@ -100,6 +103,7 @@ private:
     Arsenal arsenal_;
     Dice dice_;  // where the pellets go
     int shots_ = 0;
+    float news_ = 0;  // seconds to say that the axe is found
     WeaponMotion weapon_;
     float climbing_ = 0;  // height just climbed that the eyes have not caught up with yet
     float elapsed_ = 0;

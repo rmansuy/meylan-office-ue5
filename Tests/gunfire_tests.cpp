@@ -72,7 +72,14 @@ void hidden_player_is_left_alone() {
 
 // Someone who stays in the open is hit, then falls; hearing, seeing and starting again follow.
 void player_can_fall() {
-    Game game(meylan());
+    // In some stories, nobody goes by: the first one where they are hit.
+    std::uint32_t seed = 0;
+    for (bool hit = false; !hit && seed < 12;) {
+        Game story(meylan(), ++seed);
+        for (float t = 0; t < 200 && !story.lost(); t += kFrame) story.update({}, kFrame);
+        hit = story.health().wounds() > 0;
+    }
+    Game game(meylan(), seed);
     SoundDirector director;
     Debris debris;
     std::map<std::string, int> heard;

@@ -14,6 +14,7 @@ int main() {
     looks_tests();
     gunfire_tests();
     menu_tests();
+    gore_tests();
     std::printf(failures() ? "%d check(s) failed\n" : "All tests passed\n", failures());
     return failures() ? 1 : 0;
 }

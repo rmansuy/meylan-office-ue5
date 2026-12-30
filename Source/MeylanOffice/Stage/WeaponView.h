@@ -51,6 +51,8 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UPartsView> MachineGun;
 	UPROPERTY(Transient)
+	TObjectPtr<UPartsView> Axe;
+	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> Flash;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> Flame;

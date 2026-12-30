@@ -117,6 +117,27 @@ def main():
         # The player is hit: a dull blow in the chest.
         r = rng.uniform(0.9, 1.1)
         Sound(0.35).noise(rng, 0, 0.03, 1.4, 900 * r).tone(0, 0.10, 1.2, 115 * r, 48).save("wound", take, 0.85)
+        # The axe through the air, then in somebody.
+        air = Sound(0.34)
+        slow = slower = 0.0
+        for i in range(len(air.samples)):
+            t = i / len(air.samples)
+            speed = math.sin(math.pi * t ** 0.8) ** 3
+            pitch = 300 + 1500 * r * speed
+            slow += (1 - math.exp(-2 * math.pi * pitch / RATE)) * (rng.uniform(-1, 1) - slow)
+            slower += (1 - math.exp(-2 * math.pi * 0.35 * pitch / RATE)) * (slow - slower)
+            air.samples[i] = (slow - slower) * speed
+        air.save("axe", take, 0.6)
+        blow = Sound(0.40).noise(rng, 0, 0.012, 1.4, 5000, 500).noise(rng, 0, 0.05, 1.8, 700 * r)
+        blow.tone(0, 0.09, 1.3, 140 * r, 45).tone(0.004, 0.05, 0.18, 1900 * r).save("axe_hit", take, 0.85)
+        # Wet: bubbles and drops after a blow.
+        gore = Sound(0.75).noise(rng, 0, 0.05, 1.6, 1300 * r, 120).tone(0, 0.07, 0.9, 95 * r, 40)
+        for _ in range(16):
+            start = min(abs(rng.gauss(0, 0.22)), 0.6)
+            pitch = rng.uniform(220, 900)
+            gore.noise(rng, start, rng.uniform(0.008, 0.03), rng.uniform(0.3, 0.9), 2.2 * pitch, pitch)
+            gore.tone(start, rng.uniform(0.010, 0.03), rng.uniform(0.1, 0.3), pitch, pitch * 1.7)
+        gore.save("gore", take, 0.8)
         # A hacker gets the gun ready: two dry clicks.
         Sound(0.30).clack(rng, 0, 0.8, 1150 * r).clack(rng, 0.13, 1.0, 1500 * r).save("aim", take, 0.8)
 

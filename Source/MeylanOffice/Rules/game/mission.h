@@ -70,6 +70,7 @@ private:
         std::vector<Place> corners;  // all over the building: to go by
         Place truck;                 // behind its doors
         Truck away;
+        std::optional<Place> axe;    // of Lolo
     };
     std::shared_ptr<const Ground> ground_;
     Dice dice_;

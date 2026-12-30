@@ -46,6 +46,7 @@ Controls APlayerPawn::ReadControls(bool bOver) const
 	if (Down({EKeys::One, EKeys::NumPadOne, EKeys::Ampersand}) > 0) Wanted.take = WeaponKind::Pistol;
 	if (Down({EKeys::Two, EKeys::NumPadTwo, EKeys::E_AccentAigu}) > 0) Wanted.take = WeaponKind::Shotgun;
 	if (Down({EKeys::Three, EKeys::NumPadThree, EKeys::Quote}) > 0) Wanted.take = WeaponKind::MachineGun;
+	if (Down({EKeys::Four, EKeys::NumPadFour, EKeys::Apostrophe}) > 0) Wanted.take = WeaponKind::Axe;
 	if (Player->WasInputKeyJustPressed(EKeys::MouseScrollDown)) Wanted.next_weapon = 1;
 	if (Player->WasInputKeyJustPressed(EKeys::MouseScrollUp)) Wanted.next_weapon = -1;
 	float X = 0, Y = 0;

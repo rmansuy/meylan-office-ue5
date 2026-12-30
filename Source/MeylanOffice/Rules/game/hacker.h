@@ -18,6 +18,7 @@ struct Hacker {
     float stunned = 0;  // seconds before moving again
     float grabbing = 0; // seconds spent holding Lolo, who struggles
     float fallen = 0;   // seconds since the death
+    bool headless = false;  // by the axe or the shotgun
     bool carries_lolo = false;
     int shaken = 0;     // damage taken since they carry Lolo
 

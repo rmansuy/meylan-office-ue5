@@ -9,3 +9,4 @@ void sound_tests();
 void looks_tests();
 void gunfire_tests();
 void menu_tests();
+void gore_tests();

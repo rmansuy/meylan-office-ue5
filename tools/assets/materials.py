@@ -321,6 +321,59 @@ def make_mark():
     make_sprite("M_Mark", MARK_CODE, ["Seed", "Steel"])
 
 
+BLOOD_CODE = """
+// The first axis goes up along a wall. Color.r: the shape, g: a pool, b: how far it has run.
+float2 p = float2(UV.y, UV.x) * 2 - 1;
+float seed = Color.r * 61 + 3;
+float turn = atan2(p.y, p.x), far = length(p);
+float wobble = 0.16 * sin(turn * 3 + seed) + 0.11 * sin(turn * 5 + seed * 2.3) + 0.07 * sin(turn * 11 + seed * 5.1);
+float thick;
+if (Color.g > 0.5)
+    thick = 1 - smoothstep(0.74, 0.84, far * (1 + wobble * 0.55));
+else
+{
+    float spikes = pow(abs(sin(turn * 6.5 + seed * 1.7) * sin(turn * 4 + seed * 3.1)), 3) * 0.30;
+    thick = 1 - smoothstep(0.30, 0.36, far * (1 + wobble) - spikes);
+    for (int i = 0; i < 22; ++i)
+    {
+        float3 h = frac(sin(float3(i * 12.9898 + seed, i * 78.233 + seed * 1.3, i * 37.719 + seed * 2.1)) * 43758.5453);
+        float away = 0.32 + 0.60 * h.y * h.y + 0.06 * h.x;
+        float2 at = away * float2(cos(h.x * 6.2832), sin(h.x * 6.2832));
+        float2 d = p - at;
+        float2 way = at / away;
+        float along = dot(d, way), aside = dot(d, float2(-way.y, way.x));  // long, away from the middle
+        float size = 0.016 + 0.050 * h.z * h.z;
+        thick = max(thick, 1 - smoothstep(0.7, 1.0, length(float2(along / (1 + 1.5 * h.y), aside)) / size));
+    }
+    if (Color.b > 0.01)
+        for (int j = 0; j < 7; ++j)
+        {
+            float3 h = frac(sin(float3(j * 41.3 + seed, j * 17.7 + seed * 1.9, j * 93.1 + seed * 0.7)) * 24634.6345);
+            float x = (h.x - 0.5) * 0.56, end = -(0.18 + 0.72 * h.y) * Color.b;
+            float wide = 0.010 + 0.014 * h.z;
+            float inside = 1 - smoothstep(wide * 0.6, wide, abs(p.x - x - 0.008 * sin(p.y * 21 + seed)));
+            float bead = 1 - smoothstep(wide * 1.0, wide * 1.5, length(p - float2(x, end)));
+            thick = max(thick, max(inside * step(end, p.y) * step(p.y, 0.05), bead));
+        }
+}
+Alpha = thick * 0.96;
+float edge = saturate(thick * 1.4 - 0.4);
+return lerp(float3(0.20, 0.004, 0.004), float3(0.105, 0.0015, 0.002), edge);
+"""
+
+
+def make_blood():
+    """Stains, projected on what is under them."""
+    graph = Graph("/Game/Materials/M_Blood")
+    graph.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    graph.material.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    code = graph.code("Blood", BLOOD_CODE, {"UV": graph.node(unreal.MaterialExpressionTextureCoordinate), "Color": graph.node(unreal.MaterialExpressionDecalColor)}, {"Alpha": 1})
+    graph.result(code, "return", unreal.MaterialProperty.MP_BASE_COLOR)
+    graph.result(code, "Alpha", unreal.MaterialProperty.MP_OPACITY)
+    graph.result(graph.node(unreal.MaterialExpressionConstant, r=0.28), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    graph.finish()
+
+
 def make_model_material(name="M_Model", people=False):
     """For the furniture: a color, a relief (slopes with green upwards), the roughness in green and the metal in blue."""
     graph = Graph("/Game/Materials/" + name)

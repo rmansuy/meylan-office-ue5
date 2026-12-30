@@ -10,6 +10,7 @@
 class CharacterModel;
 class UAnimSequence;
 class UBlendSpace;
+class UPartsView;
 class UProceduralMeshComponent;
 class UHackerGunView;
 class USurfaceLibrary;
@@ -34,12 +35,14 @@ public:
 private:
 	void Walk(const Character& Body, float Seconds);
 	void WalkArmed(bool bAiming);  // or stands, the weapon in front of them
+	void Behead();
+	void TakeAxe(USurfaceLibrary& Surfaces);  // hidden until Lolo has it
 	void Fall();  // the physics of Unreal move the body from there
 	void Play(UAnimSequence* Animation);
 	void TakeBody(const FString& Name);
 	// What is worn on the head and on the chest.
 	void Wear(const CharacterModel& Drawn, USurfaceLibrary& Surfaces);
-	void Attach(const class FBlockMesh& Triangles, FName Bone, USurfaceLibrary& Surfaces);
+	UProceduralMeshComponent* Attach(const class FBlockMesh& Triangles, FName Bone, USurfaceLibrary& Surfaces);
 
 	UPROPERTY(Transient)
 	TObjectPtr<UBlendSpace> Walking;
@@ -52,11 +55,18 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UHackerGunView> Gun;  // none for most of them
 	UPROPERTY(Transient)
+	TObjectPtr<UPartsView> Axe;  // only Lolo
+	UPROPERTY(Transient)
+	TObjectPtr<UProceduralMeshComponent> Stump;  // only once the head is off
+	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> Aiming;
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> ArmedWalk;
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimationAsset> Playing;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USurfaceLibrary> Library;
 
 	FVector LastPlace = FVector::ZeroVector;
 	float Speed = 0;

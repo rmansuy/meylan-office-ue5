@@ -10,6 +10,15 @@ constexpr float kFlashPart = 0.3f;  // of the recoil
 constexpr Vec3 kLowered{0.02f, -0.34f, 0.06f};
 constexpr float kTilted = -0.75f;  // radians, when it is lowered
 
+// Of the axe: how much it is raised (+1) or down (-1) at each moment of the blow.
+float raised(float swing, float blow) {
+    const auto ease = [](float t) { return t * t * (3 - 2 * t); };
+    if (swing <= 0) return 0;
+    if (swing < blow * 0.6f) return ease(swing / (blow * 0.6f));
+    if (swing < blow * 1.3f) return 1 - 2 * ease((swing - blow * 0.6f) / (blow * 0.7f));
+    return -1 + ease((swing - blow * 1.3f) / (1 - blow * 1.3f));
+}
+
 }  // namespace
 
 WeaponModel::WeaponModel(const Game& game) : kind_(game.arsenal().kind()) {
@@ -27,6 +36,14 @@ WeaponModel::WeaponModel(const Game& game) : kind_(game.arsenal().kind()) {
                          motion.swing_y() - motion.late_look() * 0.15f + 0.012f * kick, 0.055f * kick + 0.02f * pump_back_};
     moved_ = translation(at) * rotation_y(-motion.late_turn() - motion.swing_x() * 0.8f) *
              rotation_x(0.16f * std::min(kick, 1.5f) - motion.late_look() + kTilted * low) * translation(rest * -1.0f);
+    if (arsenal.spec().reach > 0) {
+        const float up = raised(arsenal.swing(), arsenal.spec().strike / arsenal.spec().between_shots);
+        const float high = std::max(up, 0.0f), down = std::max(-up, 0.0f);
+        moved_ = translation(Vec3{0.05f, 0.05f, 0.03f} * high + Vec3{-0.09f, -0.03f, -0.08f} * down) * moved_ * translation(rest) * rotation_y(-0.20f * high + 0.22f * down) *
+                 rotation_x(0.30f * high - 0.22f * down) * translation(rest * -1.0f);
+        wrist_ = 1.15f * down - 0.45f * high;
+        return;  // no fire
+    }
     turned_ = arsenal.turned();
     slide_back_ = std::clamp(recoil * 2 - 1, 0.0f, 1.0f);
     flash_ = std::max(0.0f, (recoil - (1 - kFlashPart)) / kFlashPart);
@@ -36,6 +53,7 @@ WeaponModel::WeaponModel(const Game& game) : kind_(game.arsenal().kind()) {
 Vec3 WeaponModel::rest(WeaponKind kind) {
     if (kind == WeaponKind::Pistol) return {0.125f, -0.135f, -0.42f};
     if (kind == WeaponKind::Shotgun) return {0.095f, -0.215f, -0.12f};
+    if (kind == WeaponKind::Axe) return {0.12f, -0.23f, -0.44f};
     return {0.13f, -0.36f, -0.36f};
 }
 

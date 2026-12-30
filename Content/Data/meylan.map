@@ -76724,3 +76724,18 @@
 "color" "0 0.07 0.5"
 "_tb_layer" "68"
 }
+// entity 1420
+{
+"classname" "axe"
+"origin" "664 46 209"
+"angle" "0"
+"_tb_layer" "1"
+}
+// entity 1421
+{
+"classname" "axe"
+"owner" "lolo"
+"origin" "-102 586 417"
+"angle" "270"
+"_tb_layer" "3"
+}

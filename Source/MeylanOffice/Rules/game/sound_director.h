@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -36,6 +37,7 @@ private:
     void hear_cases(const Game& game, float dt, std::vector<SoundCue>& cues);
     void hear_weapon(const Arsenal& arsenal, std::vector<SoundCue>& cues) const;
     void hear_gunfire(const Game& game, std::vector<SoundCue>& cues) const;  // of the hackers
+    void hear_pain(const Game& game, float dt, std::vector<SoundCue>& cues);  // of the hackers and of the player
     void hear_steps(const Game& game, std::vector<SoundCue>& cues);
     void hear_vehicles(const Game& game, float dt, std::vector<SoundCue>& cues);
     void hear_mission(const Mission& mission, float dt, bool talking, std::vector<SoundCue>& cues);
@@ -51,6 +53,8 @@ private:
     bool faster_ = false;  // the barrels of the machine gun, one frame before
     Vec3 feet_;
     std::vector<float> walked_;  // by each hacker
+    std::map<int, int> health_;  // of each hacker, by number
+    std::map<int, float> crying_;  // seconds before each of them can scream again; -1: the player
     std::set<int> aiming_;       // the numbers of the hackers who aim
     int wounds_ = 0;             // of the player
     bool down_ = false;
@@ -58,6 +62,8 @@ private:
     int hackers_left_ = 0;
     bool kidnapped_ = false;
     int punches_ = 0;
+    int swings_ = 0;
+    bool has_axe_ = false, lolo_has_axe_ = false;
     Truck::State truck_ = Truck::State::Away;
     Arrival::Phase phase_ = Arrival::Phase::Landed;
     Mission::State state_ = Mission::State::Playing;

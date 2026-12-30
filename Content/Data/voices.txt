@@ -14,6 +14,13 @@ I hope I locked my screen. Too late now. Geronimo!
 Knock knock, script kiddies. Tech support is here, and I skipped the training.
 I never read the terms and conditions. I land on them.
 
+# The player finds the hidden axe.
+[hero_axe]
+An axe. Finally, a tool with no updates.
+Hello, beautiful. Time for a hard reset.
+In case of hackers, break glass. Then break hackers.
+The janitor has better security than our firewall.
+
 # The hackers are in the building.
 [lolo_help]
 Help! Heeelp! Somebody come and get me!
@@ -48,6 +55,20 @@ Ouch! My hand! Why did nobody tell me it hurts?
 That one is for the phishing emails!
 I do karate! On video! Twice!
 Uninstall yourself!
+
+# Lolo takes the axe of the office.
+[lolo_axe]
+I keep this axe for the printer! Tonight, I make an exception!
+Emergency tool number one! Number two is coffee!
+Now I am a full stack lumberjack!
+
+# Lolo has just hit one of them with it.
+[lolo_chop]
+Chop chop! Your session has expired!
+That is what I call a hard fork!
+Timber! I mean, server down!
+I am cutting your access! Literally!
+Command, option, chop!
 
 # On the shoulder of a hacker.
 [lolo_kidnapped]

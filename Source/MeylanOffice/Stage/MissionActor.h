@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Stage/ScreenTour.h"
+#include "game/blood.h"
 #include "game/debris.h"
 #include "game/game.h"
 #include "game/sound_director.h"
@@ -12,6 +13,7 @@
 #include "MissionActor.generated.h"
 
 class AOfficeActor;
+class UBloodView;
 class UCharacterView;
 class UDebrisView;
 class UMenuDesk;
@@ -40,6 +42,7 @@ private:
 	Camera Look() const;  // where the picture is taken from
 	void ShowPeople(float Seconds);
 	void ShowVehicles();
+	void ShowAxes();
 	void PlaySounds(float Seconds);
 
 	UPROPERTY(Transient)
@@ -55,7 +58,11 @@ private:
 	UPROPERTY()
 	TObjectPtr<UPartsView> Parachute;
 	UPROPERTY()
+	TObjectPtr<UPartsView> Axes;  // that nobody has taken
+	UPROPERTY()
 	TObjectPtr<UDebrisView> DebrisMeshes;
+	UPROPERTY()
+	TObjectPtr<UBloodView> Stains;
 	UPROPERTY(Transient)
 	TObjectPtr<USoundBox> Sounds;
 
@@ -65,6 +72,7 @@ private:
 	std::unique_ptr<Game> Rules;
 	SoundDirector Director;
 	Debris Flying;
+	Blood Spilt;
 	FScreenTour Tour;
 	float TitleTime = 0;  // seconds since the first screen came
 };

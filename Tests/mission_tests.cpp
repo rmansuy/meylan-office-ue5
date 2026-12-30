@@ -196,7 +196,9 @@ void truck_comes_and_goes() {
 
 // Lolo leaves the desk for a hiding place, and a punch hurts only a little.
 void lolo_hides_and_punches() {
-    Mission mission(meylan());
+    Level level = meylan();
+    level.lolo_axe.reset();
+    Mission mission(level);
     const Vec3 desk = mission.lolo().body().feet();
     bool hidden = false;
     int weakest = 100;

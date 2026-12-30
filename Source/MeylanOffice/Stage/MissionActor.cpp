@@ -7,6 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "MeylanOffice.h"
+#include "Stage/BloodView.h"
 #include "Stage/CharacterView.h"
 #include "Stage/DebrisView.h"
 #include "Stage/MenuDesk.h"
@@ -16,6 +17,7 @@
 #include "Stage/SoundBox.h"
 #include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
+#include "looks/axe_model.h"
 #include "looks/helicopter_model.h"
 #include "looks/parachute_model.h"
 #include "looks/title_view.h"
@@ -33,7 +35,9 @@ AMissionActor::AMissionActor()
 	Add(Truck, TEXT("Truck"));
 	Add(Helicopter, TEXT("Helicopter"));
 	Add(Parachute, TEXT("Parachute"));
+	Add(Axes, TEXT("Axes"));
 	Add(DebrisMeshes, TEXT("Debris"));
+	Add(Stains, TEXT("Blood"));
 }
 
 AMissionActor::~AMissionActor() = default;
@@ -88,6 +92,8 @@ void AMissionActor::RunMenu(APlayerController& Player, float Seconds)
 		Controls Again;
 		Again.restart = true;
 		Rules->update(Again, 0);
+		Spilt = {};
+		Flying = {};
 		Sounds->StopVoices();
 		TitleTime = 0;
 	}
@@ -125,6 +131,7 @@ void AMissionActor::Tick(float Seconds)
 		}
 		Rules->update(Wanted, Step);
 		Flying.follow(*Rules, Step);
+		Spilt.follow(*Rules, Step);
 	}
 
 	const Camera Eyes = Look();
@@ -132,6 +139,8 @@ void AMissionActor::Tick(float Seconds)
 	Tour.Tick(Seconds);
 	ShowPeople(Step);
 	ShowVehicles();
+	ShowAxes();
+	Stains->Show(Spilt);
 	Office->ShowWindows(Rules->broken());
 	DebrisMeshes->Show(Flying, Rules->impacts(), Eyes.position, Office->GetSurfaces());
 	if (!bMenu) PlaySounds(Step);
@@ -176,6 +185,20 @@ void AMissionActor::ShowVehicles()
 	const Arrival& Coming = Rules->arrival();
 	Helicopter->Show(Coming.helicopter_here() ? HelicopterModel(Coming).parts() : std::vector<HelicopterModel::Part>(), Surfaces);
 	Parachute->Show(ParachuteModel(Coming, Rules->feet()).parts(), Surfaces);
+}
+
+void AMissionActor::ShowAxes()
+{
+	std::vector<AxeModel::Part> Parts;
+	const auto Add = [&](AxeModel::Owner Owner, const std::optional<AxePlace>& Place, bool bTaken) {
+		if (!Place || bTaken) return;
+		const AxeModel Waiting = AxeModel::leaning(Owner, *Place);
+		Parts.insert(Parts.end(), Waiting.parts().begin(), Waiting.parts().end());
+	};
+	const Level& Place = Rules->level();
+	Add(AxeModel::Owner::Player, Place.axe, Rules->arsenal().has(WeaponKind::Axe));
+	Add(AxeModel::Owner::Lolo, Place.lolo_axe, Rules->mission() && Rules->mission()->lolo().has_axe());
+	Axes->Show(Parts, Office->GetSurfaces());
 }
 
 void AMissionActor::PlaySounds(float Seconds)

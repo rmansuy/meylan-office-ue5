@@ -35,7 +35,7 @@ Vec3 Debris::Piece::drawn() const {
 Mat4 Debris::Piece::turned() const {
     Vec3 around = axis;
     float turn = angle;
-    if ((look == Look::Spark || look == Look::Tracer) && dot(speed, speed) > 0) {  // long towards where it goes
+    if ((look == Look::Spark || look == Look::Tracer || (look == Look::Drop && !still)) && dot(speed, speed) > 0) {  // long towards where it goes
         const Vec3 way = normalize(speed);
         const Vec3 side = cross({0, 1, 0}, way);
         around = dot(side, side) > 1e-6f ? normalize(side) : Vec3{1, 0, 0};
@@ -56,7 +56,7 @@ void Debris::follow(const Game& game, float dt) {
     move(dt);
 
     const Arsenal& arsenal = game.arsenal();
-    if (game.shots() > shots_) {
+    if (game.shots() > shots_ && arsenal.spec().reach == 0) {
         const Camera eyes = game.camera();
         const Vec3 end = eyes.position + eyes.forward() * 0.95f + eyes.right() * 0.10f - eyes.up() * 0.10f;
         if (arsenal.kind() == WeaponKind::Shotgun)
@@ -87,7 +87,7 @@ void Debris::move(float dt) {
             piece.place = piece.place + piece.speed * dt;
             continue;
         }
-        piece.speed.y -= (piece.look == Look::Bit ? 0.4f : 1.0f) * kGravity * dt;
+        piece.speed.y -= kGravity * dt;
         piece.place = piece.place + piece.speed * dt;
         piece.angle += piece.spin * dt;
         const bool round = piece.look == Look::Case || piece.look == Look::Shell;
@@ -139,23 +139,22 @@ void Debris::smoke(Vec3 place, Vec3 speed, Vec3 color, float size, float life) {
 
 void Debris::add_hit(const Game& game, const Hit& hit, float amount) {
     if (hit.kind == HitKind::Glass) return break_pane(game, hit);
+    if (hit.kind == HitKind::Hacker) return bleed(game, hit, amount);
     const auto times = [&](int count) { return std::max(1, static_cast<int>(std::lround(static_cast<float>(count) * amount))); };
     const Vec3 start = hit.place + hit.out * 0.02f;
-    if (hit.kind == HitKind::Metal || hit.kind == HitKind::Hacker) {
-        const bool metal = hit.kind == HitKind::Metal;
+    if (hit.kind == HitKind::Metal) {
         // Sparks go on past the metal, as the bullet does.
         const Vec3 bounced = hit.direction - hit.out * (2 * dot(hit.direction, hit.out));
-        for (int i = times(metal ? 12 : 9); i > 0; --i) {
-            Piece piece{metal ? Look::Spark : Look::Bit, start, {}, {}};
-            piece.speed = metal ? (around(hit.out) + bounced * 0.8f) * dice_.between(1.5f, 5) : around(hit.out) * dice_.between(0.8f, 2.6f) + Vec3{0, 0.8f, 0};
+        for (int i = times(12); i > 0; --i) {
+            Piece piece{Look::Spark, start, {}, {}};
+            piece.speed = (around(hit.out) + bounced * 0.8f) * dice_.between(1.5f, 5);
             piece.spin = dice_.between(-9, 9);
-            const float side = metal ? 0.006f : dice_.between(0.014f, 0.032f);
-            piece.size = metal ? Vec3{side, dice_.between(0.03f, 0.09f), side} : Vec3{side, side, side};
-            piece.color = metal ? Vec3{1, dice_.between(0.45f, 0.75f), 0.22f} : hit.color;
-            piece.life = metal ? dice_.between(0.15f, 0.5f) : dice_.between(0.5f, 1.0f);
+            piece.size = {0.006f, dice_.between(0.03f, 0.09f), 0.006f};
+            piece.color = {1, dice_.between(0.45f, 0.75f), 0.22f};
+            piece.life = dice_.between(0.15f, 0.5f);
             add(game, piece);
         }
-        if (metal) smoke(start, hit.out * 0.4f, kSmoke, 0.05f, 0.4f);
+        smoke(start, hit.out * 0.4f, kSmoke, 0.05f, 0.4f);
         return;
     }
     const bool wood = hit.kind == HitKind::Wood, earth = hit.kind == HitKind::Earth;
@@ -170,6 +169,42 @@ void Debris::add_hit(const Game& game, const Hit& hit, float amount) {
         add(game, piece);
     }
     for (int i = times(earth ? 3 : 2); i > 0; --i) smoke(start, hit.out * dice_.between(0.4f, 1.3f) + anywhere() * 0.2f, color * 0.6f + kSmoke * 0.4f, wood ? 0.06f : 0.10f, 0.9f);
+}
+
+// Drops on both sides of the wound, more behind; pieces of flesh with the last blow.
+void Debris::bleed(const Game& game, const Hit& hit, float amount) {
+    const auto times = [&](int count) { return std::max(1, static_cast<int>(std::lround(static_cast<float>(count) * amount))); };
+    const auto drop = [&](Vec3 from, Vec3 speed) {
+        Piece piece{Look::Drop, from, speed, {}};
+        const float side = dice_.between(0.006f, 0.017f);
+        piece.size = {side, side * dice_.between(1.2f, 3.5f), side};
+        piece.color = hit.color * dice_.between(0.6f, 1.1f);
+        piece.life = dice_.between(1.0f, 3.0f);
+        add(game, piece);
+    };
+    for (int i = times(24); i > 0; --i) {
+        const bool behind = i % 3 > 0;
+        drop(hit.place + hit.direction * (behind ? 0.3f : 0), around(behind ? hit.direction : hit.out) * dice_.between(0.6f, 3.4f) + Vec3{0, dice_.between(0, 1.6f), 0});
+    }
+    for (int i = times(3); i > 0; --i) smoke(hit.place, hit.direction * dice_.between(0.3f, 1.6f) + anywhere() * 0.4f, hit.color, 0.09f, 0.5f);
+
+    for (const Hacker& hacker : game.mission()->hackers()) {
+        if (hacker.alive() || hacker.hurt < 1) continue;
+        const Vec3 neck = hacker.body.feet() + Vec3{0, 1.5f * hacker.spec().size, 0};
+        for (int i = times(hacker.headless ? 34 : 14); i > 0; --i) {
+            Piece piece{Look::Flesh, hacker.headless ? neck : hit.place, {}, {}};
+            piece.speed = anywhere() * dice_.between(0.5f, 3.0f) + hit.direction * dice_.between(0, 2) + Vec3{0, hacker.headless ? 2.0f : 0.8f, 0};
+            piece.spin = dice_.between(-14, 14);
+            const float side = dice_.between(0.012f, hacker.headless ? 0.055f : 0.035f);
+            piece.size = {side, side * dice_.between(0.4f, 0.9f), side * dice_.between(0.8f, 1.8f)};
+            piece.color = i % 6 == 0 ? Vec3{0.55f, 0.42f, 0.33f} : hit.color * dice_.between(0.5f, 1.3f);  // some of them are bone
+            piece.life = dice_.between(9, 18);
+            add(game, piece);
+        }
+        if (hacker.headless)
+            for (int i = times(60); i > 0; --i) drop(neck, anywhere() * dice_.between(0.1f, 1.1f) + Vec3{0, dice_.between(1.0f, 4.5f), 0});
+        break;
+    }
 }
 
 void Debris::break_pane(const Game& game, const Hit& hit) {

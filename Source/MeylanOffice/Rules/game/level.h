@@ -28,6 +28,12 @@ struct ModelPlace {
     Vec3 color;              // of its first block
 };
 
+// An axe that somebody may take: it stands on the floor, against a wall.
+struct AxePlace {
+    Vec3 base;
+    float yaw = 0;  // away from the wall
+};
+
 // The place where the game happens: all that is solid in it is a box.
 class Level {
 public:
@@ -47,6 +53,8 @@ public:
     std::optional<Vec3> lolo;          // the one to protect, if the map tells this story
     float lolo_yaw = 0;
     std::vector<Vec3> hiding_places;   // for Lolo
+    std::optional<AxePlace> axe;       // for the player, well hidden
+    std::optional<AxePlace> lolo_axe;  // for Lolo only
     std::vector<Vec3> truck_path;      // of the hackers; the last point is where they park
     std::vector<Box> walk_areas;       // where Lolo and the hackers may go, seen from above; empty: everywhere
     Vec3 player_start;         // between the feet

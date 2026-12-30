@@ -151,6 +151,12 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             level.lolo_yaw = yaw_from(entity.property("angle"));
         } else if (kind == "hiding_place") {
             level.hiding_places.push_back(MapLoader::position(entity.property("origin")));
+        } else if (kind == "axe") {
+            const std::string owner = entity.property("owner");
+            if (!owner.empty() && owner != "lolo") throw std::runtime_error("the \"owner\" of an axe is lolo, or nobody");
+            std::optional<AxePlace>& axe = owner == "lolo" ? level.lolo_axe : level.axe;
+            if (axe) throw std::runtime_error("the map has two axes for the same person");
+            axe = AxePlace{MapLoader::position(entity.property("origin")), yaw_from(entity.property("angle"))};
         } else if (kind == "truck_path") {
             int step = 0;
             std::istringstream(entity.property("step")) >> step;

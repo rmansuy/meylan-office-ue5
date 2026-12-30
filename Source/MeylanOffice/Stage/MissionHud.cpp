@@ -119,11 +119,12 @@ void AMissionHud::DrawWeapon(const Arsenal& Weapons)
 {
 	const WeaponSpec& Spec = Weapons.spec();
 	const double Half = Canvas->ClipY / 2, X = Canvas->ClipX - Half * 0.32;
+	const bool bBlade = Spec.reach > 0;
 	const bool bEmpty = Weapons.rounds() == 0, bFew = Weapons.rounds() * 5 <= Spec.magazine;
-	DrawTextAt(FString::Printf(TEXT("%d / %d"), Weapons.rounds(), Spec.magazine), FVector2D(X, Half * 1.80), 0.075f, bEmpty ? Red : bFew && Spec.magazine > 1 ? Orange : White);
-	DrawTextAt(UTF8_TO_TCHAR(Spec.name), FVector2D(X, Half * 1.68), 0.035f, White);
+	if (!bBlade) DrawTextAt(FString::Printf(TEXT("%d / %d"), Weapons.rounds(), Spec.magazine), FVector2D(X, Half * 1.80), 0.075f, bEmpty ? Red : bFew && Spec.magazine > 1 ? Orange : White);
+	DrawTextAt(UTF8_TO_TCHAR(Spec.name), FVector2D(X, Half * (bBlade ? 1.80 : 1.68)), bBlade ? 0.075f : 0.035f, White);
 	for (int32 I = 0; I < static_cast<int32>(WeaponKind::Count); ++I)
-		DrawTextAt(FString::FromInt(I + 1), FVector2D(X + (I - 1) * Half * 0.09, Half * 1.92), 0.032f, I == static_cast<int32>(Weapons.kind()) ? Orange : FLinearColor(0.35f, 0.35f, 0.35f));
+		if (Weapons.has(static_cast<WeaponKind>(I))) DrawTextAt(FString::FromInt(I + 1), FVector2D(X + (I - 1) * Half * 0.09, Half * 1.92), 0.032f, I == static_cast<int32>(Weapons.kind()) ? Orange : FLinearColor(0.35f, 0.35f, 0.35f));
 	if (Weapons.reloading() && !Spec.pump)
 	{
 		const float Width = Half * 0.36f, Height = FMath::Max(3.0f, Half * 0.014f);
@@ -173,6 +174,11 @@ void AMissionHud::DrawMessages(const Game& Now, const Mission& Story)
 		DrawLine(bWon ? TEXT("LOLO IS SAVED!") : TEXT("THE HACKERS TOOK LOLO AWAY"), 0.35f, bWon ? 0.13f : 0.10f, bWon ? Green : Red);
 		DrawLine(TEXT("Press R to play again"), 0.15f, 0.05f, White);
 		return;
+	}
+	if (Now.just_found_axe())
+	{
+		DrawLine(TEXT("SECRET WEAPON: THE JANITOR'S AXE"), 0.48f, 0.055f, Orange);
+		DrawLine(TEXT("4 to take it again"), 0.38f, 0.032f, White);
 	}
 	const Arrival::Phase Phase = Now.arrival().phase();
 	if (Phase != Arrival::Phase::Landed || Story.wave() == 0)

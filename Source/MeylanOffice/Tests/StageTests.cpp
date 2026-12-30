@@ -47,7 +47,7 @@ T* AddTo(AActor& Actor)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAssetsTest, "Meylan.Stage.Assets", Flags)
 bool FAssetsTest::RunTest(const FString&)
 {
-	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Materials/M_Flash"), TEXT("Materials/M_Puff"), TEXT("Materials/M_Mark"), TEXT("Meshes/SM_Block"),
+	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Materials/M_Flash"), TEXT("Materials/M_Puff"), TEXT("Materials/M_Mark"), TEXT("Materials/M_Blood"), TEXT("Meshes/SM_Block"),
 		TEXT("Maps/Meylan"), TEXT("Textures/characters/lolo"), TEXT("Textures/menu/wanted")})
 		TestTrue(FString(Name) + TEXT(" exists"), FPackageName::DoesPackageExist(FString(TEXT("/Game/")) + Name));
 
@@ -223,11 +223,11 @@ bool FWeaponTest::RunTest(const FString&)
 	TestTrue(TEXT("a flash with the shot"), Flash->IsVisible() && Light->Intensity > 0);
 	TestTrue(TEXT("the slide goes back"), Slide() < Closed - 2);
 
-	TArray<const UPartsView*> Long;  // the shotgun, then the machine gun
+	TArray<const UPartsView*> Long;  // the shotgun, the machine gun, then the axe
 	TInlineComponentArray<UPartsView*> All(Office);
 	for (const UPartsView* One : All)
 		if (One->GetAttachParent() == Arms) Long.Add(One);
-	if (!TestEqual(TEXT("there are a shotgun and a machine gun"), Long.Num(), 2)) return false;
+	if (!TestEqual(TEXT("there are a shotgun, a machine gun and an axe"), Long.Num(), 3)) return false;
 	for (const WeaponKind Kind : {WeaponKind::Shotgun, WeaponKind::MachineGun})
 	{
 		Controls Change;
@@ -442,9 +442,10 @@ bool FLoloTest::RunTest(const FString&)
 	const Mission Story(Office->GetLevel());
 	UCharacterView* View = AddTo<UCharacterView>(*Office);
 	View->DressLolo(Office->GetSurfaces());
-	TArray<USceneComponent*> Worn;
-	View->GetChildrenComponents(true, Worn);
-	TestEqual(TEXT("Lolo wears a head"), Worn.Num(), 1);
+	int32 Heads = 0, Axes = 0;
+	for (const USceneComponent* Worn : View->GetAttachChildren()) ++(Worn->IsA<UPartsView>() ? Axes : Heads);
+	TestEqual(TEXT("Lolo wears a head"), Heads, 1);
+	TestEqual(TEXT("and has one axe"), Axes, 1);
 
 	const FVector Feet = FUnits::Place(Story.lolo().body().feet());
 	View->Show(Story.lolo(), false, 0.1f);

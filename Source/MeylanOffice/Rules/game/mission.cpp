@@ -99,10 +99,17 @@ Mission::Mission(const Level& level, std::uint32_t seed) : dice_(seed) {
     if (doors < 0) throw std::runtime_error("nobody can walk from the end of the truck_path to lolo");
     Place to_truck = place(doors);
 
+    std::optional<Place> axe;
+    if (level.lolo_axe) {
+        const int point = grid.nearest(level.lolo_axe->base);
+        if (point < 0) throw std::runtime_error("lolo cannot walk to the axe");
+        axe = place(point);
+    }
+
     std::vector<Place> corners = find_corners(grid, level.boxes, truck.way_in().y + 0.1f);
     std::erase_if(solids, [](const Box& box) { return box.glass; });
     ground_ = std::make_shared<const Ground>(Ground{std::move(solids), std::move(grid), home, level.lolo_yaw,
-                                                    std::move(places), std::move(corners), std::move(to_truck), truck});
+                                                    std::move(places), std::move(corners), std::move(to_truck), truck, std::move(axe)});
     restart();
 }
 
@@ -172,7 +179,7 @@ void Mission::update(float dt, std::optional<Vec3> player) {
     }
     std::erase_if(hackers_, [](const Hacker& h) { return h.fallen > kBodyLifetime; });
 
-    if (!kidnapper()) lolo_.update(ground_->grid, ground_->places, ground_->corners, to_lolo_, hackers_, dice_, dt);
+    if (!kidnapper()) lolo_.update(ground_->grid, ground_->places, ground_->corners, to_lolo_, hackers_, dice_, dt, ground_->axe ? &*ground_->axe : nullptr);
 }
 
 void Mission::send_hackers(float dt) {
@@ -391,6 +398,7 @@ std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_dista
     if (hit->kind != HackerKind::Boss) hit->aiming = 0;  // they must aim again
     const int taken = damage.at(nearest, in_head);
     hit->health = std::max(0, hit->health - taken);
+    hit->headless = !hit->alive() && in_head && damage.severs;
     if (hit->carries_lolo) hit->shaken += taken;
     if (hit->carries_lolo && (!hit->alive() || hit->shaken >= hit->spec().grip)) {
         hit->carries_lolo = false;  // Lolo is where the kidnapper was

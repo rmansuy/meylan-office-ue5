@@ -5,7 +5,7 @@
 
 #include "game/damage.h"
 
-enum class WeaponKind { Pistol, Shotgun, MachineGun, Count };
+enum class WeaponKind { Pistol, Shotgun, MachineGun, Axe, Count };
 
 // What makes a weapon different from the others.
 struct WeaponSpec {
@@ -21,9 +21,12 @@ struct WeaponSpec {
     Damage damage;         // of each pellet
     float spin_up;         // seconds for the barrels to turn before the first shot: 0 if they do not
     float kick;            // how much it jumps in the hands: 1 for the pistol
+    float reach = 0;       // metres, for a weapon that strikes and never needs to be reloaded; 0: it shoots
+    float strike = 0;      // seconds from the click to the blow
 };
 
 // The weapons of the player: which one is in the hands, what is left in each, reloading and changing.
+// The axe must be found first.
 class Arsenal {
 public:
     struct Wish {
@@ -37,7 +40,9 @@ public:
 
     static const WeaponSpec& spec(WeaponKind kind);
 
-    bool update(const Wish& wish, float dt);  // true when a shot leaves
+    bool update(const Wish& wish, float dt);  // true when a shot leaves, or when a blow lands
+    void find_axe();                          // and takes it in the hands
+    bool has(WeaponKind kind) const { return kind != WeaponKind::Axe || has_axe_; }
 
     WeaponKind kind() const { return kind_; }
     const WeaponSpec& spec() const { return spec(kind_); }
@@ -48,6 +53,8 @@ public:
     float recoil() const { return recoil_; }  // 1 just after a shot, then down to 0
     float spin() const { return spin_; }      // how fast the barrels turn: 1 is enough to shoot
     float turned() const { return turned_; }  // the barrels, in radians
+    float swing() const;      // of the axe: from 0, when it starts, to 1; 0 when it does not move
+    int swings() const { return swings_; }    // started since the beginning
     int clicks() const { return clicks_; }    // shots without anything to shoot, since the beginning
     int reloads() const { return reloads_; }  // started since the beginning
 
@@ -67,6 +74,9 @@ private:
     float spin_ = 0;
     float turned_ = 0;
     bool pulled_ = false;    // the trigger already did its work: it must be released first
+    bool has_axe_ = false;
+    float strike_in_ = 0;    // seconds before the blow; 0: none
+    int swings_ = 0;
     int clicks_ = 0;
     int reloads_ = 0;
 };

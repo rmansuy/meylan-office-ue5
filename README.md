@@ -24,7 +24,15 @@ The game begins with a menu. Its options are kept in `Saved/settings.txt`:
 | Shotgun | 1 | alone after each shot, 0.95 s | 9 pellets of 18, 34 in the head; less and less after 4 m |
 | Machine gun | 100, trigger held, once the barrels turn (0.45 s) | R, 2.8 s | 22, 60 in the head |
 
+| Axe | no need | never | 100, 200 in the head, up to 2.2 m |
+
 They are described in `Source/MeylanOffice/Rules/game/arsenal.cpp`.
+
+The axe is a secret: it is hidden somewhere in the building, and key 4 only works once it is found. Lolo has another one near the desk,
+takes it when the hackers come, and hits with it (35) instead of punching (8). Both are `axe` entities of the map, with `owner` `lolo` for the second.
+
+The hackers bleed on the walls, the floors and the ceilings (`blood.cpp`), scream, and lose their head to the axe or the shotgun.
+Lolo and the player never bleed.
 
 Some hackers are armed: one in the first wave, two in the second, three in the third, four in the last
 (the boss included). They only shoot at the player, never at Lolo, and stop to aim first: a click is heard, then there
@@ -46,8 +54,8 @@ See `hacker_gun.cpp` and `health.cpp` in the same folder.
 - `Import`: the pictures and the sounds, as files. `tools/make_assets.py`, with `tools/assets`, brings them into `Content`.
 - `Source/MeylanOffice/Rules`: the rules, that come from the first game. They know nothing about Unreal.
 - `Source/MeylanOffice/Stage`: what shows the rules with Unreal.
-- `Content/Data/voices.txt`: what Lolo and the player say. `tools/make_voices.py` records it, the game shows it.
-- `tools/make_sounds.py`: makes the sounds of the weapons. `tools/make_music.cpp`: the music of the menu.
+- `Content/Data/voices.txt`: what Lolo and the player say. `tools/make_voices.py` records it, and the screams; the game shows the words.
+- `tools/make_sounds.py`: makes the sounds of the weapons and of the blows. `tools/make_music.cpp`: the music of the menu.
 - `Import/menu`: the poster of the first screen.
 - `Import/furniture`, `Import/trees`: the furniture and the trees; where they come from is in their `LICENSE.txt`.
 - `Content/Vehicles`, `Content/Weapons`: the car and the pistol that come with Unreal Engine, under the licence of Epic.
