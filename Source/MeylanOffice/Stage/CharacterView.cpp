@@ -144,6 +144,14 @@ void UCharacterView::Show(const Lolo& Who, bool bCarried, float Seconds)
 	else if (Punching <= 0) Walk(Who.body(), Seconds);
 }
 
+void UCharacterView::DestroyComponent(bool bPromoteChildren)
+{
+	TArray<USceneComponent*> Parts;
+	GetChildrenComponents(true, Parts);
+	for (USceneComponent* Part : Parts) Part->DestroyComponent();
+	Super::DestroyComponent(bPromoteChildren);
+}
+
 void UCharacterView::Fall()
 {
 	if (IsSimulatingPhysics()) return;

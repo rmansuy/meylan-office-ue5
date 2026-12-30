@@ -28,6 +28,7 @@ public:
 	void DressLolo(USurfaceLibrary& Surfaces);  // with the picture of the face
 
 	void Show(const Hacker& Who, float Seconds);
+	virtual void DestroyComponent(bool bPromoteChildren = false) override;  // with what they wear and hold
 	void Show(const Lolo& Who, bool bCarried, float Seconds);
 
 private:

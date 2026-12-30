@@ -368,6 +368,14 @@ bool FHackerGunTest::RunTest(const FString&)
 		Who.health = 0;
 		View->Show(Who, 1.0f / 60);
 		TestEqual(TEXT("and none once down"), Light->Intensity, 0.0f);
+
+		TArray<USceneComponent*> Parts;
+		View->GetChildrenComponents(true, Parts);
+		View->DestroyComponent();
+		int32 Left = 0;
+		for (const USceneComponent* Part : Parts) Left += Part->IsRegistered();
+		TestTrue(TEXT("they wear and hold something"), Parts.Num() > 3);
+		TestEqual(TEXT("nothing stays in the air when the body goes"), Left, 0);
 	}
 	return true;
 }
