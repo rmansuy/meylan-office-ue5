@@ -12,7 +12,7 @@ if [[ " $what " == *" rules "* ]]; then
 	mkdir -p Intermediate/Tests
 	rules=Source/MeylanOffice/Rules
 	clang++ -std=c++20 -Wall -Wextra -g -O1 -fsanitize=address,undefined -I"$rules" \
-		Tests/rules_tests.cpp "$rules"/*/*.cpp -o Intermediate/Tests/rules
+		Tests/*.cpp "$rules"/*/*.cpp -o Intermediate/Tests/rules
 	Intermediate/Tests/rules
 fi
 

@@ -1,6 +1,6 @@
 #pragma once
 
-// The rules of the game: moving, colliding, shooting, winning. No window, no OpenGL.
+// The rules of the game: moving, colliding, shooting, winning. No window, no Unreal.
 
 #include <optional>
 #include <vector>
@@ -24,7 +24,7 @@ struct Controls {
     bool restart = false;
 };
 
-// If the level has Lolo, the game is the mission; otherwise, it is to hit all the targets.
+// If the level has Lolo, the game is the mission; otherwise, the player only walks around.
 class Game {
 public:
     // seed: of the mission. Another one gives another story.
@@ -40,8 +40,6 @@ public:
     float recoil() const { return recoil_; }  // 1 just after a shot, then down to 0
     int shots() const { return shots_; }
     const WeaponMotion& weapon() const { return weapon_; }
-    int targets_total() const { return targets_total_; }
-    int targets_hit() const { return targets_total_ - static_cast<int>(level_.targets.size()); }
     const Arrival& arrival() const { return arrival_; }
     const Mission* mission() const { return mission_ ? &*mission_ : nullptr; }
     bool won() const;
@@ -57,8 +55,7 @@ private:
     bool climb(const Box& box);     // steps onto the box if it is low enough
     void shoot();
 
-    Level start_;  // as in the map, to play again
-    Level level_;  // now: without the targets already hit
+    Level level_;
     std::vector<Box> solids_;
     std::optional<Box> around_;  // the player stays in it; none: anywhere
     Arrival arrival_;
@@ -73,6 +70,5 @@ private:
     WeaponMotion weapon_;
     float climbing_ = 0;  // height just climbed that the eyes have not caught up with yet
     float elapsed_ = 0;
-    int targets_total_ = 0;
     bool on_ground_ = false;
 };

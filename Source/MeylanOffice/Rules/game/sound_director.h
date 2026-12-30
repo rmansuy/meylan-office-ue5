@@ -38,7 +38,6 @@ private:
     bool started_ = false;
     float elapsed_ = 0;
     int shots_ = 0;
-    int targets_hit_ = 0;
     Vec3 feet_;
     std::vector<float> walked_;  // by each hacker
     int wave_ = 0;

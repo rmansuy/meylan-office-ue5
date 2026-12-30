@@ -1,0 +1,91 @@
+// Sounds and voices.
+
+#include <algorithm>
+#include <filesystem>
+#include <map>
+#include <string>
+
+#include "game/game.h"
+#include "game/sound_director.h"
+#include "game/voice_lines.h"
+#include "support.h"
+#include "tests.h"
+
+namespace {
+
+// The files that become /Game/Sounds: at least one for each name, numbered from 1.
+bool has_sound(const std::string& name) { return std::filesystem::exists("Import/sounds/" + name + "_1.wav"); }
+
+// Everything the game asks for has a sound, and Lolo only starts a line when the last one is over or cut on purpose.
+void sounds_follow_the_story() {
+    std::map<std::string, int> heard;
+    const auto play = [&](Game& game, SoundDirector& director, float seconds, bool shoot) {
+        float talking = 0;
+        for (float t = 0; t < seconds; t += 1.0f / 30) {
+            Controls controls;
+            controls.shoot = shoot;
+            controls.advance = 1;
+            game.update(controls, 1.0f / 30);
+            talking -= 1.0f / 30;
+            const auto cues = director.listen(game, 1.0f / 30, talking > 0);
+            const bool voice = talking > 0 || std::any_of(cues.begin(), cues.end(), [](const SoundCue& cue) { return cue.voice(); });
+            for (const SoundCue& cue : cues) {
+                CHECK(cue.voice() || !voice || cue.volume <= 0.15f);  // the noises leave room for the voices
+                ++heard[cue.name];
+                CHECK(has_sound(cue.name));
+                CHECK(cue.volume > 0 && cue.volume <= 1);
+                CHECK(cue.lolo == cue.name.starts_with("lolo_") && (!cue.lolo || cue.place));
+                CHECK(cue.hero == cue.name.starts_with("hero_"));
+                if (!cue.voice()) continue;
+                CHECK(talking <= 0 || (cue.name != "lolo_help" && cue.name != "lolo_brave"));
+                talking = 3;
+            }
+        }
+    };
+    Game game(meylan());
+    SoundDirector director;
+    CHECK(director.listen(game, 0, false).empty());
+    play(game, director, 25, true);
+    CHECK(heard["hero_jump"] == 1);  // out of the helicopter, once
+    CHECK(heard["shot"] == game.shots() && game.shots() > 100);
+    CHECK(heard["wall"] > 0 && heard["lolo_help"] > 0 && heard["alarm"] == 1 && heard["step"] > 0);
+    for (const char* name : {"rotor", "engine", "parachute", "landing", "truck_doors"}) CHECK(heard[name] > 0);
+    play(game, director, 150, false);
+    CHECK(game.lost() && heard["danger"] == 1 && heard["lolo_kidnapped"] > 1 && heard["lolo_brave"] > 0);
+    CHECK(heard["punch"] > 0 && has_sound("lolo_punch"));
+    CHECK(heard["lost"] == 1 && heard["lolo_lost"] == 1 && heard["won"] == 0);
+
+    // A new game starts again, without the sounds of the end of the last one.
+    Controls again;
+    again.restart = true;
+    game.update(again, 1.0f / 30);
+    CHECK(director.listen(game, 1.0f / 30, false).empty());
+    heard.clear();
+    play(game, director, 3.5f, false);
+    CHECK(heard["hero_jump"] == 1 && heard["lolo_help"] == 0);  // Lolo waits for the player to finish
+    play(game, director, 6, false);
+    CHECK(heard["lolo_help"] == 1 && heard["lost"] == 0 && heard["lolo_lost"] == 0);
+    for (const char* name : {"hit", "down", "won", "lolo_freed", "lolo_relieved", "lolo_won"})
+        CHECK(has_sound(name));
+}
+
+// Each recording has its words, to show them on the screen.
+void voices_have_words() {
+    const VoiceLines words = VoiceLines::load("Content/Data/voices.txt");
+    CHECK(words.all().size() == 9);
+    for (const auto& [sound, lines] : words.all()) {
+        CHECK(sound.starts_with("lolo_") || sound.starts_with("hero_"));
+        const auto recorded = [&](std::size_t n) { return std::filesystem::exists("Import/sounds/" + sound + "_" + std::to_string(n) + ".wav"); };
+        for (std::size_t n = 1; n <= lines.size(); ++n) CHECK(recorded(n) && words.text(sound, n) == lines[n - 1]);
+        CHECK(!recorded(lines.size() + 1));
+        CHECK(words.text(sound, 0).empty() && words.text(sound, lines.size() + 1).empty());
+    }
+    CHECK(words.text("shot", 1).empty());
+}
+
+}  // namespace
+
+void sound_tests() {
+    sounds_follow_the_story();
+    voices_have_words();
+}

@@ -14,7 +14,7 @@ Cmd+Q to quit.
 
 - `Content/Data`: the TrenchBroom map, its materials and its models. The office is built from them each
   time the level opens.
-- `Import`: the pictures and the sounds, as files. `tools/make_assets.py` brings them into `Content`.
+- `Import`: the pictures and the sounds, as files. `tools/make_assets.py`, with `tools/assets`, brings them into `Content`.
 - `Source/MeylanOffice/Rules`: the rules, that come from the first game. They know nothing about Unreal.
 - `Source/MeylanOffice/Stage`: what shows the rules with Unreal.
 - `Content/Data/voices.txt`: what Lolo and the player say. `tools/make_voices.py` records it, the game shows it.

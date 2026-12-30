@@ -38,7 +38,7 @@ void UCharacterView::DressHacker(USurfaceLibrary& Surfaces)
 	SetSkeletalMesh(Load<USkeletalMesh>(TEXT("Meshes/SKM_Manny_Simple")));
 	Walking = Load<UBlendSpace>(TEXT("Anims/Unarmed/BS_Idle_Walk_Run"));
 	Paint(FLinearColor(0.02f, 0.023f, 0.03f), 0.75f);
-	WearHead(CharacterModel::hacker(Hacker()), Surfaces);
+	WearHead(CharacterModel::hacker(), Surfaces);
 }
 
 void UCharacterView::DressLolo(USurfaceLibrary& Surfaces)
@@ -49,15 +49,14 @@ void UCharacterView::DressLolo(USurfaceLibrary& Surfaces)
 	for (const TCHAR* Name : {TEXT("01"), TEXT("02")}) Punches.Add(Load<UAnimSequence>(FString(TEXT("Anims/Unarmed/Attack/MM_Attack_")) + Name));
 	Crouching = Load<UAnimSequence>(TEXT("Anims/Unarmed/Jump/MM_Land"));
 	Paint(FLinearColor(0.35f, 0.52f, 0.85f), 0.7f);
-	WearHead(CharacterModel::lolo(Lolo(), false, true), Surfaces);
+	WearHead(CharacterModel::lolo(), Surfaces);
 }
 
 void UCharacterView::WearHead(const CharacterModel& Drawn, USurfaceLibrary& Surfaces)
 {
 	FBlockMesh Triangles;
 	if (Drawn.face()) Triangles.Add(*Drawn.face(), true);
-	for (const Box& Block : Drawn.boxes())
-		if (Block.min.y > 1.36f) Triangles.Add(Block);
+	for (const Box& Block : Drawn.boxes()) Triangles.Add(Block);
 	Head = NewObject<UProceduralMeshComponent>(GetOwner(), NAME_None, RF_Transient);
 	Head->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Triangles.Show(*Head, Surfaces);
@@ -99,7 +98,7 @@ void UCharacterView::Show(const Hacker& Who, float Seconds)
 
 void UCharacterView::Show(const Lolo& Who, bool bCarried, float Seconds)
 {
-	const FTransform Place = FUnits::Transform(CharacterModel::lolo(Who, bCarried, true).placement());
+	const FTransform Place = FUnits::Transform(CharacterModel::place(Who, bCarried));
 	SetWorldTransform(FTransform(Place.GetRotation() * Ahead, Place.GetLocation(), Place.GetScale3D()));
 	Punching -= Seconds;
 	if (Who.punch() > 0.9f && Punching < 0.3f)

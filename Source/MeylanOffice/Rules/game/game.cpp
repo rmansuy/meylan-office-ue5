@@ -26,26 +26,24 @@ constexpr float kBeyond = 10.0f;   // how far from where the others walk the pla
 
 }  // namespace
 
-Game::Game(Level level, std::uint32_t seed) : start_(std::move(level)), solids_(start_.solids()) {
-    for (const Box& area : start_.walk_areas) {
+Game::Game(Level level, std::uint32_t seed) : level_(std::move(level)), solids_(level_.solids()) {
+    for (const Box& area : level_.walk_areas) {
         if (!around_) around_ = area;
         for (int axis = 0; axis < 3; ++axis) {
             around_->min[axis] = std::min(around_->min[axis], area.min[axis] - kBeyond);
             around_->max[axis] = std::max(around_->max[axis], area.max[axis] + kBeyond);
         }
     }
-    if (start_.lolo) mission_.emplace(start_, seed);
+    if (level_.lolo) mission_.emplace(level_, seed);
     restart();
 }
 
-bool Game::won() const { return mission_ ? mission_->state() == Mission::State::Won : level_.targets.empty(); }
+bool Game::won() const { return mission_ && mission_->state() == Mission::State::Won; }
 
 bool Game::lost() const { return mission_ && mission_->state() == Mission::State::Lost; }
 
 void Game::restart() {
-    level_ = start_;
     if (mission_) mission_->restart();
-    targets_total_ = static_cast<int>(level_.targets.size());
     impacts_.clear();
     feet_ = level_.player_start;
     arrival_ = level_.player_drop > 0 ? Arrival(feet_, level_.player_yaw, level_.player_drop) : Arrival();
@@ -187,19 +185,7 @@ void Game::shoot() {
 
     if (mission_ && mission_->shoot(eyes.position, direction, nearest)) return;
 
-    auto hit = level_.targets.end();
-    for (auto it = level_.targets.begin(); it != level_.targets.end(); ++it) {
-        const auto distance = it->hit_by_ray(eyes.position, direction);
-        if (distance && *distance < nearest) {
-            nearest = *distance;
-            hit = it;
-        }
-    }
-
-    if (hit != level_.targets.end()) {
-        level_.targets.erase(hit);
-    } else if (nearest < std::numeric_limits<float>::infinity()) {
-        if (impacts_.size() == kMaxImpacts) impacts_.erase(impacts_.begin());
-        impacts_.push_back(eyes.position + direction * nearest);
-    }
+    if (nearest == std::numeric_limits<float>::infinity()) return;
+    if (impacts_.size() == kMaxImpacts) impacts_.erase(impacts_.begin());
+    impacts_.push_back(eyes.position + direction * nearest);
 }

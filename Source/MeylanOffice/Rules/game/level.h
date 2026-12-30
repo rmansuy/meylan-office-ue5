@@ -35,17 +35,15 @@ public:
     // models: where the furniture with a "model" finds it; without it, such furniture is refused.
     static Level build(const std::vector<MapEntity>& entities, const Materials& materials, ModelLibrary* models = nullptr);
 
-    std::vector<Box> boxes;    // solid    // walls and furniture: they stop the player and the shots
+    std::vector<Box> boxes;    // solid: walls and furniture: they stop the player and the shots
     std::vector<ModelVertex> models;  // only drawn: the furniture that has a model, in place of its blocks
     std::vector<ModelPlace> furniture;  // the same furniture, one by one
     std::vector<Box> outside;  // solid too, but around the building: not a part of its rooms
     std::vector<Box> scenery;  // only drawn: the decoration
     std::vector<ModelPlace> outdoors;  // the cars and the plants that have a finer model: their blocks are hidden
-    std::vector<Box> targets;  // to be shot
     std::vector<Label> labels;
     std::optional<Vec3> lolo;          // the one to protect, if the map tells this story
     float lolo_yaw = 0;
-    std::string lolo_face;             // path of a picture; empty: a drawn face
     std::vector<Vec3> hiding_places;   // for Lolo
     std::vector<Vec3> truck_path;      // of the hackers; the last point is where they park
     std::vector<Box> walk_areas;       // where Lolo and the hackers may go, seen from above; empty: everywhere

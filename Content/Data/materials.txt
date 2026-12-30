@@ -19,7 +19,7 @@ metal      0.38 0.40 0.44 rough=0.50 metal=0.4
 dark       0.10 0.11 0.13 rough=0.30
 partition  0.35 0.55 0.58 rough=0.90
 plant      0.20 0.50 0.22 rough=0.60 shape=sphere
-target     0.92 0.18 0.14 rough=0.40
+red_light  0.92 0.18 0.14 rough=0.40
 corridor   0.80 0.80 0.80 rough=0.40 panels
 meeting    0.00 0.66 0.74 rough=0.95
 office     0.55 0.56 0.58 rough=0.95

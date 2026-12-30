@@ -1,0 +1,8 @@
+#pragma once
+
+// One function for each file of tests.
+void player_tests();
+void map_tests();
+void mission_tests();
+void sound_tests();
+void looks_tests();

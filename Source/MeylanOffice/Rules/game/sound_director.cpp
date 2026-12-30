@@ -42,8 +42,7 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
         const Arrival::Phase phase = game.arrival().phase();
         const bool jumping = phase == Arrival::Phase::Aboard || phase == Arrival::Phase::Falling;
         hear_mission(*game.mission(), dt, talking || jumping, cues);
-    } else if (game.won() && game.targets_hit() > targets_hit_)
-        cues.push_back({"won", {}, 0.6f});
+    }
     const bool voice = talking || std::any_of(cues.begin(), cues.end(), [](const SoundCue& cue) { return cue.voice(); });
     for (SoundCue& cue : cues) {
         if (cue.voice()) continue;
@@ -57,7 +56,6 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
 void SoundDirector::remember(const Game& game) {
     elapsed_ = game.elapsed();
     shots_ = game.shots();
-    targets_hit_ = game.targets_hit();
     feet_ = game.feet();
     phase_ = game.arrival().phase();
     walked_.clear();
@@ -80,9 +78,7 @@ void SoundDirector::hear_shot(const Game& game, std::vector<SoundCue>& cues) con
                 cues.push_back({hacker.alive() ? "hit" : "down", hacker.body.feet() + Vec3{0, 1, 0}});
                 return;
             }
-    if (game.targets_hit() > targets_hit_)
-        cues.push_back({"hit", {}, 0.7f});
-    else if (!game.impacts().empty())
+    if (!game.impacts().empty())
         cues.push_back({"wall", game.impacts().back(), 0.8f});
 }
 

@@ -25,9 +25,3 @@ Mat4 rotation_y(float angle) {
 Mat4 scaling(float x, float y, float z) {
     return {{x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1}};
 }
-
-Mat4 perspective(float vertical_fov, float aspect, float near, float far) {
-    const float f = 1.0f / std::tan(vertical_fov / 2);
-    return {{f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0,
-             2 * far * near / (near - far), 0}};
-}

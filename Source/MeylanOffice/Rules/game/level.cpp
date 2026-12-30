@@ -13,7 +13,6 @@
 
 namespace {
 
-constexpr float kTargetSize = 0.25f;
 constexpr float kBevel = 0.012f;  // of the edges of the furniture
 
 // Angles of a map: in degrees, 0 looks east and 90 north. In the game, yaw 0 looks north
@@ -102,9 +101,7 @@ Level Level::load(const std::string& path) {
     const auto materials = Materials::load((folder / "materials.txt").string());
     try {
         ModelLibrary models((folder / "models").string());
-        Level level = build(entities, materials, &models);
-        if (!level.lolo_face.empty()) level.lolo_face = (folder / level.lolo_face).string();
-        return level;
+        return build(entities, materials, &models);
     } catch (const std::exception& error) {
         throw std::runtime_error(path + ": " + error.what());
     }
@@ -143,16 +140,9 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             std::istringstream(entity.property("drop")) >> drop;
             level.player_drop = MapLoader::metres(drop);
             ++starts;
-        } else if (kind == "target") {
-            const Vec3 base = MapLoader::position(entity.property("origin"));
-            constexpr float half = kTargetSize / 2;
-            const Material material = materials.find("target");
-            level.targets.push_back({base - Vec3{half, 0, half}, base + Vec3{half, kTargetSize, half},
-                                     material.color, false, material.surface});
         } else if (kind == "lolo") {
             level.lolo = MapLoader::position(entity.property("origin"));
             level.lolo_yaw = yaw_from(entity.property("angle"));
-            level.lolo_face = entity.property("face");
         } else if (kind == "hiding_place") {
             level.hiding_places.push_back(MapLoader::position(entity.property("origin")));
         } else if (kind == "truck_path") {
@@ -174,8 +164,6 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
     for (const auto& [step, place] : truck_path) level.truck_path.push_back(place);
     if (level.lolo.has_value() != !level.truck_path.empty())
         throw std::runtime_error("lolo and truck_path go together: the map has only one of them");
-    if (!level.lolo && level.targets.empty())
-        throw std::runtime_error("the map needs at least one target, or lolo and the hackers");
     return level;
 }
 
