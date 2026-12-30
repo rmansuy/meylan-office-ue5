@@ -12,7 +12,7 @@
 class UProceduralMeshComponent;
 class USurfaceLibrary;
 
-// Shows something made of a few parts that move on their own: a truck, a helicopter, the weapon.
+// Shows something made of a few parts that move on their own: a truck, a helicopter, a parachute.
 // The triangles of a part are only made again when its blocks change.
 UCLASS()
 class UPartsView : public USceneComponent

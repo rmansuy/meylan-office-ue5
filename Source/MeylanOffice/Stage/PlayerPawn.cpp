@@ -3,36 +3,24 @@
 #include <initializer_list>
 
 #include "Camera/CameraComponent.h"
-#include "Components/PointLightComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
-#include "Stage/PartsView.h"
-#include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
+#include "Stage/WeaponView.h"
 #include "looks/weapon_model.h"
 
 namespace
 {
 constexpr float RadiansPerPoint = 0.0025f;
 constexpr float HalfFieldOfView = 0.6f;  // vertical, in radians
-// The weapon is drawn smaller and closer: it looks the same, without going into the walls.
-constexpr float WeaponScale = 0.35f;
 }
 
 APlayerPawn::APlayerPawn()
 {
 	RootComponent = View = CreateDefaultSubobject<UCameraComponent>(TEXT("View"));
-	Weapon = CreateDefaultSubobject<UPartsView>(TEXT("Weapon"));
+	Weapon = CreateDefaultSubobject<UWeaponView>(TEXT("Weapon"));
 	Weapon->SetupAttachment(View);
-	Weapon->SetRelativeScale3D(FVector(WeaponScale));
-	Weapon->bShadows = false;
-	Flash = CreateDefaultSubobject<UPointLightComponent>(TEXT("Flash"));
-	Flash->SetupAttachment(View);
-	Flash->SetLightColor(FLinearColor(1.0f, 0.57f, 0.23f));
-	Flash->SetAttenuationRadius(900);
-	Flash->SetCastShadows(false);
-	Flash->SetIntensity(0);
 }
 
 Controls APlayerPawn::ReadControls() const
@@ -60,7 +48,7 @@ Controls APlayerPawn::ReadControls() const
 	return Wanted;
 }
 
-void APlayerPawn::Show(const Game& Now, const Camera& Eyes, bool bWeapon, USurfaceLibrary& Surfaces)
+void APlayerPawn::Show(const Game& Now, const Camera& Eyes, bool bWeapon)
 {
 	SetActorLocationAndRotation(FUnits::Place(Eyes.position), FUnits::Look(Eyes.yaw, Eyes.pitch));
 	FVector2D Screen(16, 9);
@@ -68,9 +56,6 @@ void APlayerPawn::Show(const Game& Now, const Camera& Eyes, bool bWeapon, USurfa
 	const double Aspect = Screen.Y > 0 ? Screen.X / Screen.Y : 16.0 / 9;
 	View->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(FMath::Tan(HalfFieldOfView) * Aspect)));
 
-	const WeaponModel Drawn(Now);
-	Weapon->SetVisibility(bWeapon, true);
-	if (bWeapon) Weapon->Show(Drawn.parts(), Surfaces);
-	Flash->SetRelativeLocation(FUnits::Place(Drawn.muzzle()));
-	Flash->SetIntensity(bWeapon ? 9000 * Drawn.flash() : 0);
+	if (bWeapon) Weapon->Show(WeaponModel(Now), Now.shots());
+	else Weapon->Hide();
 }

@@ -233,6 +233,58 @@ def make_glass():
     graph.finish()
 
 
+FLASH_CODE = """
+float2 p = UV * 2 - 1;
+float far = length(p);
+float turn = atan2(p.y, p.x);
+float ray = pow(abs(cos(turn * Points * 0.5)), 6) * (0.75 + 0.25 * sin(turn * 3 + Points));
+float star = saturate(1 - far / (0.28 + 0.7 * ray));
+float core = saturate(1 - far / 0.3);
+float light = star * star + core * core * 2;
+return lerp(float3(1.0, 0.28, 0.05), float3(1.0, 0.80, 0.45), saturate(light)) * light * Strength;
+"""
+
+
+def make_flash():
+    """The flame at the end of the pistol: a star of light."""
+    graph = Graph("/Game/Materials/M_Flash")
+    graph.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    graph.material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    graph.material.set_editor_property("two_sided", True)
+    code = graph.node(unreal.MaterialExpressionCustom, code=FLASH_CODE, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, description="Flash")
+    sources = {"UV": graph.node(unreal.MaterialExpressionTextureCoordinate), "Points": graph.scalar("Points", 5), "Strength": graph.scalar("Strength", 1)}
+    pins = []
+    for pin in sources:
+        entry = unreal.CustomInput()
+        entry.set_editor_property("input_name", pin)
+        pins.append(entry)
+    code.set_editor_property("inputs", pins)
+    for pin, node in sources.items():
+        graph.link(node, "", code, pin)
+    bright = graph.node(unreal.MaterialExpressionMultiply, const_b=60.0)
+    graph.link(code, "", bright, "A")
+    graph.result(bright, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    graph.finish()
+
+
+def import_weapon():
+    """The pistol that comes with the templates of Unreal, and how the mannequins hold it."""
+    templates = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.root_dir()), "Templates", "TemplateResources")
+    content = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir())
+    weapons = os.path.join(templates, "Standard", "Weapons", "Content")
+    files = {os.path.join(weapons, "Rifle", "Materials", "M_Weapon.uasset"): "Weapons/Rifle/Materials",
+             os.path.join(templates, "High", "Characters", "Content", "Mannequins", "Anims", "Pistol", "MF_Pistol_Idle_ADS.uasset"): "Characters/Mannequins/Anims/Pistol"}
+    for folder, names in {"Materials": ("MI_Weapon_Pistol",), "Meshes": ("SKM_Pistol", "SK_Pistol", "PA_Pistol"),
+                          "Textures": ("T_Pistol_D", "T_Pistol_N", "T_Pistol_Masks", "T_Pistol_AORM")}.items():
+        for name in names:
+            files[os.path.join(weapons, "Pistol", folder, name + ".uasset")] = "Weapons/Pistol/" + folder
+    for source, folder in files.items():
+        os.makedirs(os.path.join(content, folder), exist_ok=True)
+        if not os.path.exists(os.path.join(content, folder, os.path.basename(source))):
+            shutil.copy(source, os.path.join(content, folder))
+    make_flash()
+
+
 def make_model_material():
     """For the furniture: a color, a relief (slopes as in OpenGL), the roughness in green and the metal in blue."""
     graph = Graph("/Game/Materials/M_Model")
@@ -462,7 +514,7 @@ def make_level():
     levels.save_current_level()
 
 
-STEPS = {"import": import_all, "furniture": import_furniture, "trees": import_trees, "vehicles": import_vehicles, "materials": lambda: (make_surface("M_Surface", False), make_surface("M_SurfaceInstanced", True), make_glass(), make_block()),
+STEPS = {"import": import_all, "furniture": import_furniture, "trees": import_trees, "vehicles": import_vehicles, "weapon": import_weapon, "materials": lambda: (make_surface("M_Surface", False), make_surface("M_SurfaceInstanced", True), make_glass(), make_block()),
          "level": make_level}
 for step in (sys.argv[1:] or STEPS):
     STEPS[step]()

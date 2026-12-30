@@ -763,7 +763,7 @@ void names_go_both_ways() {
     for (int i = 1; i < static_cast<int>(Glow::Count); ++i) {
         const auto value = static_cast<Glow>(i);
         if (value >= Glow::Code) CHECK(std::filesystem::exists(std::string("Import/screens/") + glow_name(value) + ".png"));
-        if (value != Glow::Flash) CHECK(glow_from(glow_name(value)) == value);  // no map can ask for a flash
+        CHECK(glow_from(glow_name(value)) == value);
     }
     for (int i = 1; i < static_cast<int>(Poster::Count); ++i) {
         const auto value = static_cast<Poster>(i);
@@ -880,11 +880,19 @@ void looks_follow_the_game() {
     Game game(office());
     game.update({}, kStep);
     const WeaponModel quiet(game);
-    CHECK(!quiet.parts().empty() && quiet.flash() == 0);
+    CHECK(quiet.flash() == 0 && quiet.slide_back() == 0);
+    const Vec3 rest = WeaponModel::rest();
+    const auto now = [&](const WeaponModel& model) {
+        const Mat4 at = model.moved() * translation(rest);
+        return Vec3{at.m[12], at.m[13], at.m[14]};
+    };
+    CHECK(dot(now(quiet) - rest, now(quiet) - rest) < 1e-6f);
     Controls shoot;
     shoot.shoot = true;
     game.update(shoot, kStep);
-    CHECK(WeaponModel(game).flash() > 0);
+    const WeaponModel shot(game);
+    CHECK(shot.flash() > 0 && shot.slide_back() > 0.5f);
+    CHECK(now(shot).z > rest.z + 0.03f && now(shot).y > rest.y);  // backwards and up
 
     CHECK(CharacterModel::lolo(Lolo(), false, true).face() && !CharacterModel::lolo(Lolo(), false, false).face());
     CHECK(!CharacterModel::hacker(Hacker()).face() && !CharacterModel::hacker(Hacker()).boxes().empty());

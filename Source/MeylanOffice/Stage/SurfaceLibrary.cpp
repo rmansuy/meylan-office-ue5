@@ -44,7 +44,6 @@ UMaterialInterface* USurfaceLibrary::Make(const FSurfaceKey& Key, bool bInstance
 	float Strength = 0;
 	if (Key.Light == Glow::Lamp) Strength = 14;
 	if (Key.Light == Glow::Led) Strength = 3;
-	if (Key.Light == Glow::Flash) Strength = 60;
 	if (Key.Light >= Glow::Code) Strength = 1.6f;
 	Material->SetScalarParameterValue(TEXT("Glow"), Strength);
 

@@ -1,6 +1,8 @@
 #include "Misc/AutomationTest.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/PoseableMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -17,8 +19,10 @@
 #include "Stage/PartsView.h"
 #include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
+#include "Stage/WeaponView.h"
 #include "Tests/TestStage.h"
 #include "game/mission.h"
+#include "looks/weapon_model.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -39,7 +43,7 @@ T* AddTo(AActor& Actor)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAssetsTest, "Meylan.Stage.Assets", Flags)
 bool FAssetsTest::RunTest(const FString&)
 {
-	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Meshes/SM_Block"),
+	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Materials/M_Flash"), TEXT("Meshes/SM_Block"),
 		TEXT("Maps/Meylan"), TEXT("Textures/characters/lolo")})
 		TestTrue(FString(Name) + TEXT(" exists"), FPackageName::DoesPackageExist(FString(TEXT("/Game/")) + Name));
 
@@ -174,6 +178,48 @@ bool FPartsTest::RunTest(const FString&)
 	View->Show(std::vector<FPart>{{translation({3, 0, 0}), {Block}}}, Office->GetSurfaces());
 	TestEqual(TEXT("a part moves"), Meshes()[0]->GetRelativeLocation(), FVector(0, 300, 0));
 	TestTrue(TEXT("and the one that is gone is hidden"), Meshes()[0]->IsVisible() && !Meshes()[1]->IsVisible());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponTest, "Meylan.Stage.Weapon", Flags)
+bool FWeaponTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	UWeaponView* View = AddTo<UWeaponView>(*Office);
+	Game Rules(Office->GetLevel());
+	View->Show(WeaponModel(Rules), 0);
+	TArray<USceneComponent*> Children;
+	View->GetChildrenComponents(true, Children);
+	const auto Find = [&]<typename T>(T*) {
+		for (USceneComponent* Child : Children)
+			if (T* Found = Cast<T>(Child)) return Found;
+		return static_cast<T*>(nullptr);
+	};
+	USkeletalMeshComponent* Arms = Find(static_cast<USkeletalMeshComponent*>(nullptr));
+	UPoseableMeshComponent* Pistol = Find(static_cast<UPoseableMeshComponent*>(nullptr));
+	const UStaticMeshComponent* Flash = Find(static_cast<UStaticMeshComponent*>(nullptr));
+	const UPointLightComponent* Light = Find(static_cast<UPointLightComponent*>(nullptr));
+	if (!TestTrue(TEXT("there are arms, a pistol and a flash"), Arms && Arms->GetSkeletalMeshAsset() && Pistol && Pistol->GetSkinnedAsset() && Flash && Light)) return false;
+	TestTrue(TEXT("the head does not hide the view"), Arms->IsBoneHiddenByName(TEXT("neck_01")));
+	Arms->TickAnimation(0, false);  // nothing moves alone in this world
+	Arms->RefreshBoneTransforms();
+	Arms->UpdateChildTransforms();
+	const FVector Muzzle = View->GetMuzzle();
+	AddInfo(TEXT("The muzzle is at ") + Muzzle.ToString());
+	TestTrue(TEXT("the pistol is on the right, below the eyes, and looks ahead"), Muzzle.X > 50 && Muzzle.X < 90 && FMath::Abs(Muzzle.Y - 12.5) < 5 && Muzzle.Z < 0 && Muzzle.Z > -20);
+	TestTrue(TEXT("no flash before the shot"), !Flash->IsVisible() && Light->Intensity == 0);
+	const auto Slide = [&] { return Pistol->GetBoneLocationByName(TEXT("Slide"), EBoneSpaces::ComponentSpace).Y; };
+	const double Closed = Slide();
+
+	Controls Shoot;
+	Shoot.shoot = true;
+	Rules.update(Shoot, 1.0f / 60);
+	View->Show(WeaponModel(Rules), Rules.shots());
+	TestTrue(TEXT("a flash with the shot"), Flash->IsVisible() && Light->Intensity > 0);
+	TestTrue(TEXT("the slide goes back"), Slide() < Closed - 2);
+	View->Hide();
+	TestTrue(TEXT("everything is hidden"), !Arms->IsVisible() && !Pistol->IsVisible() && !Flash->IsVisible() && Light->Intensity == 0);
 	return true;
 }
 

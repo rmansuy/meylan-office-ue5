@@ -10,7 +10,7 @@ const char* relief_name(Relief relief);
 std::optional<Relief> relief_from(const std::string& name);
 
 // The light a surface makes by itself. From Code on, it is a lit screen, with a picture in data/screens.
-enum class Glow { None, Lamp, Led, Flash, Code, Desktop, Alert, Count };
+enum class Glow { None, Lamp, Led, Code, Desktop, Alert, Count };
 
 const char* glow_name(Glow glow);
 std::optional<Glow> glow_from(const std::string& name);
