@@ -19,6 +19,9 @@ public:
 	// the right and up. Aspect: width of the screen for a height of 1.
 	static FVector2D MarkerPlace(const FVector& Seen, double Aspect);
 
+	// Where a shot came from: 0 ahead, then clockwise, in radians.
+	static double WoundAngle(const Camera& Eyes, Vec3 From);
+
 	// In lines of at most Longest letters, cut between two words.
 	static TArray<FString> Wrap(const FString& Text, int32 Longest);
 
@@ -29,6 +32,8 @@ private:
 	void DrawMarker(const FString& Text, Vec3 Place, float Size, FLinearColor Color);
 	void DrawWords(const FString& Words);  // what is being said, at the bottom
 	void DrawBoss(const Hacker& Boss);
+	void DrawHealth(const Health& Now);
+	void DrawWound(const Health& Now, const Camera& Eyes);  // red edges, and where the shot came from
 	void DrawWeapon(const Arsenal& Weapons);  // what is in the hands, and what is left in it
 	void DrawMessages(const Game& Now, const Mission& Story);
 };

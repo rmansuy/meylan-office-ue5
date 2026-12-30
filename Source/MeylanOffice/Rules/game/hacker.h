@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "game/character.h"
+#include "game/hacker_gun.h"
 #include "game/hacker_spec.h"
 #include "game/route.h"
 
@@ -26,6 +27,18 @@ struct Hacker {
     Route route;
     float looking = 0;  // seconds to look around, without moving
 
+    // Only for the ones with a gun.
+    bool armed = false;
+    bool sees_player = false;
+    float glance = 0;   // seconds before looking for the player again
+    float aiming = 0;   // seconds spent aiming
+    int bullets = 0;    // left to shoot in a row
+    float ready = 0.5f; // seconds before the next shot, or before aiming again
+    float flash = 0;    // 1 just after a shot, then quickly down to 0
+    Vec3 target;        // where they aim: it follows the player, a little late
+
+    const HackerGun& gun() const { return HackerGun::of(kind); }
+    bool shooting() const { return aiming > 0 || bullets > 0; }  // standing, the gun in front of them
     const HackerSpec& spec() const { return HackerSpec::of(kind); }
     bool alive() const { return health > 0; }
 };

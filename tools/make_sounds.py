@@ -114,6 +114,11 @@ def main():
             pitch = rng.uniform(4300, 5200)
             case.tone(start, 0.035, 0.5 * level, pitch).tone(start, 0.025, 0.3 * level, pitch * 1.52)
         case.save("case", take, 0.5)
+        # The player is hit: a dull blow in the chest.
+        r = rng.uniform(0.9, 1.1)
+        Sound(0.35).noise(rng, 0, 0.03, 1.4, 900 * r).tone(0, 0.10, 1.2, 115 * r, 48).save("wound", take, 0.85)
+        # A hacker gets the gun ready: two dry clicks.
+        Sound(0.30).clack(rng, 0, 0.8, 1150 * r).clack(rng, 0.13, 1.0, 1500 * r).save("aim", take, 0.8)
 
 
 main()

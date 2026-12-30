@@ -8,7 +8,8 @@ from assets.materials import make_model_material
 
 TARGET = "/Game/Characters/People"
 MANNEQUINS = "/Game/Characters/Mannequins/"
-ANIMATIONS = ("Unarmed/BS_Idle_Walk_Run", "Unarmed/Attack/MM_Attack_01", "Unarmed/Attack/MM_Attack_02", "Unarmed/Jump/MM_Fall_Loop", "Unarmed/Jump/MM_Land")
+ANIMATIONS = ("Unarmed/BS_Idle_Walk_Run", "Unarmed/Attack/MM_Attack_01", "Unarmed/Attack/MM_Attack_02", "Unarmed/Jump/MM_Fall_Loop", "Unarmed/Jump/MM_Land",
+              "Pistol/MF_Pistol_Idle_ADS", "Pistol/MF_Pistol_Walk_Fwd", "Rifle/MF_Rifle_Idle_ADS", "Rifle/MF_Rifle_Walk_Fwd")
 FIRST = "regular"  # the others share its skeleton
 
 

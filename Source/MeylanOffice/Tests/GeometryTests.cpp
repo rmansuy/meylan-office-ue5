@@ -152,6 +152,16 @@ bool FWrapTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWoundTest, "Meylan.Geometry.Wound", Flags)
+bool FWoundTest::RunTest(const FString&)
+{
+	const Camera North{{1, 2, 3}, 0, 0}, East{{1, 2, 3}, UE_HALF_PI, 0};
+	TestEqual(TEXT("shot from ahead"), AMissionHud::WoundAngle(North, {1, 2, -9}), 0.0, 1e-4);
+	TestEqual(TEXT("from the right"), AMissionHud::WoundAngle(North, {9, 2, 3}), UE_DOUBLE_HALF_PI, 1e-4);
+	TestEqual(TEXT("from the left, once turned to the right"), AMissionHud::WoundAngle(East, {1, 2, -9}), -UE_DOUBLE_HALF_PI, 1e-4);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMarkerTest, "Meylan.Geometry.Marker", Flags)
 bool FMarkerTest::RunTest(const FString&)
 {

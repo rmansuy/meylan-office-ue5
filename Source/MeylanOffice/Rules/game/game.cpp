@@ -22,6 +22,9 @@ constexpr float kGap = 0.001f;  // kept between the player and a wall, against r
 constexpr std::size_t kMaxImpacts = 200;
 constexpr Vec3 kBits{0.25f, 1.00f, 0.35f};  // what the hackers are made of
 constexpr float kLookingDown = -0.45f;  // from the helicopter
+constexpr float kLostBullet = 60.0f;  // metres: it goes to the sky
+constexpr float kFallTime = 0.7f;     // seconds, once they are down
+constexpr float kEyesDown = 0.35f;
 constexpr float kSteering = 3.0f;  // under the parachute
 constexpr float kBeyond = 10.0f;   // how far from where the others walk the player may go
 
@@ -39,14 +42,18 @@ Game::Game(Level level, std::uint32_t seed) : level_(std::move(level)), solids_(
     restart();
 }
 
-bool Game::won() const { return mission_ && mission_->state() == Mission::State::Won; }
+bool Game::won() const { return !health_.down() && mission_ && mission_->state() == Mission::State::Won; }
 
-bool Game::lost() const { return mission_ && mission_->state() == Mission::State::Lost; }
+bool Game::lost() const { return health_.down() || (mission_ && mission_->state() == Mission::State::Lost); }
 
 void Game::restart() {
     if (mission_) mission_->restart();
     impacts_.clear();
     hits_.clear();
+    stray_.clear();
+    gunfire_.clear();
+    health_ = {};
+    fallen_ = 0;
     if (!broken_.empty()) solids_ = level_.solids();
     broken_.clear();
     feet_ = level_.player_start;
@@ -63,18 +70,32 @@ void Game::restart() {
     on_ground_ = false;
 }
 
-Camera Game::camera() const { return {feet_ + Vec3{0, kEyes - climbing_, 0}, yaw_, pitch_}; }
+Camera Game::camera() const { return {feet_ + Vec3{0, kEyes + (kEyesDown - kEyes) * fallen_ * fallen_ - climbing_, 0}, yaw_, pitch_}; }
 
-void Game::update(const Controls& controls, float dt) {
+void Game::update(const Controls& asked, float dt) {
     hits_.clear();
-    if (controls.restart) {
+    stray_.clear();
+    gunfire_.clear();
+    if (asked.restart) {
         restart();
         return;
     }
     // After a long pause (window dragged...), a big step would go through the walls.
     dt = std::min(dt, 1.0f / 30);
     if (!won() && !lost()) elapsed_ += dt;
-    if (mission_) mission_->update(dt);
+    Controls controls = asked;
+    if (health_.down()) {  // only the eyes move, and the hackers go on without the player
+        controls = {};
+        controls.turn = asked.turn;
+        controls.look_up = asked.look_up;
+        fallen_ = std::min(1.0f, fallen_ + dt / kFallTime);
+        if (mission_) mission_->update(dt);
+    } else if (mission_) {
+        mission_->update(dt, arrival_.flying() ? std::nullopt : std::optional(feet_));
+        gunfire_ = mission_->gunshots();
+        for (Gunshot& shot : gunfire_) be_shot(shot);
+    }
+    health_.update(dt);
 
     yaw_ += controls.turn;
     const float pitch_before = pitch_;
@@ -185,41 +206,57 @@ void Game::shoot() {
     }
 }
 
+std::optional<Game::Wall> Game::wall_ahead(Vec3 from, Vec3 direction) const {
+    std::optional<Wall> found;
+    const auto keep = [&](std::optional<float> distance, std::size_t what, bool truck) {
+        if (distance && (!found || *distance < found->distance)) found = Wall{*distance, what, truck};
+    };
+    for (std::size_t i = 0; i < solids_.size(); ++i) keep(solids_[i].hit_by_ray(from, direction), i, false);
+    if (mission_) keep(mission_->truck().hit_by_ray(from, direction), 0, true);
+    return found;
+}
+
+bool Game::strike(const Wall& wall, Vec3 from, Vec3 direction, std::vector<Hit>& hits) {
+    const Vec3 place = from + direction * wall.distance;
+    if (wall.truck) {  // no mark: it leaves
+        hits.push_back({place, direction * -1.0f, direction, HitKind::Metal, {}});
+        return false;
+    }
+    const Box box = solids_[wall.what];
+    hits.push_back(Hit::on(box, place, direction));
+    if (!box.glass) {
+        if (impacts_.size() == kMaxImpacts) impacts_.erase(impacts_.begin());
+        impacts_.push_back(hits.back());
+        return false;
+    }
+    broken_.push_back(box);
+    solids_.erase(solids_.begin() + static_cast<std::ptrdiff_t>(wall.what));
+    return true;
+}
+
 void Game::shoot(Vec3 from, Vec3 direction, const Damage& damage) {
     while (true) {
-        std::size_t what = solids_.size();
-        float nearest = std::numeric_limits<float>::infinity();
-        for (std::size_t i = 0; i < solids_.size(); ++i)
-            if (auto distance = solids_[i].hit_by_ray(from, direction); distance && *distance < nearest) {
-                nearest = *distance;
-                what = i;
-            }
-        bool truck = false;
+        const auto wall = wall_ahead(from, direction);
         if (mission_)
-            if (auto distance = mission_->truck().hit_by_ray(from, direction); distance && *distance < nearest) {
-                nearest = *distance;
-                truck = true;
-            }
-        if (mission_)
-            if (auto distance = mission_->shoot(from, direction, nearest, damage)) {
+            if (auto distance = mission_->shoot(from, direction, wall ? wall->distance : std::numeric_limits<float>::infinity(), damage)) {
                 hits_.push_back({from + direction * *distance, direction * -1.0f, direction, HitKind::Hacker, kBits});
                 return;
             }
-        if (nearest == std::numeric_limits<float>::infinity()) return;
-        const Vec3 place = from + direction * nearest;
-        if (truck) {  // no mark: it leaves
-            hits_.push_back({place, direction * -1.0f, direction, HitKind::Metal, {}});
+        if (!wall || !strike(*wall, from, direction, hits_)) return;
+    }
+}
+
+void Game::be_shot(Gunshot& shot) {
+    const Box body{feet_ - Vec3{kRadius, 0, kRadius}, feet_ + Vec3{kRadius, kHeight, kRadius}, {}};
+    const auto me = body.hit_by_ray(shot.from, shot.direction);
+    while (true) {
+        const auto wall = wall_ahead(shot.from, shot.direction);
+        if (me && (!wall || *me < wall->distance)) {
+            shot.to = shot.from + shot.direction * *me;
+            health_.hurt(shot.damage, shot.from);
             return;
         }
-        const Box box = solids_[what];
-        hits_.push_back(Hit::on(box, place, direction));
-        if (!box.glass) {
-            if (impacts_.size() == kMaxImpacts) impacts_.erase(impacts_.begin());
-            impacts_.push_back(hits_.back());
-            return;
-        }
-        // The window breaks, and the bullet goes on.
-        broken_.push_back(box);
-        solids_.erase(solids_.begin() + static_cast<std::ptrdiff_t>(what));
+        shot.to = shot.from + shot.direction * (wall ? wall->distance : kLostBullet);
+        if (!wall || !strike(*wall, shot.from, shot.direction, stray_)) return;
     }
 }

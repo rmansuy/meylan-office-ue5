@@ -64,6 +64,6 @@ void APlayerPawn::Show(const Game& Now, const Camera& Eyes, bool bWeapon, USurfa
 	const double Aspect = Screen.Y > 0 ? Screen.X / Screen.Y : 16.0 / 9;
 	View->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(FMath::Tan(HalfFieldOfView) * Aspect)));
 
-	if (bWeapon) Weapon->Show(WeaponModel(Now), Now.shots(), Surfaces);
+	if (bWeapon && !Now.health().down()) Weapon->Show(WeaponModel(Now), Now.shots(), Surfaces);
 	else Weapon->Hide();
 }

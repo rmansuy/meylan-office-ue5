@@ -6,6 +6,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "ProceduralMeshComponent.h"
 #include "Stage/BlockMesh.h"
+#include "Stage/HackerGunView.h"
 #include "Stage/Units.h"
 #include "looks/character_model.h"
 
@@ -21,6 +22,9 @@ T* Load(const FString& Name)
 }
 
 constexpr float CrouchTime = 0.15f;  // of a landing: the knees are bent
+
+constexpr float ArmedStride = 150;    // centimetres per second, of the walk with a weapon
+constexpr float Standing = 25;
 
 // The bodies look to the right of their component.
 const FQuat Ahead(FVector::UpVector, -UE_HALF_PI);
@@ -49,6 +53,19 @@ void UCharacterView::DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces)
 	TakeBody(Names[static_cast<int32>(Kind)]);
 	Wear(CharacterModel::hacker(Kind), Surfaces);
 	SetRelativeScale3D(FVector(HackerSpec::of(Kind).size));
+}
+
+void UCharacterView::Arm(WeaponKind Kind, USurfaceLibrary& Surfaces)
+{
+	const bool bPistol = Kind == WeaponKind::Pistol;
+	Aiming = Load<UAnimSequence>(bPistol ? TEXT("Anims/MF_Pistol_Idle_ADS") : TEXT("Anims/MF_Rifle_Idle_ADS"));
+	ArmedWalk = Load<UAnimSequence>(bPistol ? TEXT("Anims/MF_Pistol_Walk_Fwd") : TEXT("Anims/MF_Rifle_Walk_Fwd"));
+	PlayAnimation(Aiming, true);
+	Playing = Aiming;
+	TickAnimation(0, false);
+	RefreshBoneTransforms();
+	Gun = NewObject<UHackerGunView>(GetOwner(), NAME_None, RF_Transient);
+	Gun->Take(Kind, *this, Surfaces);
 }
 
 void UCharacterView::DressLolo(USurfaceLibrary& Surfaces)
@@ -93,12 +110,16 @@ void UCharacterView::Show(const Hacker& Who, float Seconds)
 {
 	if (!Who.alive())
 	{
+		if (Gun) Gun->Show(0, false, Seconds);
 		Fall();
 		return;
 	}
 	const FTransform Place = FUnits::Transform(translation(Who.body.feet()) * rotation_y(Who.body.yaw()));
 	SetWorldLocationAndRotation(Place.GetLocation(), Place.GetRotation() * Ahead);
 	Walk(Who.body, Seconds);
+	if (!Gun) return;
+	WalkArmed(Who.shooting());
+	Gun->Show(Who.flash, Who.bullets > 0, Seconds);
 }
 
 void UCharacterView::Show(const Lolo& Who, bool bCarried, float Seconds)
@@ -138,6 +159,7 @@ void UCharacterView::Walk(const Character& Body, float Seconds)
 	const float Now = Seconds > 0 ? FMath::Min(FVector::Dist2D(Place, LastPlace) / Seconds, 600.0) : 0;
 	LastPlace = Place;
 	Speed = FMath::FInterpTo(Speed, Now, Seconds, 8);
+	if (Gun) return;
 	if (Playing != Walking)
 	{
 		Playing = Walking;
@@ -145,6 +167,13 @@ void UCharacterView::Walk(const Character& Body, float Seconds)
 		PlayAnimation(Walking, true);
 	}
 	if (UAnimSingleNodeInstance* Node = GetSingleNodeInstance()) Node->SetBlendSpacePosition(FVector(0, Speed / GetComponentScale().X, 0));  // direction, then speed: long legs make fewer steps
+}
+
+void UCharacterView::WalkArmed(bool bAiming)
+{
+	UAnimSequence* Wanted = bAiming || Speed < Standing ? Aiming : ArmedWalk;
+	if (Playing != Wanted) PlayAnimation(Wanted, true), Playing = Wanted;
+	SetPlayRate(Wanted == ArmedWalk ? Speed / GetComponentScale().X / ArmedStride : 1);
 }
 
 void UCharacterView::Play(UAnimSequence* Animation)

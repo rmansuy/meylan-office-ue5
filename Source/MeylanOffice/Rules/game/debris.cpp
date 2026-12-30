@@ -12,12 +12,15 @@ constexpr float kBounce = 0.35f;
 constexpr float kStops = 0.5f;      // metres per second: too slow to bounce again
 constexpr float kEnd = 0.25f;       // part of the life spent disappearing
 constexpr float kEjected = 0.42f;   // of the reload of the shotgun: the pump is pulled
+constexpr float kTracerSpeed = 90.0f;  // slower than a real one, to be seen
+constexpr float kTracerLength = 0.7f;
+constexpr float kBarrel = 0.6f;       // from the one who shoots to the end of the gun
 constexpr Vec3 kBrass{0.86f, 0.62f, 0.24f};
 constexpr Vec3 kRedPlastic{0.62f, 0.05f, 0.04f};
 constexpr Vec3 kSmoke{0.62f, 0.62f, 0.62f};
 constexpr Vec3 kGlass{0.70f, 0.86f, 0.90f};
 
-bool falls(Debris::Look look) { return look != Debris::Look::Puff; }
+bool falls(Debris::Look look) { return look != Debris::Look::Puff && look != Debris::Look::Tracer; }
 
 }  // namespace
 
@@ -25,13 +28,14 @@ float Debris::Piece::shown() const { return std::clamp((1 - age / life) / kEnd, 
 
 Vec3 Debris::Piece::drawn() const {
     if (look == Look::Puff) return size * (1 + 2.5f * std::sqrt(age / life));
+    if (look == Look::Tracer) return size;
     return size * shown();
 }
 
 Mat4 Debris::Piece::turned() const {
     Vec3 around = axis;
     float turn = angle;
-    if (look == Look::Spark && dot(speed, speed) > 0) {  // long towards where it goes
+    if ((look == Look::Spark || look == Look::Tracer) && dot(speed, speed) > 0) {  // long towards where it goes
         const Vec3 way = normalize(speed);
         const Vec3 side = cross({0, 1, 0}, way);
         around = dot(side, side) > 1e-6f ? normalize(side) : Vec3{1, 0, 0};
@@ -69,6 +73,8 @@ void Debris::follow(const Game& game, float dt) {
 
     const float amount = game.hits().size() > 3 ? 0.45f : 1;
     for (const Hit& hit : game.hits()) add_hit(game, hit, amount);
+    for (const Hit& hit : game.stray()) add_hit(game, hit, 0.6f);
+    for (const Gunshot& shot : game.gunfire()) add_tracer(shot);
     if (pieces_.size() > kMost) pieces_.erase(pieces_.begin(), pieces_.end() - kMost);
 }
 
@@ -77,7 +83,7 @@ void Debris::move(float dt) {
         piece.age += dt;
         if (piece.still) continue;
         if (!falls(piece.look)) {
-            piece.speed = piece.speed * std::exp(-2.5f * dt);
+            if (piece.look == Look::Puff) piece.speed = piece.speed * std::exp(-2.5f * dt);
             piece.place = piece.place + piece.speed * dt;
             continue;
         }
@@ -183,6 +189,17 @@ void Debris::break_pane(const Game& game, const Hit& hit) {
         piece.life = dice_.between(4, 9);
         add(game, piece);
     }
+}
+
+void Debris::add_tracer(const Gunshot& shot) {
+    const Vec3 way = shot.to - shot.from;
+    const float far = std::sqrt(dot(way, way)) - kTracerLength - kBarrel;
+    if (far <= 0) return;
+    Piece piece{Look::Tracer, shot.from + shot.direction * (kBarrel + kTracerLength / 2), shot.direction * kTracerSpeed, {0, 1, 0}};
+    piece.size = {0.012f, kTracerLength, 0.012f};
+    piece.color = {1, 0.62f, 0.22f};
+    piece.life = far / kTracerSpeed;
+    pieces_.push_back(piece);
 }
 
 void Debris::eject(const Game& game, Look look) {

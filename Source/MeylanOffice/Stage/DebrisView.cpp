@@ -38,6 +38,7 @@ void UDebrisView::Make(USurfaceLibrary& Surfaces)
 	for (int32 I = 0; I < static_cast<int32>(Debris::Look::Count); ++I)
 		switch (static_cast<Debris::Look>(I))
 		{
+		case Debris::Look::Tracer:
 		case Debris::Look::Spark: Kinds.Add(AddKind(Block, Surfaces.Find(Spark, true))); break;
 		case Debris::Look::Bit: Kinds.Add(AddKind(Block, Surfaces.Find(Bit, true))); break;
 		case Debris::Look::Shard: Kinds.Add(AddKind(TEXT("/Engine/BasicShapes/Cube.Cube"), Surfaces.Find(Glass, true))); break;

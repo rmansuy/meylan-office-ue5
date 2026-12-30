@@ -18,6 +18,19 @@ Move with WASD, ZQSD or the arrows, Shift to run, Space to jump, click to shoot,
 
 They are described in `Source/MeylanOffice/Rules/game/arsenal.cpp`.
 
+Some hackers are armed: one in the first wave, two in the second, three in the third, four in the last
+(the boss included). They only shoot at the player, never at Lolo, and stop to aim first: a click is heard, then there
+is about a second to hide.
+
+| Hacker | Weapon | Range | Damage, out of 100 |
+|---|---|---|---|
+| Hacker | Pistol, 2 shots | 20 m | 14 |
+| Firewall | Shotgun | 11 m | 7 pellets of 8 |
+| The Root | Machine gun, 14 shots | 22 m | 6 |
+
+The health of the player comes back after 4 seconds without a wound. At zero, the game is lost.
+See `hacker_gun.cpp` and `health.cpp` in the same folder.
+
 ## Folders
 
 - `Content/Data`: the TrenchBroom map, its materials and its models. The office is built from them each

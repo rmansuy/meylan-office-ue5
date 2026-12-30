@@ -41,19 +41,20 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
     if (game.shots() > shots_) hear_shot(game, cues);
     hear_cases(game, dt, cues);
     hear_weapon(game.arsenal(), cues);
+    hear_gunfire(game, cues);
     hear_steps(game, cues);
     hear_vehicles(game, dt, cues);
     if (game.mission()) {
         // One voice at a time: Lolo lets the player jump first.
         const Arrival::Phase phase = game.arrival().phase();
         const bool jumping = phase == Arrival::Phase::Aboard || phase == Arrival::Phase::Falling;
-        hear_mission(*game.mission(), dt, talking || jumping, cues);
+        if (!game.health().down()) hear_mission(*game.mission(), dt, talking || jumping, cues);
     }
     const bool voice = talking || std::any_of(cues.begin(), cues.end(), [](const SoundCue& cue) { return cue.voice(); });
     for (SoundCue& cue : cues) {
         if (cue.voice()) continue;
         cue.volume *= kNoises;
-        if (voice) cue.volume *= cue.name == game.arsenal().spec().sound ? kShotUnderVoice : kUnderVoice;
+        if (voice) cue.volume *= !cue.place && cue.name == game.arsenal().spec().sound ? kShotUnderVoice : kUnderVoice;
     }
     remember(game);
     return cues;
@@ -71,9 +72,15 @@ void SoundDirector::remember(const Game& game) {
     feet_ = game.feet();
     phase_ = game.arrival().phase();
     walked_.clear();
+    aiming_.clear();
+    wounds_ = game.health().wounds();
+    down_ = game.health().down();
     if (!game.mission()) return;
     const Mission& mission = *game.mission();
-    for (const Hacker& hacker : mission.hackers()) walked_.push_back(hacker.body.walked());
+    for (const Hacker& hacker : mission.hackers()) {
+        walked_.push_back(hacker.body.walked());
+        if (hacker.aiming > 0) aiming_.insert(hacker.number);
+    }
     wave_ = mission.wave();
     hackers_left_ = mission.hackers_left();
     kidnapped_ = mission.kidnapper() != nullptr;
@@ -115,6 +122,19 @@ void SoundDirector::hear_weapon(const Arsenal& arsenal, std::vector<SoundCue>& c
     if (arsenal.reloads() == reloads_) return;
     const WeaponKind kind = arsenal.kind();
     cues.push_back({kind == WeaponKind::Shotgun ? "pump" : kind == WeaponKind::Pistol ? "reload_pistol" : "reload_machine_gun", {}, 0.8f});
+}
+
+// The click when they aim tells the player to hide. All the pellets of a shot make one sound.
+void SoundDirector::hear_gunfire(const Game& game, std::vector<SoundCue>& cues) const {
+    if (game.mission())
+        for (const Hacker& hacker : game.mission()->hackers())
+            if (hacker.alive() && hacker.aiming > 0 && !aiming_.contains(hacker.number)) cues.push_back({"aim", mouth(hacker), 1});
+    std::set<int> heard;
+    for (const Gunshot& shot : game.gunfire())
+        if (heard.insert(shot.hacker).second) cues.push_back({Arsenal::spec(shot.weapon).sound, shot.from, shot.weapon == WeaponKind::MachineGun ? 0.7f : 1});
+    if (!game.stray().empty()) cues.push_back({game.stray().front().kind == HitKind::Glass ? "glass" : "wall", game.stray().front().place, 0.7f});
+    if (game.health().wounds() > wounds_) cues.push_back({"wound", {}, 0.9f});
+    if (game.health().down() && !down_) cues.push_back({"lost", {}, 0.6f});
 }
 
 void SoundDirector::hear_steps(const Game& game, std::vector<SoundCue>& cues) {

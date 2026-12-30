@@ -3,19 +3,25 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <numbers>
 #include <stdexcept>
 #include <utility>
 
 namespace {
 
-constexpr HackerKind kOne = HackerKind::Regular, kFast = HackerKind::Runner, kBig = HackerKind::Brute;
+struct Member {
+    HackerKind kind;
+    bool armed = false;
+};
+constexpr Member kOne{HackerKind::Regular}, kFast{HackerKind::Runner}, kBig{HackerKind::Brute};
+constexpr Member kPistol{HackerKind::Regular, true}, kShotgun{HackerKind::Brute, true}, kBoss{HackerKind::Boss, true};
 
 // Who is in each truck, in the order they get out.
-const std::vector<HackerKind> kWaves[] = {
-    {kOne, kOne, kOne},
-    {kOne, kFast, kOne, kFast, kOne},
-    {kFast, kOne, kBig, kOne, kFast, kOne, kBig},
-    {kFast, kFast, kOne, kBig, kOne, kFast, kBig, kOne, HackerKind::Boss},
+const std::vector<Member> kWaves[] = {
+    {kOne, kOne, kPistol},
+    {kOne, kFast, kPistol, kFast, kPistol},
+    {kFast, kPistol, kBig, kOne, kFast, kPistol, kShotgun},
+    {kFast, kFast, kPistol, kShotgun, kOne, kFast, kBig, kPistol, kBoss},
 };
 constexpr float kBeforeFirstWave = 1.0f;
 constexpr float kBetweenWaves = 3.0f;     // once the last truck is gone
@@ -35,6 +41,11 @@ constexpr float kHearing = 2.5f;    // Lolo is found even behind a desk
 constexpr float kMemory = 3.0f;     // seconds after Lolo was last seen
 constexpr float kLooking = 0.2f;    // seconds between two looks
 constexpr float kEyes = 1.65f;
+
+constexpr float kFlashTime = 0.07f;  // seconds
+constexpr float kGunHeight = 1.4f;   // above the feet
+constexpr float kChest = 1.2f;       // of the player
+constexpr float kFollowing = 4.0f;   // how fast their aim follows the player, per second
 
 constexpr std::size_t kCorners = 24;
 constexpr float kBetweenCorners = 4.0f;  // metres
@@ -100,6 +111,7 @@ void Mission::restart() {
     lolo_ = Lolo(ground_->grid, ground_->home, ground_->home_yaw);
     truck_ = ground_->away;
     hackers_.clear();
+    gunshots_.clear();
     to_lolo_ = ground_->places[0].distances;
     to_lolo_point_ = ground_->home;
     to_lolo_age_ = known_ = look_ = 0;
@@ -123,7 +135,8 @@ int Mission::hackers_left() const {
                                                      [](const Hacker& h) { return h.alive(); }));
 }
 
-void Mission::update(float dt) {
+void Mission::update(float dt, std::optional<Vec3> player) {
+    gunshots_.clear();
     truck_.update(dt);  // it also leaves after the end
     if (state_ != State::Playing) return;
 
@@ -140,10 +153,15 @@ void Mission::update(float dt) {
     attacked_ = false;
     for (Hacker& hacker : hackers_) {
         hacker.hurt = std::max(0.0f, hacker.hurt - 5 * dt);
+        hacker.flash = std::max(0.0f, hacker.flash - dt / kFlashTime);
         hacker.stunned = std::max(0.0f, hacker.stunned - dt);
+        if (!player) {
+            hacker.aiming = 0;
+            hacker.bullets = 0;
+        }
         if (!hacker.alive())
             hacker.fallen += dt;
-        else if (hacker.stunned == 0)
+        else if (hacker.stunned == 0 && !(hacker.armed && player && aim_at(*player, hacker, dt)))
             move_hacker(hacker, dt);
         if (state_ != State::Playing) break;
     }
@@ -177,9 +195,11 @@ void Mission::send_hackers(float dt) {
     wait_ -= dt;
     if (wait_ > 0) return;
 
-    const std::vector<HackerKind>& wave = kWaves[wave_ - 1];
+    const std::vector<Member>& wave = kWaves[wave_ - 1];
     Hacker hacker;
-    hacker.kind = wave[wave.size() - static_cast<std::size_t>(to_send_)];
+    const Member& member = wave[wave.size() - static_cast<std::size_t>(to_send_)];
+    hacker.kind = member.kind;
+    hacker.armed = member.armed;
     hacker.body = Character(ground_->grid, ground_->truck.point);
     hacker.number = sent_;
     // Not all at the same speed, so that they do not walk in step.
@@ -209,16 +229,65 @@ void Mission::look_for_lolo(float dt) {
 }
 
 bool Mission::sees_lolo(const Hacker& hacker) const {
+    return to_lolo_[static_cast<std::size_t>(hacker.body.point())] < kHearing || sees(hacker, lolo_.chest(), kSight);
+}
+
+bool Mission::sees(const Hacker& hacker, Vec3 place, float far) const {
     const Vec3 eyes = hacker.body.feet() + Vec3{0, kEyes * hacker.spec().size, 0};
-    const Vec3 way = lolo_.chest() - eyes;
+    const Vec3 way = place - eyes;
     const float away = length(way);
-    if (to_lolo_[static_cast<std::size_t>(hacker.body.point())] < kHearing) return true;
-    if (away > kSight) return false;
+    if (away > far) return false;
     const Vec3 direction = way * (1 / away);
     return std::none_of(ground_->walls.begin(), ground_->walls.end(), [&](const Box& box) {
         const auto distance = box.hit_by_ray(eyes, direction);
         return distance && *distance < away;
     });
+}
+
+// They stop to aim, which leaves the time to hide, shoot a few times, then go on for a while.
+bool Mission::aim_at(Vec3 player, Hacker& hacker, float dt) {
+    const bool holds_lolo = !kidnapper() && length(hacker.body.feet() - lolo_.body().feet()) <= kReach;
+    if (hacker.carries_lolo || holds_lolo) {
+        hacker.aiming = 0;
+        hacker.bullets = 0;
+        return false;
+    }
+    const HackerGun& gun = hacker.gun();
+    const Vec3 chest = player + Vec3{0, kChest, 0};
+    hacker.ready -= dt;
+    hacker.glance -= dt;
+    if (hacker.glance <= 0) {
+        hacker.glance = kLooking;
+        hacker.sees_player = sees(hacker, chest, gun.range);
+    }
+    if (hacker.bullets == 0 && (!hacker.sees_player || hacker.ready > 0)) {
+        hacker.aiming = 0;
+        return false;
+    }
+    hacker.target = hacker.shooting() ? hacker.target + (chest - hacker.target) * std::min(1.0f, kFollowing * dt) : chest;
+    hacker.body.look_at(player);
+    if (hacker.bullets == 0) {
+        hacker.aiming += dt;
+        if (hacker.aiming < gun.aiming) return true;
+        hacker.bullets = gun.burst;
+    }
+    if (hacker.ready <= 0) pull_trigger(hacker);
+    return true;
+}
+
+void Mission::pull_trigger(Hacker& hacker) {
+    const HackerGun& gun = hacker.gun();
+    const Vec3 from = hacker.body.feet() + Vec3{0, kGunHeight * hacker.spec().size, 0};
+    const Vec3 ahead = normalize(hacker.target - from);
+    const Vec3 right = normalize(cross(ahead, {0, 1, 0})), up = cross(right, ahead);
+    for (int i = 0; i < gun.pellets; ++i) {
+        const float far = gun.spread * std::sqrt(dice_.between(0, 1)), turn = dice_.between(0, 2 * std::numbers::pi_v<float>);
+        gunshots_.push_back({from, normalize(ahead + right * (far * std::cos(turn)) + up * (far * std::sin(turn))), gun.damage, hacker.number, gun.weapon});
+    }
+    hacker.flash = 1;
+    --hacker.bullets;
+    hacker.aiming = 0;
+    hacker.ready = hacker.bullets > 0 ? gun.between : dice_.between(gun.rest_low, gun.rest_high);
 }
 
 void Mission::move_hacker(Hacker& hacker, float dt) {
@@ -319,6 +388,7 @@ std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_dista
     }
     if (!hit) return std::nullopt;
     hit->hurt = 1;
+    if (hit->kind != HackerKind::Boss) hit->aiming = 0;  // they must aim again
     const int taken = damage.at(nearest, in_head);
     hit->health = std::max(0, hit->health - taken);
     if (hit->carries_lolo) hit->shaken += taken;

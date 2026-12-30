@@ -17,6 +17,7 @@
 #include "Stage/CharacterView.h"
 #include "Stage/DebrisView.h"
 #include "Stage/FurnitureLibrary.h"
+#include "Stage/HackerGunView.h"
 #include "Stage/OutdoorLibrary.h"
 #include "Stage/OfficeActor.h"
 #include "Stage/PartsView.h"
@@ -325,6 +326,49 @@ bool FHackerFallsTest::RunTest(const FString&)
 	// Straight from the physics: without a screen, Unreal does not move the bones after them.
 	const double Lying = View->GetBodyInstance(TEXT("Bip01-Pelvis"))->GetUnrealWorldTransform().GetLocation().Z - Feet.Z;
 	TestTrue(FString::Printf(TEXT("it lies on the floor, not under it: %.0f cm"), Lying), Lying > 0 && Lying < 45);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHackerGunTest, "Meylan.Stage.HackersHoldTheirGun", Flags)
+bool FHackerGunTest::RunTest(const FString&)
+{
+	FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	const Mission Story(Office->GetLevel());
+	for (const HackerKind Kind : {HackerKind::Regular, HackerKind::Brute, HackerKind::Boss})
+	{
+		UCharacterView* View = AddTo<UCharacterView>(*Office);
+		View->DressHacker(Kind, Office->GetSurfaces());
+		Hacker Who;
+		Who.kind = Kind;
+		Who.armed = true;
+		Who.health = 100;
+		Who.aiming = 0.5f;
+		Who.body = Story.lolo().body();
+		View->Arm(Who.gun().weapon, Office->GetSurfaces());
+		const TArray<USceneComponent*> Held = View->GetAttachChildren().FilterByPredicate([](USceneComponent* Child) { return Child->IsA<UHackerGunView>(); });
+		TestEqual(TEXT("one weapon"), Held.Num(), 1);
+		if (Held.Num() != 1) return false;
+		UPointLightComponent* Light = nullptr;
+		for (USceneComponent* Part : Held[0]->GetAttachChildren())
+			if (UPointLightComponent* Found = Cast<UPointLightComponent>(Part)) Light = Found;
+		if (!TestNotNull(TEXT("a flash"), Light)) return false;
+
+		View->Show(Who, 1.0f / 60);
+		View->TickAnimation(0, false);
+		View->RefreshBoneTransforms();
+		const FVector Ahead = FUnits::Transform(rotation_y(Who.body.yaw())).GetRotation().GetForwardVector();
+		TestTrue(TEXT("it looks where the hacker looks"), (Held[0]->GetForwardVector() | Ahead) > 0.99);
+		const double High = Held[0]->GetComponentLocation().Z - View->GetComponentLocation().Z;
+		TestTrue(FString::Printf(TEXT("in front of the chest: %.0f cm high"), High), High > 105 && High < 190);
+		TestEqual(TEXT("no flash before the shot"), Light->Intensity, 0.0f);
+		Who.flash = 1;
+		View->Show(Who, 1.0f / 60);
+		TestTrue(TEXT("then a flash"), Light->Intensity > 0);
+		Who.health = 0;
+		View->Show(Who, 1.0f / 60);
+		TestEqual(TEXT("and none once down"), Light->Intensity, 0.0f);
+	}
 	return true;
 }
 

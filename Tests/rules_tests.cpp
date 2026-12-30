@@ -12,6 +12,7 @@ int main() {
     weapon_tests();
     sound_tests();
     looks_tests();
+    gunfire_tests();
     std::printf(failures() ? "%d check(s) failed\n" : "All tests passed\n", failures());
     return failures() ? 1 : 0;
 }

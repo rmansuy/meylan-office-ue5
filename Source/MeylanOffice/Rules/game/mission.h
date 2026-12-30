@@ -6,6 +6,7 @@
 
 #include "game/damage.h"
 #include "game/dice.h"
+#include "game/gunshot.h"
 #include "game/hacker.h"
 #include "game/level.h"
 #include "game/lolo.h"
@@ -16,7 +17,7 @@
 // The story: hackers come in waves to kidnap Lolo, the head of IT, one truck for each wave. They
 // look for Lolo, who hides, flees and punches. The one who holds Lolo long enough carries them to
 // the truck. Shooting the kidnapper enough sets Lolo free. The later the wave, the more kinds of
-// hackers in it: the last one ends with their boss.
+// hackers in it: the last one ends with their boss. Some have a gun, and shoot at the player.
 class Mission {
 public:
     enum class State { Playing, Won, Lost };
@@ -25,10 +26,13 @@ public:
     explicit Mission(const Level& level, std::uint32_t seed = 1);
 
     void restart();  // for another story
-    void update(float dt);
+    // player: between the feet; none when nobody can shoot at them.
+    void update(float dt, std::optional<Vec3> player = {});
 
     // A shot, stopped by a wall at max_distance. Returns the distance to the hacker it hits, if any.
     std::optional<float> shoot(Vec3 origin, Vec3 direction, float max_distance, const Damage& damage);
+
+    const std::vector<Gunshot>& gunshots() const { return gunshots_; }  // of the hackers, since the last update
 
     State state() const { return state_; }
     const std::vector<Hacker>& hackers() const { return hackers_; }
@@ -46,6 +50,9 @@ private:
     void send_hackers(float dt);
     void look_for_lolo(float dt);
     bool sees_lolo(const Hacker& hacker) const;
+    bool sees(const Hacker& hacker, Vec3 place, float far) const;
+    bool aim_at(Vec3 player, Hacker& hacker, float dt);  // false: they have better to do
+    void pull_trigger(Hacker& hacker);
     void move_hacker(Hacker& hacker, float dt);
     void search(Hacker& hacker, float dt);
     void look_into(Hacker& hacker, std::size_t place);
@@ -69,6 +76,7 @@ private:
     Lolo lolo_;
     Truck truck_;
     std::vector<Hacker> hackers_;
+    std::vector<Gunshot> gunshots_;
     NavGrid::Field to_lolo_;
     int to_lolo_point_ = -1;  // where Lolo was when to_lolo_ was computed
     float to_lolo_age_ = 0;

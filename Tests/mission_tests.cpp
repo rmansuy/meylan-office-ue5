@@ -108,6 +108,7 @@ void hackers_are_hit() {
 void hackers_are_different() {
     Mission mission(meylan());
     std::map<int, std::vector<HackerKind>> waves;
+    std::map<int, int> armed;
     int seen = 0;
     for (int i = 0; i < 9000 && mission.state() == Mission::State::Playing; ++i) {
         mission.update(1.0f / 30);
@@ -115,6 +116,7 @@ void hackers_are_different() {
             if (hacker.number == seen) {
                 CHECK(hacker.health == hacker.spec().health);
                 waves[mission.wave()].push_back(hacker.kind);
+                armed[mission.wave()] += hacker.armed;
                 ++seen;
             }
         CHECK((mission.boss() != nullptr) == std::any_of(mission.hackers().begin(), mission.hackers().end(), [](const Hacker& h) { return h.kind == HackerKind::Boss && h.alive(); }));
@@ -122,6 +124,7 @@ void hackers_are_different() {
     }
     const auto count = [&](int wave, HackerKind kind) { return std::count(waves[wave].begin(), waves[wave].end(), kind); };
     CHECK(waves[1].size() == 3 && waves[2].size() == 5 && waves[3].size() == 7 && waves[4].size() == 9);
+    CHECK(armed[1] == 1 && armed[2] == 2 && armed[3] == 3 && armed[4] == 4);
     CHECK(count(1, HackerKind::Regular) == 3);
     CHECK(count(2, HackerKind::Runner) > 0 && count(2, HackerKind::Brute) == 0);
     CHECK(count(3, HackerKind::Brute) > 0 && count(3, HackerKind::Boss) == 0);

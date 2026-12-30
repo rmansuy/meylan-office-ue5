@@ -10,6 +10,8 @@
 #include "game/arrival.h"
 #include "game/arsenal.h"
 #include "game/dice.h"
+#include "game/gunshot.h"
+#include "game/health.h"
 #include "game/hit.h"
 #include "game/level.h"
 #include "game/mission.h"
@@ -42,6 +44,9 @@ public:
     const Level& level() const { return level_; }
     const std::vector<Hit>& impacts() const { return impacts_; }  // that leave a mark, the last ones
     const std::vector<Hit>& hits() const { return hits_; }        // of the shot of this frame, if there is one
+    const std::vector<Gunshot>& gunfire() const { return gunfire_; }  // of the hackers, during this frame
+    const std::vector<Hit>& stray() const { return stray_; }      // where it hits something else than the player
+    const Health& health() const { return health_; }
     const std::vector<Box>& broken() const { return broken_; }    // the windows, since the beginning
     const std::vector<Box>& solids() const { return solids_; }    // without them
     Vec3 feet() const { return feet_; }
@@ -64,6 +69,16 @@ private:
     bool climb(const Box& box);     // steps onto the box if it is low enough
     void shoot();
     void shoot(Vec3 from, Vec3 direction, const Damage& damage);
+    void be_shot(Gunshot& shot);
+
+    // What stops a bullet: the truck, or a block of solids_.
+    struct Wall {
+        float distance;
+        std::size_t what;
+        bool truck;
+    };
+    std::optional<Wall> wall_ahead(Vec3 from, Vec3 direction) const;
+    bool strike(const Wall& wall, Vec3 from, Vec3 direction, std::vector<Hit>& hits);  // true: it was a window, the bullet goes on
 
     Level level_;
     std::vector<Box> solids_;
@@ -71,7 +86,10 @@ private:
     std::optional<Box> around_;  // the player stays in it; none: anywhere
     Arrival arrival_;
     std::optional<Mission> mission_;
-    std::vector<Hit> impacts_, hits_;
+    std::vector<Hit> impacts_, hits_, stray_;
+    std::vector<Gunshot> gunfire_;
+    Health health_;
+    float fallen_ = 0;  // 0 standing, 1 on the floor
     Vec3 feet_;
     float yaw_ = 0;
     float pitch_ = 0;

@@ -12,8 +12,9 @@
 // it follows the game, and changes nothing in it.
 class Debris {
 public:
+    // Tracer: a bullet of a hacker, that the player sees coming.
     // Bit: a small cube of light, out of the hackers. Case: of a bullet. Shell: of the shotgun.
-    enum class Look { Chip, Spark, Bit, Shard, Case, Shell, Puff, Count };
+    enum class Look { Chip, Spark, Bit, Shard, Case, Shell, Puff, Tracer, Count };
 
     struct Piece {
         Look look;
@@ -38,6 +39,7 @@ private:
     void move(float dt);
     void add_hit(const Game& game, const Hit& hit, float amount);
     void break_pane(const Game& game, const Hit& hit);
+    void add_tracer(const Gunshot& shot);
     void eject(const Game& game, Look look);
     void smoke(Vec3 place, Vec3 speed, Vec3 color, float size, float life);
     void add(const Game& game, Piece piece);  // that falls

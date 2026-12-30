@@ -105,6 +105,7 @@ void AMissionActor::ShowPeople(float Seconds)
 			View->SetupAttachment(RootComponent);
 			View->RegisterComponent();
 			View->DressHacker(Who.kind, Office->GetSurfaces());
+			if (Who.armed) View->Arm(Who.gun().weapon, Office->GetSurfaces());
 		}
 		View->Show(Who, Seconds);
 	}

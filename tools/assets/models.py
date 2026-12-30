@@ -145,6 +145,7 @@ def import_weapon():
     weapons = os.path.join(templates, "Standard", "Weapons", "Content")
     animations = os.path.join(templates, "High", "Characters", "Content", "Mannequins", "Anims")
     files = {os.path.join(animations, kind, "MF_%s_Idle_ADS.uasset" % kind): "Characters/Mannequins/Anims/" + kind for kind in ("Pistol", "Rifle")}
+    files.update({os.path.join(animations, kind, "Walk", "MF_%s_Walk_Fwd.uasset" % kind): "Characters/Mannequins/Anims/" + kind for kind in ("Pistol", "Rifle")})
     for folder, names in {"Pistol/Materials": ("MI_Weapon_Pistol",), "Pistol/Meshes": ("SKM_Pistol", "SK_Pistol", "PA_Pistol"),
                           "Pistol/Textures": ("T_Pistol_D", "T_Pistol_N", "T_Pistol_Masks", "T_Pistol_AORM"),
                           "Rifle/Materials": ("M_Weapon",)}.items():

@@ -39,13 +39,18 @@ void AMissionHud::DrawHUD()
 
 	const Mission* Story = Now->mission();
 	if (!Story) return;
-	if (Story->state() == Mission::State::Playing)
+	if (Story->state() == Mission::State::Playing && !Now->health().down())
 	{
 		const bool bKidnapped = Story->kidnapper() != nullptr;
 		DrawMarker(TEXT("LOLO"), Story->lolo().body().feet() + Vec3{0, bKidnapped ? 2.3f : 1.9f, 0}, 0.045f, Orange);
 		if (bKidnapped) DrawMarker(TEXT("TRUCK"), Story->truck().place() + Vec3{0, 3, 0}, 0.035f, Red);
 	}
-	if (Story->state() == Mission::State::Playing) DrawWeapon(Now->arsenal());
+	DrawWound(Now->health(), Now->camera());
+	if (!Now->won() && !Now->lost())
+	{
+		DrawWeapon(Now->arsenal());
+		DrawHealth(Now->health());
+	}
 	DrawMessages(*Now, *Story);
 }
 
@@ -55,6 +60,50 @@ void AMissionHud::DrawBoss(const Hacker& Boss)
 	DrawTextAt(UTF8_TO_TCHAR(Boss.spec().name), FVector2D(X - Half * 0.16, Y + Height / 2), 0.034f, Red);
 	DrawRect(FLinearColor(0, 0, 0, 0.6f), X, Y, Width, Height);
 	DrawRect(Red, X, Y, Width * Boss.health / Boss.spec().health, Height);
+}
+
+void AMissionHud::DrawHealth(const Health& Now)
+{
+	const double Half = Canvas->ClipY / 2, Width = Half * 0.5, Height = FMath::Max(5.0, Half * 0.03), X = Half * 0.1, Y = Half * 1.80;
+	const float Part = Now.left() / Health::kFull;
+	const FLinearColor Color = Part > 0.6f ? Green : Part > 0.3f ? Orange : Red;
+	DrawTextAt(TEXT("HEALTH"), FVector2D(X + Half * 0.085, Y - Half * 0.06), 0.035f, White);
+	DrawRect(FLinearColor(0, 0, 0, 0.6f), X, Y, Width, Height);
+	DrawRect(Color, X, Y, Width * Part, Height);
+}
+
+void AMissionHud::DrawWound(const Health& Now, const Camera& Eyes)
+{
+	const float Weak = FMath::Clamp(1 - Now.left() / 40, 0.0f, 1.0f), Strength = FMath::Max(Now.pain(), Weak * 0.6f);
+	if (Strength <= 0) return;
+	// Strips over each other: darker near the edges of the screen.
+	constexpr int32 Strips = 32;
+	const FLinearColor Color(0.5f, 0, 0, 0.014f * Strength);
+	for (int32 I = 1; I <= Strips; ++I)
+	{
+		const float Wide = Canvas->ClipY * 0.22f * I / Strips;
+		DrawRect(Color, 0, 0, Canvas->ClipX, Wide);
+		DrawRect(Color, 0, Canvas->ClipY - Wide, Canvas->ClipX, Wide);
+		DrawRect(Color, 0, Wide, Wide, Canvas->ClipY - 2 * Wide);
+		DrawRect(Color, Canvas->ClipX - Wide, Wide, Wide, Canvas->ClipY - 2 * Wide);
+	}
+	if (Now.pain() <= 0) return;
+	const double Middle = WoundAngle(Eyes, Now.from()), Far = Canvas->ClipY * 0.16;
+	const auto At = [&](double Angle) { return FVector2D(Canvas->ClipX / 2 + FMath::Sin(Angle) * Far, Canvas->ClipY / 2 - FMath::Cos(Angle) * Far); };
+	for (int32 I = -4; I < 4; ++I)
+	{
+		FCanvasLineItem Line(At(Middle + I * 0.08), At(Middle + (I + 1) * 0.08));
+		Line.LineThickness = Canvas->ClipY * 0.009f;
+		Line.SetColor(FLinearColor(1, 0.05f, 0.03f, Now.pain()));
+		Line.BlendMode = SE_BLEND_Translucent;
+		Canvas->DrawItem(Line);
+	}
+}
+
+double AMissionHud::WoundAngle(const Camera& Eyes, Vec3 From)
+{
+	const Vec3 Way = From - Eyes.position;
+	return FMath::UnwindRadians(FMath::Atan2(Way.x, -Way.z) - Eyes.yaw);
 }
 
 void AMissionHud::DrawWeapon(const Arsenal& Weapons)
@@ -103,6 +152,12 @@ TArray<FString> AMissionHud::Wrap(const FString& Text, int32 Longest)
 
 void AMissionHud::DrawMessages(const Game& Now, const Mission& Story)
 {
+	if (Now.health().down())
+	{
+		DrawLine(TEXT("THE HACKERS SHOT YOU"), 0.35f, 0.10f, Red);
+		DrawLine(TEXT("Press R to play again"), 0.15f, 0.05f, White);
+		return;
+	}
 	if (Story.state() != Mission::State::Playing)
 	{
 		const bool bWon = Story.state() == Mission::State::Won;

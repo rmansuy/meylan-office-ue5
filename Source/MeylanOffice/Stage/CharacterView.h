@@ -11,6 +11,7 @@ class CharacterModel;
 class UAnimSequence;
 class UBlendSpace;
 class UProceduralMeshComponent;
+class UHackerGunView;
 class USurfaceLibrary;
 
 // The body of Lolo or of a hacker, moved by the rules of the game with the animations of Unreal.
@@ -23,6 +24,7 @@ public:
 	UCharacterView();
 
 	void DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces);
+	void Arm(WeaponKind Kind, USurfaceLibrary& Surfaces);  // after DressHacker
 	void DressLolo(USurfaceLibrary& Surfaces);  // with the picture of the face
 
 	void Show(const Hacker& Who, float Seconds);
@@ -30,6 +32,7 @@ public:
 
 private:
 	void Walk(const Character& Body, float Seconds);
+	void WalkArmed(bool bAiming);  // or stands, the weapon in front of them
 	void Fall();  // the physics of Unreal move the body from there
 	void Play(UAnimSequence* Animation);
 	void TakeBody(const FString& Name);
@@ -45,6 +48,12 @@ private:
 	TObjectPtr<UAnimSequence> Hanging;
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> Crouching;
+	UPROPERTY(Transient)
+	TObjectPtr<UHackerGunView> Gun;  // none for most of them
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> Aiming;
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> ArmedWalk;
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimationAsset> Playing;
 

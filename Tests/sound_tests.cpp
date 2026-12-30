@@ -35,7 +35,8 @@ void sounds_follow_the_story() {
             const bool voice = talking > 0 || std::any_of(cues.begin(), cues.end(), [](const SoundCue& cue) { return cue.voice(); });
             for (const SoundCue& cue : cues) {
                 CHECK(cue.voice() || !voice || cue.volume <= 0.15f);  // the noises leave room for the voices
-                ++heard[cue.name];
+                if (cue.place && Arsenal::spec(WeaponKind::Pistol).sound == cue.name) ++heard["enemy"];
+                else ++heard[cue.name];
                 CHECK(has_sound(cue.name));
                 CHECK(cue.volume > 0 && cue.volume <= 1);
                 CHECK(cue.lolo == cue.name.starts_with("lolo_") && (!cue.lolo || cue.place));
@@ -72,7 +73,7 @@ void sounds_follow_the_story() {
     CHECK(heard["hero_jump"] == 1 && heard["lolo_help"] == 0);  // Lolo waits for the player to finish
     play(game, director, 6, false);
     CHECK(heard["lolo_help"] == 1 && heard["lost"] == 0 && heard["lolo_lost"] == 0);
-    for (const char* name : {"glass", "metal", "hit", "down", "won", "lolo_freed", "lolo_relieved", "lolo_won"})
+    for (const char* name : {"glass", "metal", "hit", "down", "won", "lolo_freed", "lolo_relieved", "lolo_won", "aim", "wound"})
         CHECK(has_sound(name));
 }
 

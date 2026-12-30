@@ -7,3 +7,4 @@ void mission_tests();
 void weapon_tests();
 void sound_tests();
 void looks_tests();
+void gunfire_tests();
