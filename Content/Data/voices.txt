@@ -1,0 +1,79 @@
+# What Lolo and the player say. The game shows these lines, tools/make_voices.py records them:
+# run it again after a change here, then tools/make_assets.sh import
+
+# The player jumps from the helicopter.
+[hero_jump]
+Time to fix some bugs. With bullets.
+They want the passwords? I brought the reset button.
+Somebody ordered a hacker removal? Express delivery. No refund.
+No parachute, no problem. Wait. I do have a parachute? Even better.
+Hold my coffee. This will not take long.
+My antivirus has a trigger.
+Nobody kidnaps Lolo before my ticket is closed.
+I hope I locked my screen. Too late now. Geronimo!
+Knock knock, script kiddies. Tech support is here, and I skipped the training.
+I never read the terms and conditions. I land on them.
+
+# The hackers are in the building.
+[lolo_help]
+Help! Heeelp! Somebody come and get me!
+I need a dev to come and help me! Front end, back end, I will take any end!
+Is there a developer in the building? Any developer? Even an intern!
+Hackers! Hackers in the building! And they did not even wipe their feet!
+This is worse than a deployment on a Friday!
+Hello? I.T. support needs support!
+Mommy! I mean, security! Security!
+I opened a ticket for my own rescue! It is in the backlog!
+I am hiding under my desk! Do not tell them I am under my desk!
+Forget the daily meeting! This is my daily screaming!
+
+# They are close to Lolo.
+[lolo_brave]
+I will never give up the passwords! I would rather die! Well, almost die!
+You will never get the admin password! And no, it is not admin! Not anymore!
+Do your worst! I have survived the printer on the first floor!
+No ticket, no kidnapping! Those are the rules!
+Stay back! I have a network cable, and I know karate! Well, I know the cable!
+You can take my badge, but you will never take my root access!
+Tickle me if you want, I will not turn off two factor authentication!
+The password is on a sticky note! No! Forget I said that!
+Have you tried turning yourself off and on again?
+Please hold! You are number forty two in the kidnapping queue!
+
+# Lolo has just punched one of them.
+[lolo_punch]
+Take that! And that is only the free version!
+Bam! Access denied!
+Ouch! My hand! Why did nobody tell me it hurts?
+That one is for the phishing emails!
+I do karate! On video! Twice!
+Uninstall yourself!
+
+# On the shoulder of a hacker.
+[lolo_kidnapped]
+Aaaah! They are taking me away!
+Put me down! I have a meeting at three! Actually, keep going!
+Shoot the hacker! Not me! The one without the glasses!
+Without me, who will tell you to reboot?
+Tell my servers I love them! Especially the little one!
+The backups! Nobody has tested the backups!
+Not so fast! I get motion sick!
+I left my coffee upstairs! Go back! Go back!
+
+# The kidnapper is down.
+[lolo_freed]
+Thank you! Your next ticket goes straight to the top!
+I am free! And I only screamed a little!
+Nice shot! You deserve a second screen! Maybe even a chair that works!
+
+# A wave is beaten.
+[lolo_relieved]
+Is it over? I still have four hundred tickets to close.
+Good job! I was not scared at all. Do not look at my trousers.
+Quick, a coffee, before the next ones! Two sugars!
+
+[lolo_won]
+We did it! The passwords are safe! Coffee for everyone! Except the hackers!
+
+[lolo_lost]
+Nooo! Change all the passwords! All of them! Even the one for the coffee machine!

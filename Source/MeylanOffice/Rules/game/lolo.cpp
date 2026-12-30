@@ -14,6 +14,9 @@ constexpr float kRecovery = 14.0f;
 constexpr float kDanger = 9.0f;  // metres to walk: a hacker is close
 constexpr float kThinking = 0.5f;
 constexpr float kStay = 3.0f;    // metres: Lolo does not change plans for less
+constexpr float kTaste = 12.0f;  // metres: a place can please that much more than another
+constexpr float kShortStay = 7.0f, kLongStay = 18.0f;  // seconds in a hiding place, then Lolo looks for a better one
+constexpr float kDetour = 9.0f;  // metres
 
 constexpr float kFist = 1.2f;    // metres
 constexpr int kPunch = 8;        // out of 100
@@ -32,11 +35,12 @@ void Lolo::be_carried(const Character& kidnapper) {
     body_ = kidnapper;
     hidden_ = false;
     thinking_ = 0;
+    route_.go_straight();
     punch_ = 0;
 }
 
-void Lolo::update(const NavGrid& grid, const std::vector<Place>& places, const NavGrid::Field& to_lolo,
-                  std::vector<Hacker>& hackers, float dt) {
+void Lolo::update(const NavGrid& grid, const std::vector<Place>& places, const std::vector<Place>& corners,
+                  const NavGrid::Field& to_lolo, std::vector<Hacker>& hackers, Dice& dice, float dt) {
     fight(hackers, dt);
 
     float closest = std::numeric_limits<float>::infinity();
@@ -51,17 +55,32 @@ void Lolo::update(const NavGrid& grid, const std::vector<Place>& places, const N
         threat = hacker.body.feet();
     }
     thinking_ -= dt;
+    const bool fleeing = closest < kDanger;
+    if (fleeing) route_.go_straight();
+    if (hidden_) patience_ -= dt;
     if (!hunted) {
+        if (going_to_ != 0) route_.go_straight();
         going_to_ = 0;
         thinking_ = 0;
-    } else if (thinking_ <= 0 && places.size() > 1 && (going_to_ == 0 || closest < kDanger)) {
-        going_to_ = safest(places, hackers);
-        thinking_ = kThinking;
+    } else if (thinking_ <= 0 && places.size() > 1) {
+        const bool bored = hidden_ && patience_ <= 0 && !fleeing;
+        if (going_to_ == 0 || bored || tastes_.size() != places.size()) {
+            tastes_.resize(places.size());
+            for (float& taste : tastes_) taste = dice.between(0, kTaste);
+        }
+        if (going_to_ == 0 || fleeing || bored) {
+            const std::size_t next = safest(places, hackers, bored);
+            if (next != going_to_) hide_in(next, places, corners, fleeing, dice);
+            thinking_ = kThinking;
+        }
     }
 
-    const bool fleeing = closest < kDanger;
     const float speed = fleeing ? kTired + (kFlee - kTired) * breath_ : kWalk;
-    const bool there = body_.walk(grid, places[going_to_].distances, speed * dt);
+    bool there = body_.walk(grid, route_.way(places[going_to_].distances), speed * dt);
+    if (there && route_.turns_aside()) {
+        route_.go_straight();
+        there = false;
+    }
     breath_ = std::clamp(breath_ + (fleeing && !there ? -dt / kBreath : dt / kRecovery), 0.0f, 1.0f);
     hidden_ = there && going_to_ != 0 && punch_ == 0;
     if (there && going_to_ == 0)
@@ -93,17 +112,26 @@ void Lolo::fight(std::vector<Hacker>& hackers, float dt) {
     rest_ = kBetweenPunches;
 }
 
-std::size_t Lolo::safest(const std::vector<Place>& places, const std::vector<Hacker>& hackers) const {
+void Lolo::hide_in(std::size_t place, const std::vector<Place>& places, const std::vector<Place>& corners, bool hurry, Dice& dice) {
+    going_to_ = place;
+    patience_ = dice.between(kShortStay, kLongStay);
+    route_.go_straight();
+    if (!hurry && dice.chance(0.6f)) route_.choose(corners, places[place].distances, body_.point(), kDetour, dice);
+}
+
+// move: anywhere but here.
+std::size_t Lolo::safest(const std::vector<Place>& places, const std::vector<Hacker>& hackers, bool move) const {
     std::size_t best = going_to_;
     float best_score = -std::numeric_limits<float>::infinity();
     const auto here = static_cast<std::size_t>(body_.point());
     for (std::size_t i = 1; i < places.size(); ++i) {
+        if (move && i == going_to_) continue;
         const float way = places[i].distances[here];
         float closest = std::numeric_limits<float>::infinity();
         for (const Hacker& hacker : hackers)
             if (hacker.alive()) closest = std::min(closest, places[i].distances[static_cast<std::size_t>(hacker.body.point())]);
         // Far from the hackers, and Lolo must get there before them.
-        const float score = std::min(closest - way, 15.0f) - 0.3f * way + (i == going_to_ ? kStay : 0);
+        const float score = std::min(closest - way, 15.0f) - 0.3f * way + tastes_[i] + (i == going_to_ ? kStay : 0);
         if (score <= best_score) continue;
         best_score = score;
         best = i;

@@ -13,13 +13,17 @@ struct SoundCue {
     std::optional<Vec3> place;  // none: in the ears of the player
     float volume = 1;
     bool lolo = false;  // said by Lolo: stops what Lolo was saying
+    bool hero = false;  // said by the player
+
+    bool voice() const { return lolo || hero; }
 };
 
 // Decides what is heard, by comparing the game with what it was one frame before.
 class SoundDirector {
 public:
-    // To call after each Game::update. lolo_talking: the last line of Lolo is not over.
-    std::vector<SoundCue> listen(const Game& game, float dt, bool lolo_talking);
+    // To call after each Game::update. talking: a line of Lolo or of the player
+    // is not over; the noises are lower meanwhile.
+    std::vector<SoundCue> listen(const Game& game, float dt, bool talking);
 
     static Vec3 mouth(const Mission& mission);  // where Lolo talks from
 
@@ -28,7 +32,7 @@ private:
     void hear_shot(const Game& game, std::vector<SoundCue>& cues) const;
     void hear_steps(const Game& game, std::vector<SoundCue>& cues);
     void hear_vehicles(const Game& game, float dt, std::vector<SoundCue>& cues);
-    void hear_mission(const Mission& mission, float dt, bool lolo_talking, std::vector<SoundCue>& cues);
+    void hear_mission(const Mission& mission, float dt, bool talking, std::vector<SoundCue>& cues);
 
     // The game one frame before.
     bool started_ = false;

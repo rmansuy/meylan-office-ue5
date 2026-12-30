@@ -142,6 +142,16 @@ bool FBlockMeshTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWrapTest, "Meylan.Geometry.Wrap", Flags)
+bool FWrapTest::RunTest(const FString&)
+{
+	const TArray<FString> Lines = AMissionHud::Wrap(TEXT("LOLO: Bam! Access denied!"), 12);
+	TestEqual(TEXT("cut between the words"), FString::Join(Lines, TEXT("|")), FString(TEXT("LOLO: Bam!|Access|denied!")));
+	TestEqual(TEXT("a word that is too long stays whole"), AMissionHud::Wrap(TEXT("authentication"), 5).Num(), 1);
+	TestTrue(TEXT("nothing to say"), AMissionHud::Wrap(FString(), 12).IsEmpty());
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMarkerTest, "Meylan.Geometry.Marker", Flags)
 bool FMarkerTest::RunTest(const FString&)
 {

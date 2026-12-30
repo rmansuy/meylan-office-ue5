@@ -27,7 +27,8 @@ struct Controls {
 // If the level has Lolo, the game is the mission; otherwise, it is to hit all the targets.
 class Game {
 public:
-    explicit Game(Level level);
+    // seed: of the mission. Another one gives another story.
+    explicit Game(Level level, std::uint32_t seed = 1);
 
     void update(const Controls& controls, float dt);
 

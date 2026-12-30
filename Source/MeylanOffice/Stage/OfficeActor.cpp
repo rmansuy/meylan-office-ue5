@@ -10,6 +10,7 @@
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "Stage/BlockMesh.h"
+#include "Stage/FurnitureLibrary.h"
 #include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
 
@@ -58,6 +59,8 @@ void AOfficeActor::Build()
 	Surfaces = NewObject<USurfaceLibrary>(this, NAME_None, RF_Transient);
 
 	AddCubes();
+	AddFurniture();
+	AddFurnitureWalls();
 	AddShapes();
 	AddLabels();
 	UE_LOG(LogMeylan, Display, TEXT("Office built in %d parts"), Parts.Num());
@@ -74,6 +77,7 @@ void AOfficeActor::AddShapes()
 	TMap<FIntPoint, std::vector<ModelVertex>> Models;
 	for (std::size_t I = 0; I + 2 < Map.models.size(); I += 3)
 	{
+		if (Replaced[I]) continue;
 		FIntPoint Place = Square(Map.models[I].position);
 		if (FMath::Max(FMath::Abs(Place.X), FMath::Abs(Place.Y)) * SquareSide > NearLand) Place = FarAway;
 		std::vector<ModelVertex>& Group = Models.FindOrAdd(Place);
@@ -108,14 +112,9 @@ void AOfficeActor::AddCubes()
 			UInstancedStaticMeshComponent*& Group = Groups.FindOrAdd({Key, Square((Block.min + Block.max) * 0.5f)});
 			if (!Group)
 			{
-				Group = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
-				Group->SetStaticMesh(Cube);
+				Group = AddGroup(Cube, true);
 				Group->SetMaterial(0, Surfaces->Find(Key, true));
-				Group->SetMobility(EComponentMobility::Static);
 				Group->SetNumCustomDataFloats(6);
-				Group->SetCollisionProfileName(TEXT("BlockAll"));  // only for the bodies that fall: the rules have their own walls
-				Group->SetupAttachment(RootComponent);
-				Parts.Add(Group);
 			}
 			const FVector Size = FUnits::Size(Block.max - Block.min) / 100.0;
 			const int32 Number = Group->AddInstance(FTransform(FQuat::Identity, FUnits::Place((Block.min + Block.max) * 0.5f), Size));
@@ -124,6 +123,50 @@ void AOfficeActor::AddCubes()
 			Group->SetCustomData(Number, MakeArrayView(Data));
 		}
 	for (const auto& [Place, Group] : Groups) Group->RegisterComponent();
+}
+
+void AOfficeActor::AddFurniture()
+{
+	Replaced.Init(false, static_cast<int32>(Map.models.size()));
+	TMap<TPair<UStaticMesh*, FIntPoint>, UInstancedStaticMeshComponent*> Groups;
+	TMap<FString, int32> Numbers;
+	for (const ModelPlace& Where : Map.furniture)
+	{
+		const TArray<FFurnitureLibrary::FPiece> Pieces = FFurnitureLibrary::Pieces(Where, Numbers.FindOrAdd(UTF8_TO_TCHAR(Where.name.c_str()))++);
+		if (Pieces.IsEmpty()) continue;
+		Replaced.SetRange(static_cast<int32>(Where.first), static_cast<int32>(Where.count), true);
+		for (const FFurnitureLibrary::FPiece& Piece : Pieces)
+		{
+			UInstancedStaticMeshComponent*& Group = Groups.FindOrAdd({Piece.Mesh, Square(Where.base)});
+			if (!Group) Group = AddGroup(Piece.Mesh, false);
+			Group->AddInstance(Piece.Place);
+		}
+	}
+	for (const auto& [Place, Group] : Groups) Group->RegisterComponent();
+}
+
+// The blocks that a model hides stop the bodies that fall.
+void AOfficeActor::AddFurnitureWalls()
+{
+	UInstancedStaticMeshComponent* Group = AddGroup(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/SM_Block.SM_Block")), true);
+	Group->SetVisibility(false);
+	for (const Box& Block : Map.boxes)
+		if (Block.hidden)
+			Group->AddInstance(FTransform(FQuat::Identity, FUnits::Place((Block.min + Block.max) * 0.5f), FUnits::Size(Block.max - Block.min) / 100.0));
+	Group->RegisterComponent();
+}
+
+// bStops: only the bodies that fall, the rules have their own walls.
+UInstancedStaticMeshComponent* AOfficeActor::AddGroup(UStaticMesh* Mesh, bool bStops)
+{
+	UInstancedStaticMeshComponent* Group = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
+	Group->SetStaticMesh(Mesh);
+	Group->SetMobility(EComponentMobility::Static);
+	if (bStops) Group->SetCollisionProfileName(TEXT("BlockAll"));
+	else Group->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Group->SetupAttachment(RootComponent);
+	Parts.Add(Group);
+	return Group;
 }
 
 void AOfficeActor::AddLabels()

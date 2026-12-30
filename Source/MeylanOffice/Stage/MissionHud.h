@@ -19,10 +19,14 @@ public:
 	// the right and up. Aspect: width of the screen for a height of 1.
 	static FVector2D MarkerPlace(const FVector& Seen, double Aspect);
 
+	// In lines of at most Longest letters, cut between two words.
+	static TArray<FString> Wrap(const FString& Text, int32 Longest);
+
 private:
 	// Height and Size are parts of half the screen, from its middle, upwards.
 	void DrawLine(const FString& Text, float Height, float Size, FLinearColor Color);
 	void DrawTextAt(const FString& Text, FVector2D Place, float Size, FLinearColor Color);
 	void DrawMarker(const FString& Text, Vec3 Place, float Size, FLinearColor Color);
+	void DrawWords(const FString& Words);  // what is being said, at the bottom
 	void DrawMessages(const Game& Now, const Mission& Story);
 };

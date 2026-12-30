@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <cstdio>
 #include <sstream>
 #include <stdexcept>
@@ -15,6 +16,7 @@
 #include "game/light_finder.h"
 #include "game/materials.h"
 #include "game/sound_director.h"
+#include "game/voice_lines.h"
 #include "looks/character_model.h"
 #include "looks/vehicle_model.h"
 #include "looks/weapon_model.h"
@@ -528,6 +530,20 @@ void models_replace_blocks() {
         for (int axis = 0; axis < 3; ++axis) inside = inside && v.position[axis] > low[axis] - 0.01f && v.position[axis] < high[axis] + 0.01f;
         outside += !inside;
     }
+    // The furniture one by one: the corners of each piece are together, in its room.
+    CHECK(level.furniture.size() > 300);
+    for (const ModelPlace& place : level.furniture) {
+        CHECK(place.count > 0 && place.first + place.count <= level.models.size());
+        const bool sideways = std::abs(std::sin(place.yaw)) > 0.5f;
+        const float wide = sideways ? place.size.z : place.size.x, deep = sideways ? place.size.x : place.size.z;
+        bool fits = true;
+        for (std::size_t i = place.first; i < place.first + place.count; ++i) {
+            const Vec3 p = level.models[i].position - place.base;
+            fits = fits && std::abs(p.x) < wide / 2 + 0.01f && std::abs(p.z) < deep / 2 + 0.01f && p.y > -0.01f && p.y < place.size.y + 0.01f;
+        }
+        CHECK(fits);
+    }
+
     // Only the land goes further than the blocks of the map.
     CHECK(outside > 0 && outside <= Landscape({}, 125).triangles().size());
 
@@ -577,12 +593,16 @@ void sounds_follow_the_story() {
             controls.advance = 1;
             game.update(controls, 1.0f / 30);
             talking -= 1.0f / 30;
-            for (const SoundCue& cue : director.listen(game, 1.0f / 30, talking > 0)) {
+            const auto cues = director.listen(game, 1.0f / 30, talking > 0);
+            const bool voice = talking > 0 || std::any_of(cues.begin(), cues.end(), [](const SoundCue& cue) { return cue.voice(); });
+            for (const SoundCue& cue : cues) {
+                CHECK(cue.voice() || !voice || cue.volume <= 0.15f);  // the noises leave room for the voices
                 ++heard[cue.name];
                 CHECK(has_sound(cue.name));
                 CHECK(cue.volume > 0 && cue.volume <= 1);
                 CHECK(cue.lolo == cue.name.starts_with("lolo_") && (!cue.lolo || cue.place));
-                if (!cue.lolo) continue;
+                CHECK(cue.hero == cue.name.starts_with("hero_"));
+                if (!cue.voice()) continue;
                 CHECK(talking <= 0 || (cue.name != "lolo_help" && cue.name != "lolo_brave"));
                 talking = 3;
             }
@@ -592,6 +612,7 @@ void sounds_follow_the_story() {
     SoundDirector director;
     CHECK(director.listen(game, 0, false).empty());
     play(game, director, 25, true);
+    CHECK(heard["hero_jump"] == 1);  // out of the helicopter, once
     CHECK(heard["shot"] == game.shots() && game.shots() > 100);
     CHECK(heard["wall"] > 0 && heard["lolo_help"] > 0 && heard["alarm"] == 1 && heard["step"] > 0);
     for (const char* name : {"rotor", "engine", "parachute", "landing", "truck_doors"}) CHECK(heard[name] > 0);
@@ -606,7 +627,9 @@ void sounds_follow_the_story() {
     game.update(again, 1.0f / 30);
     CHECK(director.listen(game, 1.0f / 30, false).empty());
     heard.clear();
-    play(game, director, 3, false);
+    play(game, director, 3.5f, false);
+    CHECK(heard["hero_jump"] == 1 && heard["lolo_help"] == 0);  // Lolo waits for the player to finish
+    play(game, director, 6, false);
     CHECK(heard["lolo_help"] == 1 && heard["lost"] == 0 && heard["lolo_lost"] == 0);
     for (const char* name : {"hit", "down", "won", "lolo_freed", "lolo_relieved", "lolo_won"})
         CHECK(has_sound(name));
@@ -751,6 +774,82 @@ void names_go_both_ways() {
     CHECK(!shape_from("banana") && !relief_from("banana") && !poster_from("banana"));
 }
 
+void dice_are_fair() {
+    Dice dice(3), same(3), other(4);
+    int low = 0, different = 0;
+    std::map<std::size_t, int> sides;
+    for (int i = 0; i < 6000; ++i) {
+        const float a = dice.between(2, 4);
+        CHECK(a >= 2 && a < 4 && a == same.between(2, 4));
+        different += a != other.between(2, 4);
+        low += a < 3;
+        ++sides[dice.below(6)];
+        same.below(6);
+        other.below(6);
+    }
+    CHECK(low > 2800 && low < 3200 && different > 5900 && sides.size() == 6);
+    for (const auto& [side, times] : sides) CHECK(side < 6 && times > 850 && times < 1150);
+    CHECK(!dice.chance(0) && dice.chance(1));
+}
+
+void routes_turn_aside() {
+    const NavGrid grid({{{-10, -1, -10}, {10, 0, 10}, {}}}, {0, 0, 0});
+    const auto place = [&](Vec3 at) { return Place{grid.nearest(at), grid.distances_to(grid.nearest(at))}; };
+    const Place goal = place({8, 0, 0});
+    const std::vector<Place> corners{place({4, 0, 3}), place({-8, 0, -8})};
+    const int here = grid.nearest({0, 0, 0});
+    Dice dice;
+    Route route;
+    CHECK(!route.turns_aside() && &route.way(goal.distances) == &goal.distances);
+    route.choose(corners, goal.distances, here, 5, dice);
+    CHECK(&route.way(goal.distances) == &corners[0].distances);  // the other one is much too far
+    route.choose(corners, goal.distances, here, 0.1f, dice);
+    CHECK(!route.turns_aside());
+}
+
+// Each seed is another story, that can be told again; so is each new game.
+void stories_are_different() {
+    const auto story = [](Mission& mission) {
+        std::vector<int> steps;
+        for (int i = 0; i < 900; ++i) {
+            mission.update(1.0f / 30);
+            if (i % 30 > 0) continue;
+            steps.push_back(mission.lolo().body().point());
+            for (const Hacker& hacker : mission.hackers()) steps.push_back(hacker.body.point());
+        }
+        return steps;
+    };
+    std::set<std::vector<int>> stories;
+    std::set<int> refuges;
+    for (std::uint32_t seed = 1; seed <= 6; ++seed) {
+        Mission mission(meylan(), seed), again(meylan(), seed);
+        const auto told = story(mission);
+        CHECK(told == story(again));
+        stories.insert(told);
+        mission.restart();
+        stories.insert(story(mission));
+        Mission hiding(meylan(), seed);
+        for (int i = 0; i < 900 && !hiding.lolo().hidden(); ++i) hiding.update(1.0f / 30);
+        refuges.insert(hiding.lolo().body().point());
+    }
+    CHECK(stories.size() == 12);
+    CHECK(refuges.size() > 2);
+}
+
+// Each recording has its words, to show them on the screen.
+void voices_have_words() {
+    const VoiceLines words = VoiceLines::load("Content/Data/voices.txt");
+    CHECK(words.all().size() == 9);
+    for (const auto& [sound, lines] : words.all()) {
+        CHECK(sound.starts_with("lolo_") || sound.starts_with("hero_"));
+        const auto recorded = [&](std::size_t n) { return std::filesystem::exists("Import/sounds/" + sound + "_" + std::to_string(n) + ".wav"); };
+        for (std::size_t n = 1; n <= lines.size(); ++n) CHECK(recorded(n) && words.text(sound, n) == lines[n - 1]);
+        CHECK(!recorded(lines.size() + 1));
+        CHECK(words.text(sound, 0).empty() && words.text(sound, lines.size() + 1).empty());
+    }
+    CHECK(words.text("shot", 1).empty());
+}
+
 void looks_follow_the_game() {
     Game game(office());
     game.update({}, kStep);
@@ -777,6 +876,10 @@ int main() {
     matrices_move_points();
     names_go_both_ways();
     looks_follow_the_game();
+    voices_have_words();
+    dice_are_fair();
+    routes_turn_aside();
+    stories_are_different();
     truck_comes_and_goes();
     player_lands_and_enters();
     lolo_hides_and_punches();

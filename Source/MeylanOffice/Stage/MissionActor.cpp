@@ -45,14 +45,15 @@ void AMissionActor::BeginPlay()
 	}
 	try
 	{
-		Rules = std::make_unique<Game>(Office->GetLevel());
+		Sounds = NewObject<USoundBox>(this);
+		Sounds->LoadWords(FPaths::ProjectContentDir() / TEXT("Data/voices.txt"));
+		Rules = std::make_unique<Game>(Office->GetLevel(), FScreenTour().IsOn() ? 1 : FPlatformTime::Cycles());
 	}
 	catch (const std::exception& Error)
 	{
 		UE_LOG(LogMeylan, Error, TEXT("%s"), UTF8_TO_TCHAR(Error.what()));
 		return;
 	}
-	Sounds = NewObject<USoundBox>(this);
 	Impacts->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/SM_Block.SM_Block")));
 	Impacts->SetMaterial(0, Office->GetSurfaces().Find({}, true));
 	if (Rules->mission())
@@ -64,6 +65,8 @@ void AMissionActor::BeginPlay()
 	}
 	for (float Time = 0; Time < Tour.GetAdvance(); Time += 1.0f / 60) Rules->update({}, 1.0f / 60);
 }
+
+FString AMissionActor::GetWords() const { return Sounds ? Sounds->GetWords() : FString(); }
 
 void AMissionActor::Tick(float Seconds)
 {
@@ -138,6 +141,6 @@ void AMissionActor::ShowImpacts()
 void AMissionActor::PlaySounds(float Seconds)
 {
 	if (Tour.IsFrozen()) return;
-	for (const SoundCue& Cue : Director.listen(*Rules, Seconds, Sounds->IsLoloTalking())) Sounds->Play(Cue);
+	for (const SoundCue& Cue : Director.listen(*Rules, Seconds, Sounds->IsTalking())) Sounds->Play(Cue);
 	if (Rules->mission()) Sounds->MoveLolo(SoundDirector::mouth(*Rules->mission()));
 }

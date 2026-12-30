@@ -17,6 +17,15 @@ struct ModelVertex {
     Surface surface;
 };
 
+// Where a piece of furniture with a model stands, for the ones who have a finer model of it.
+struct ModelPlace {
+    std::string name;
+    Vec3 base;               // in the middle, on the ground
+    Vec3 size;               // of the room it fills, before it is turned: its front looks east (+x)
+    float yaw = 0;           // radians, to the left
+    std::size_t first = 0, count = 0;  // its corners in Level::models
+};
+
 // The place where the game happens: all that is solid in it is a box.
 class Level {
 public:
@@ -27,6 +36,7 @@ public:
 
     std::vector<Box> boxes;    // solid    // walls and furniture: they stop the player and the shots
     std::vector<ModelVertex> models;  // only drawn: the furniture that has a model, in place of its blocks
+    std::vector<ModelPlace> furniture;  // the same furniture, one by one
     std::vector<Box> outside;  // solid too, but around the building: not a part of its rooms
     std::vector<Box> scenery;  // only drawn: the decoration
     std::vector<Box> targets;  // to be shot

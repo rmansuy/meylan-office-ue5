@@ -4,10 +4,12 @@
 #include <optional>
 #include <vector>
 
+#include "game/dice.h"
 #include "game/hacker.h"
 #include "game/level.h"
 #include "game/lolo.h"
 #include "game/nav_grid.h"
+#include "game/route.h"
 #include "game/truck.h"
 
 // The story: hackers come in waves to kidnap Lolo, the head of IT, one truck for each wave. They
@@ -17,9 +19,10 @@ class Mission {
 public:
     enum class State { Playing, Won, Lost };
 
-    explicit Mission(const Level& level);  // the level must have Lolo and a truck_path
+    // The level must have Lolo and a truck_path. Another seed gives another story.
+    explicit Mission(const Level& level, std::uint32_t seed = 1);
 
-    void restart();
+    void restart();  // for another story
     void update(float dt);
 
     // A shot, stopped by a wall at max_distance. Returns the distance to the hacker it hits, if any.
@@ -42,6 +45,8 @@ private:
     bool sees_lolo(const Hacker& hacker) const;
     void move_hacker(Hacker& hacker, float dt);
     void search(Hacker& hacker, float dt);
+    void look_into(Hacker& hacker, std::size_t place);
+    void close_in(Hacker& hacker);
 
     // What does not change from one game to the next, shared by the copies.
     struct Ground {
@@ -49,11 +54,13 @@ private:
         NavGrid grid;
         int home;
         float home_yaw;
-        std::vector<Lolo::Place> places;  // the desk first, then the hiding places
-        Lolo::Place truck;                // behind its doors
+        std::vector<Place> places;   // the desk first, then the hiding places
+        std::vector<Place> corners;  // all over the building: to go by
+        Place truck;                 // behind its doors
         Truck away;
     };
     std::shared_ptr<const Ground> ground_;
+    Dice dice_;
 
     State state_ = State::Playing;
     Lolo lolo_;

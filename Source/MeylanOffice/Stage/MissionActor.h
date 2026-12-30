@@ -30,6 +30,7 @@ public:
 	virtual void Tick(float Seconds) override;
 
 	const Game* GetGame() const { return Rules.get(); }
+	FString GetWords() const;  // what is being said
 
 private:
 	void ShowPeople(float Seconds);

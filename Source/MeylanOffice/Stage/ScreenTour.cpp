@@ -1,5 +1,6 @@
 #include "Stage/ScreenTour.h"
 
+#include "DynamicRHI.h"
 #include "HAL/PlatformMisc.h"
 #include "MeylanOffice.h"
 #include "Misc/CommandLine.h"
@@ -61,13 +62,20 @@ void FScreenTour::Tick(float Seconds)
 		if (++Frames > 10) FPlatformMisc::RequestExit(false), ++Number;
 		return;
 	}
-	if (++Frames > Settling) Times.Add(Seconds * 1000);
+	if (++Frames > Settling)
+	{
+		Times.Add(Seconds * 1000);
+		GpuTimes.Add(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+	}
 	if (Frames == Settling + Measured)
 		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("Tour/%d.png"), Number + 1), true, false);
 	if (Frames < Settling + Measured + 5) return;
 	Times.Sort();
-	UE_LOG(LogMeylan, Display, TEXT("Tour %d (%s): %.1f ms, 95%% under %.1f ms"), Number + 1, *Current(), Times[Times.Num() / 2], Times[Times.Num() * 95 / 100]);
+	GpuTimes.Sort();
+	UE_LOG(LogMeylan, Display, TEXT("Tour %d (%s): %.1f ms, 95%% under %.1f ms, graphics card %.1f ms"), Number + 1, *Current(), Times[Times.Num() / 2],
+		Times[Times.Num() * 95 / 100], GpuTimes[GpuTimes.Num() / 2]);
 	Times.Reset();
+	GpuTimes.Reset();
 	Frames = 0;
 	++Number;
 }

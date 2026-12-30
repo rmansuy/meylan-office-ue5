@@ -30,5 +30,6 @@ private:
 	bool bFrozen = false;
 	int32 Number = 0;
 	int32 Frames = 0;
-	TArray<float> Times;  // milliseconds
+	TArray<float> Times;     // milliseconds, from one picture to the next
+	TArray<float> GpuTimes;  // of the graphics card alone: the screen does not hold it back
 };

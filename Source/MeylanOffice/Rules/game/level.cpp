@@ -66,6 +66,8 @@ void add_model(Level& level, const Model& model, const MapEntity& entity, const 
         paints.push_back(materials.find(other.empty() ? "model_" + name : other));
     }
     const Vec3 base{(low.x + high.x) / 2, low.y, (low.z + high.z) / 2};
+    level.furniture.push_back({entity.property("model"), base, sideways ? Vec3{room.z, room.y, room.x} : room,
+                               static_cast<float>(quarters) * 1.5707963f, level.models.size(), model.corners.size()});
     for (const Model::Corner& corner : model.corners) {
         const Vec3 p = corner.position, n = corner.normal;
         const Material& paint = paints[corner.material];

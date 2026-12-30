@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "game/character.h"
+#include "game/route.h"
 
 // One of those who want Lolo. Only data: the Mission makes them move.
 struct Hacker {
@@ -19,6 +20,8 @@ struct Hacker {
     // When nobody knows where Lolo is: the hiding place to look into, and the ones already seen.
     std::size_t searching = 0;
     std::uint32_t searched = 0;
+    Route route;
+    float looking = 0;  // seconds to look around, without moving
 
     bool alive() const { return health > 0; }
 };

@@ -232,6 +232,102 @@ def make_glass():
     graph.finish()
 
 
+def make_model_material():
+    """For the furniture: a color, a relief (slopes as in OpenGL), the roughness in green and the metal in blue."""
+    graph = Graph("/Game/Materials/M_Model")
+    graph.material.set_editor_property("two_sided", True)
+    graph.material.set_editor_property("used_with_instanced_static_meshes", True)
+    graph.material.set_editor_property("used_with_nanite", True)
+    kinds = unreal.MaterialSamplerType
+    white, flat, black = (unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"),
+                          unreal.load_asset("/Engine/EngineMaterials/FlatNormal"), unreal.load_asset("/Engine/EngineResources/Black"))
+
+    def picture(name, texture, kind):
+        return graph.node(unreal.MaterialExpressionTextureSampleParameter2D, parameter_name=name, texture=texture, sampler_type=kind)
+
+    graph.result(picture("Color", white, kinds.SAMPLERTYPE_COLOR), "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+    graph.result(picture("Normal", flat, kinds.SAMPLERTYPE_NORMAL), "RGB", unreal.MaterialProperty.MP_NORMAL)
+    graph.result(picture("Rough", white, kinds.SAMPLERTYPE_COLOR), "G", unreal.MaterialProperty.MP_ROUGHNESS)
+    graph.result(picture("Metal", black, kinds.SAMPLERTYPE_COLOR), "B", unreal.MaterialProperty.MP_METALLIC)
+    graph.finish()
+
+
+def import_furniture():
+    """Import/furniture/<name>: model.glb or model.fbx, and for each of its materials the pictures
+    <material>_color, _normal, and _look (roughness and metal together) or _rough and _metal."""
+    make_model_material()
+    source = os.path.join(IMPORT, "furniture")
+    for name in sorted(os.listdir(source)):
+        folder, target = os.path.join(source, name), "/Game/Furniture/" + name
+        if not os.path.isdir(folder) or os.environ.get("MEYLAN_ONLY", name) not in name:
+            continue
+        if unreal.EditorAssetLibrary.does_directory_exist(target):
+            unreal.EditorAssetLibrary.delete_directory(target)
+        materials, model = {}, None
+        for file in sorted(os.listdir(folder)):
+            base, kind = os.path.splitext(file)
+            if kind in (".glb", ".fbx"):
+                model = file
+                continue
+            if kind not in (".jpg", ".png"):
+                continue
+            task = unreal.AssetImportTask()
+            task.filename, task.destination_path, task.destination_name = os.path.join(folder, file), target, "T_" + base
+            task.automated = task.replace_existing = True
+            ASSETS.import_asset_tasks([task])
+            texture = unreal.load_asset(target + "/T_" + base)
+            slot, what = base.rsplit("_", 1)
+            if what == "normal":
+                texture.set_editor_property("srgb", False)
+                texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+                texture.set_editor_property("flip_green_channel", True)
+            elif what != "color":
+                texture.set_editor_property("srgb", False)
+                texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
+            unreal.EditorAssetLibrary.save_loaded_asset(texture)
+            materials.setdefault(slot, {})[what] = texture
+
+        pipeline = unreal.InterchangeGenericAssetsPipeline()
+        pipeline.material_pipeline.set_editor_property("import_materials", False)
+        pipeline.material_pipeline.texture_pipeline.set_editor_property("import_textures", False)
+        pipeline.mesh_pipeline.set_editor_property("combine_static_meshes_behavior", unreal.InterchangeCombineStaticMeshesBehavior.ALL)
+        pipeline.mesh_pipeline.set_editor_property("build_nanite", True)
+        pipeline.mesh_pipeline.set_editor_property("generate_lightmap_u_vs", False)
+        choice = unreal.InterchangePipelineStackOverride()
+        choice.add_pipeline(pipeline)
+        task = unreal.AssetImportTask()
+        task.filename, task.destination_path = os.path.join(folder, model), target
+        task.automated = task.replace_existing = True
+        task.options = choice
+        ASSETS.import_asset_tasks([task])
+        meshes = [unreal.load_asset(path) for path in unreal.EditorAssetLibrary.list_assets(target)]
+        meshes = [mesh for mesh in meshes if isinstance(mesh, unreal.StaticMesh)]
+        if len(meshes) != 1:
+            raise RuntimeError("%s: %d meshes instead of one" % (name, len(meshes)))
+        mesh = meshes[0]
+
+        slots = [str(slot.material_slot_name) for slot in mesh.static_materials]
+        for index, slot in enumerate(slots):
+            pictures = materials.get(slot) or (list(materials.values())[0] if len(materials) == 1 else None)
+            if not pictures:
+                raise RuntimeError("%s: no picture for the material %s" % (name, slot))
+            made = fresh("%s/MI_%d" % (target, index), unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+            made.set_editor_property("parent", unreal.load_asset("/Game/Materials/M_Model"))
+            for parameter, texture in {"Color": pictures.get("color"), "Normal": pictures.get("normal"),
+                                       "Rough": pictures.get("look") or pictures.get("rough"),
+                                       "Metal": pictures.get("look") or pictures.get("metal")}.items():
+                if texture:
+                    LIBRARY.set_material_instance_texture_parameter_value(made, parameter, texture)
+            LIBRARY.update_material_instance(made)
+            unreal.EditorAssetLibrary.save_loaded_asset(made)
+            mesh.set_material(index, made)
+        path = target + "/SM_" + name
+        unreal.EditorAssetLibrary.rename_asset(mesh.get_path_name().split(".")[0], path)
+        unreal.EditorAssetLibrary.save_asset(path)
+        size = mesh.get_bounding_box()
+        unreal.log_warning("MADE furniture %s: from %s to %s, materials %s" % (name, size.min.to_tuple(), size.max.to_tuple(), slots))
+
+
 def make_level():
     path = "/Game/Maps/Meylan"
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -278,7 +374,7 @@ def make_level():
     levels.save_current_level()
 
 
-STEPS = {"import": import_all, "materials": lambda: (make_surface("M_Surface", False), make_surface("M_SurfaceInstanced", True), make_glass(), make_block()),
+STEPS = {"import": import_all, "furniture": import_furniture, "materials": lambda: (make_surface("M_Surface", False), make_surface("M_SurfaceInstanced", True), make_glass(), make_block()),
          "level": make_level}
 for step in (sys.argv[1:] or STEPS):
     STEPS[step]()

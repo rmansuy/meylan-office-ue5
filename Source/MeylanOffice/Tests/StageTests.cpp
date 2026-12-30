@@ -2,6 +2,7 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/PackageName.h"
@@ -10,6 +11,7 @@
 #include "HAL/FileManager.h"
 #include "ProceduralMeshComponent.h"
 #include "Stage/CharacterView.h"
+#include "Stage/FurnitureLibrary.h"
 #include "Stage/OfficeActor.h"
 #include "Stage/PartsView.h"
 #include "Stage/SurfaceLibrary.h"
@@ -81,14 +83,46 @@ bool FOfficeTest::RunTest(const FString&)
 	for (const UInstancedStaticMeshComponent* Group : Groups)
 	{
 		Cubes += Group->GetInstanceCount();
-		Bare += !Group->GetStaticMesh() || !Group->GetMaterial(0) || Group->GetCollisionEnabled() == ECollisionEnabled::NoCollision;
+		Bare += !Group->GetStaticMesh() || !Group->GetMaterial(0) || (Group->NumCustomDataFloats > 0 && Group->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
 	}
 	TestTrue(TEXT("its walls are there"), Cubes > 1000);
-	TestEqual(TEXT("with a mesh, a material and a collision"), Bare, 0);
+	TestEqual(TEXT("with a mesh, a material and, for the walls, a collision"), Bare, 0);
 
 	TArray<UTextRenderComponent*> Labels;
 	Office->GetComponents(Labels);
 	TestEqual(TEXT("one text for each label"), Labels.Num(), static_cast<int32>(Map.labels.size()));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFurnitureTest, "Meylan.Stage.Furniture", Flags)
+bool FFurnitureTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	const AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	int32 Number = 0;
+	for (const ModelPlace& Where : Office->GetLevel().furniture)
+	{
+		const FString Name = UTF8_TO_TCHAR(Where.name.c_str());
+		const TArray<FFurnitureLibrary::FPiece> Pieces = FFurnitureLibrary::Pieces(Where, Number++);
+		if (Pieces.IsEmpty())
+		{
+			TestEqual(TEXT("only the fridge keeps its simple model"), Name, FString(TEXT("kitchenFridge")));
+			continue;
+		}
+		FBox Whole(ForceInit);
+		for (const FFurnitureLibrary::FPiece& Piece : Pieces)
+		{
+			Whole += Piece.Mesh->GetBoundingBox().TransformBy(Piece.Place);
+			TestTrue(Name + TEXT(" is a Nanite mesh with its materials"), Piece.Mesh->IsNaniteEnabled() && Piece.Mesh->GetMaterial(0));
+		}
+		const FVector Base = FUnits::Place(Where.base);
+		TestEqual(Name + TEXT(" stands on the floor"), Whole.Min.Z, Base.Z, 0.5);
+		if (Name == TEXT("pottedPlant") || Name.StartsWith(TEXT("chair"))) continue;  // they keep their proportions
+		const bool bSideways = FMath::Abs(FMath::Sin(Where.yaw)) > 0.5f;
+		const FVector Room = FVector(bSideways ? Where.size.x : Where.size.z, bSideways ? Where.size.z : Where.size.x, Where.size.y) * 100;
+		TestEqual(Name + TEXT(" fills its room"), Whole.GetSize(), Room, 0.5f);
+		TestEqual(Name + TEXT(" is in its place"), Whole.GetCenter(), Base + FVector(0, 0, Room.Z / 2), 0.5f);
+	}
 	return true;
 }
 

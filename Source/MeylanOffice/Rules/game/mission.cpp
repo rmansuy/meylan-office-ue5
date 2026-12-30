@@ -31,13 +31,37 @@ constexpr float kMemory = 3.0f;     // seconds after Lolo was last seen
 constexpr float kLooking = 0.2f;    // seconds between two looks
 constexpr float kEyes = 1.65f;
 
+constexpr std::size_t kCorners = 24;
+constexpr float kBetweenCorners = 4.0f;  // metres
+constexpr float kDetour = 14.0f;    // metres, when they look for Lolo
+constexpr float kFlank = 9.0f;      // when they know where Lolo is
+constexpr float kNoMoreTurns = 5.0f;  // so close to Lolo, they go straight
+
 float length(Vec3 v) { return std::sqrt(dot(v, v)); }
+
+// Places all over the building, far enough from each other. They do not change from one game to the next.
+std::vector<Place> find_corners(const NavGrid& grid, const std::vector<Box>& roofs) {
+    std::vector<Place> corners;
+    Dice dice;
+    for (int i = 0; i < 2000 && corners.size() < kCorners; ++i) {
+        const int point = static_cast<int>(dice.below(grid.size()));
+        const Vec3 at = grid.position(point);
+        const bool inside = std::any_of(roofs.begin(), roofs.end(), [&](const Box& box) {
+            return box.min.y > at.y + 2 && box.min.x < at.x && box.max.x > at.x && box.min.z < at.z && box.max.z > at.z;
+        });
+        const bool alone = std::none_of(corners.begin(), corners.end(), [&](const Place& other) {
+            return length(grid.position(other.point) - at) < kBetweenCorners;
+        });
+        if (inside && alone) corners.push_back({point, grid.distances_to(point)});
+    }
+    return corners;
+}
 
 }  // namespace
 
 int Mission::waves() { return static_cast<int>(kWaves.size()); }
 
-Mission::Mission(const Level& level) {
+Mission::Mission(const Level& level, std::uint32_t seed) : dice_(seed) {
     if (!level.lolo || level.truck_path.empty()) throw std::runtime_error("the mission needs lolo and a truck_path");
     const Truck truck(level.truck_path);
     std::vector<Box> solids = level.solids();
@@ -47,8 +71,8 @@ Mission::Mission(const Level& level) {
     if (home < 0) throw std::runtime_error("lolo has no room to stand");
     if (grid.nearest(level.player_start) < 0) throw std::runtime_error("the player cannot walk to lolo");
 
-    const auto place = [&](int point) { return Lolo::Place{point, grid.distances_to(point)}; };
-    std::vector<Lolo::Place> places{place(home)};
+    const auto place = [&](int point) { return Place{point, grid.distances_to(point)}; };
+    std::vector<Place> places{place(home)};
     for (Vec3 hiding : level.hiding_places) {
         const int point = grid.nearest(hiding);
         if (point < 0) throw std::runtime_error("lolo cannot walk to a hiding_place");
@@ -57,11 +81,12 @@ Mission::Mission(const Level& level) {
     if (places.size() > 32) throw std::runtime_error("the map has more than 31 hiding_place");
     const int doors = grid.nearest(truck.way_in());
     if (doors < 0) throw std::runtime_error("nobody can walk from the end of the truck_path to lolo");
-    Lolo::Place to_truck = place(doors);
+    Place to_truck = place(doors);
 
+    std::vector<Place> corners = find_corners(grid, level.boxes);
     std::erase_if(solids, [](const Box& box) { return box.glass; });
     ground_ = std::make_shared<const Ground>(Ground{std::move(solids), std::move(grid), home, level.lolo_yaw,
-                                                    std::move(places), std::move(to_truck), truck});
+                                                    std::move(places), std::move(corners), std::move(to_truck), truck});
     restart();
 }
 
@@ -119,7 +144,7 @@ void Mission::update(float dt) {
     }
     std::erase_if(hackers_, [](const Hacker& h) { return h.fallen > kBodyLifetime; });
 
-    if (!kidnapper()) lolo_.update(ground_->grid, ground_->places, to_lolo_, hackers_, dt);
+    if (!kidnapper()) lolo_.update(ground_->grid, ground_->places, ground_->corners, to_lolo_, hackers_, dice_, dt);
 }
 
 void Mission::send_hackers(float dt) {
@@ -146,8 +171,10 @@ void Mission::send_hackers(float dt) {
     hacker.body = Character(ground_->grid, ground_->truck.point);
     hacker.number = sent_;
     // Not all at the same speed, so that they do not walk in step.
-    hacker.speed = kHackerSpeed + kFasterPerWave * static_cast<float>(wave_ - 1) + 0.15f * static_cast<float>(sent_ % 4);
+    hacker.speed = kHackerSpeed + kFasterPerWave * static_cast<float>(wave_ - 1) + dice_.between(0, 0.45f);
     hacker.health = kHealth;
+    // Many look at the desk first: everybody knows that Lolo works there.
+    look_into(hacker, dice_.chance(0.4f) ? 0 : dice_.below(ground_->places.size()));
     hackers_.push_back(hacker);
     ++sent_;
     --to_send_;
@@ -162,6 +189,8 @@ void Mission::look_for_lolo(float dt) {
     look_ = kLooking;
     for (const Hacker& hacker : hackers_)
         if (hacker.alive() && sees_lolo(hacker)) {
+            if (known_ == 0)
+                for (Hacker& other : hackers_) close_in(other);
             known_ = kMemory;
             return;
         }
@@ -195,9 +224,10 @@ void Mission::move_hacker(Hacker& hacker, float dt) {
     }
     if (away > kReach) {
         hacker.grabbing = std::max(0.0f, hacker.grabbing - dt);
-        if (known_ > 0)
-            hacker.body.walk(grid, to_lolo_, hacker.speed * dt);
-        else
+        if (known_ > 0) {
+            if (to_lolo_[static_cast<std::size_t>(hacker.body.point())] < kNoMoreTurns) hacker.route.go_straight();
+            if (hacker.body.walk(grid, hacker.route.way(to_lolo_), hacker.speed * dt)) hacker.route.go_straight();
+        } else
             search(hacker, dt);
         return;
     }
@@ -209,27 +239,49 @@ void Mission::move_hacker(Hacker& hacker, float dt) {
     lolo_.be_carried(hacker.body);
 }
 
-// The desk first, where everybody knows Lolo works; then the hiding places, each hacker in another order.
+// Lolo has just been seen: some run straight there, the others come from another side.
+void Mission::close_in(Hacker& hacker) {
+    hacker.looking = 0;
+    hacker.route.go_straight();
+    if (dice_.chance(0.4f)) hacker.route.choose(ground_->corners, to_lolo_, hacker.body.point(), kFlank, dice_);
+}
+
+void Mission::look_into(Hacker& hacker, std::size_t place) {
+    hacker.searching = place;
+    hacker.route.go_straight();
+    if (dice_.chance(0.6f)) hacker.route.choose(ground_->corners, ground_->places[place].distances, hacker.body.point(), kDetour, dice_);
+}
+
+// From one place to another, never in the same order, with a stop to look around here and there.
 void Mission::search(Hacker& hacker, float dt) {
     const auto& places = ground_->places;
-    if (!hacker.body.walk(ground_->grid, places[hacker.searching].distances, hacker.speed * dt)) return;
+    if (hacker.looking > 0) {
+        hacker.looking -= dt;
+        return;
+    }
+    if (!hacker.body.walk(ground_->grid, hacker.route.way(places[hacker.searching].distances), hacker.speed * dt)) return;
+    if (hacker.route.turns_aside()) {  // half way
+        hacker.route.go_straight();
+        if (dice_.chance(0.4f)) hacker.looking = dice_.between(0.3f, 1.0f);
+        return;
+    }
+    hacker.looking = dice_.between(0.2f, 1.2f);
     hacker.searched |= 1u << hacker.searching;
     if (hacker.searched == (places.size() == 32 ? ~0u : (1u << places.size()) - 1)) hacker.searched = 1u << hacker.searching;
     if (places.size() == 1) return;
-    // The closest one, among those that nobody else looks into if there are any.
+    // Rather a close one, and one that nobody else looks into.
     float best = -1;
     std::size_t next = hacker.searching;
     for (std::size_t i = 0; i < places.size(); ++i) {
         if (hacker.searched & (1u << i)) continue;
-        float cost = 1 + places[i].distances[static_cast<std::size_t>(hacker.body.point())];
+        float cost = (1 + places[i].distances[static_cast<std::size_t>(hacker.body.point())]) * dice_.between(0.5f, 1.5f) + dice_.between(0, 10);
         for (const Hacker& other : hackers_)
             if (&other != &hacker && other.alive() && other.searching == i) cost += 20;
-        cost += static_cast<float>((static_cast<std::size_t>(hacker.number) * 7 + i * 3) % 5) * 2;
         if (best >= 0 && cost >= best) continue;
         best = cost;
         next = i;
     }
-    hacker.searching = next;
+    look_into(hacker, next);
 }
 
 std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_distance) {

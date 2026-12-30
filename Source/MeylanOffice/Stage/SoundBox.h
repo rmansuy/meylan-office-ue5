@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
 #include "game/sound_director.h"
+#include "game/voice_lines.h"
 
 #include "SoundBox.generated.h"
 
@@ -17,20 +18,26 @@ class USoundBox : public UObject
 	GENERATED_BODY()
 
 public:
+	void LoadWords(const FString& File);
 	void Play(const SoundCue& Cue);
 	void MoveLolo(Vec3 Mouth);
-	bool IsLoloTalking() const;
+	bool IsTalking() const;  // Lolo or the player
+	FString GetWords() const;  // what is being said, and by whom; empty when nobody talks
 
 private:
-	USoundWave* Pick(const FString& Name);
-	USoundAttenuation* GetFading();
+	USoundWave* Pick(const FString& Name, int32& Number);
+	USoundAttenuation* GetFading(bool bVoice);
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USoundWave>> Loaded;
 	UPROPERTY(Transient)
-	TObjectPtr<USoundAttenuation> Fading;
+	TObjectPtr<USoundAttenuation> Fadings[2];  // of the noises, of the voices
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> LoloVoice;
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> HeroVoice;
 
 	TMap<FString, TArray<int32>> ByName;
+	VoiceLines Lines;
+	FString LoloWords, HeroWords;
 };

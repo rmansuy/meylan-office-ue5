@@ -26,7 +26,7 @@ constexpr float kBeyond = 10.0f;   // how far from where the others walk the pla
 
 }  // namespace
 
-Game::Game(Level level) : start_(std::move(level)), solids_(start_.solids()) {
+Game::Game(Level level, std::uint32_t seed) : start_(std::move(level)), solids_(start_.solids()) {
     for (const Box& area : start_.walk_areas) {
         if (!around_) around_ = area;
         for (int axis = 0; axis < 3; ++axis) {
@@ -34,7 +34,7 @@ Game::Game(Level level) : start_(std::move(level)), solids_(start_.solids()) {
             around_->max[axis] = std::max(around_->max[axis], area.max[axis] + kBeyond);
         }
     }
-    if (start_.lolo) mission_.emplace(start_);
+    if (start_.lolo) mission_.emplace(start_, seed);
     restart();
 }
 

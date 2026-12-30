@@ -21,7 +21,12 @@ void AMissionHud::DrawHUD()
 {
 	Super::DrawHUD();
 	const Game* Now = nullptr;
-	for (const AMissionActor* Actor : TActorRange<AMissionActor>(GetWorld())) Now = Actor->GetGame();
+	FString Words;
+	for (const AMissionActor* Actor : TActorRange<AMissionActor>(GetWorld()))
+	{
+		Now = Actor->GetGame();
+		Words = Actor->GetWords();
+	}
 	if (!Now || !Canvas) return;
 
 	const FVector2D Middle(Canvas->ClipX / 2, Canvas->ClipY / 2);
@@ -29,6 +34,8 @@ void AMissionHud::DrawHUD()
 	const FLinearColor Cross = Now->won() ? Green : White;
 	DrawRect(Cross, Middle.X - Long, Middle.Y - Thin, Long * 2, Thin * 2);
 	DrawRect(Cross, Middle.X - Thin, Middle.Y - Long, Thin * 2, Long * 2);
+
+	DrawWords(Words);
 
 	const Mission* Story = Now->mission();
 	if (!Story) return;
@@ -39,6 +46,31 @@ void AMissionHud::DrawHUD()
 		if (bKidnapped) DrawMarker(TEXT("TRUCK"), Story->truck().place() + Vec3{0, 3, 0}, 0.035f, Red);
 	}
 	DrawMessages(*Now, *Story);
+}
+
+void AMissionHud::DrawWords(const FString& Words)
+{
+	if (Words.IsEmpty()) return;
+	constexpr float Size = 0.042f, Step = 0.105f, Bottom = -0.86f;
+	const TArray<FString> Lines = Wrap(Words, 46);
+	int32 Longest = 0;
+	for (const FString& Line : Lines) Longest = FMath::Max(Longest, Line.Len());
+	const float Half = Canvas->ClipY / 2;
+	const float Width = (Longest + 3) * Size * 0.85f * Half, Height = (Lines.Num() * Step + 0.02f) * Half;
+	DrawRect(FLinearColor(0, 0, 0, 0.6f), Canvas->ClipX / 2 - Width / 2, Half * (1 - Bottom + Step / 2 + 0.01f) - Height, Width, Height);
+	for (int32 I = 0; I < Lines.Num(); ++I) DrawLine(Lines[I], Bottom + (Lines.Num() - 1 - I) * Step, Size, White);
+}
+
+TArray<FString> AMissionHud::Wrap(const FString& Text, int32 Longest)
+{
+	TArray<FString> Words, Lines;
+	Text.ParseIntoArrayWS(Words);
+	for (const FString& Word : Words)
+	{
+		if (Lines.IsEmpty() || Lines.Last().Len() + 1 + Word.Len() > Longest) Lines.Add(Word);
+		else Lines.Last() += TEXT(" ") + Word;
+	}
+	return Lines;
 }
 
 void AMissionHud::DrawMessages(const Game& Now, const Mission& Story)

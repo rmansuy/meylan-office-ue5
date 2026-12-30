@@ -32,6 +32,9 @@ public:
 private:
 	void Build();
 	void AddCubes();
+	void AddFurniture();
+	void AddFurnitureWalls();
+	UInstancedStaticMeshComponent* AddGroup(class UStaticMesh* Mesh, bool bStops);
 	void AddShapes();
 	void AddMesh(const class FBlockMesh& Mesh, bool bShadows);
 	void AddLabels();
@@ -43,5 +46,6 @@ private:
 	TArray<TObjectPtr<USceneComponent>> Parts;
 
 	Level Map;
+	TBitArray<> Replaced;  // the corners of Map.models that a detailed mesh stands for
 	bool bBuilt = false;
 };

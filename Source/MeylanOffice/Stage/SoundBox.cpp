@@ -7,28 +7,43 @@
 #include "Sound/SoundWave.h"
 #include "Stage/Units.h"
 
+void USoundBox::LoadWords(const FString& File) { Lines = VoiceLines::load(TCHAR_TO_UTF8(*File)); }
+
 void USoundBox::Play(const SoundCue& Cue)
 {
-	USoundWave* Sound = Pick(UTF8_TO_TCHAR(Cue.name.c_str()));
+	int32 Number = 0;
+	USoundWave* Sound = Pick(UTF8_TO_TCHAR(Cue.name.c_str()), Number);
 	if (!Sound) return;
+	if (Cue.voice()) (Cue.hero ? HeroWords : LoloWords) = UTF8_TO_TCHAR(Lines.text(Cue.name, Number).c_str());
 	if (!Cue.place)
 	{
-		UGameplayStatics::PlaySound2D(this, Sound, Cue.volume);
+		if (Cue.hero) HeroVoice = UGameplayStatics::SpawnSound2D(this, Sound, Cue.volume);
+		else UGameplayStatics::PlaySound2D(this, Sound, Cue.volume);
 		return;
 	}
 	if (Cue.lolo && LoloVoice) LoloVoice->Stop();
-	UAudioComponent* Voice = UGameplayStatics::SpawnSoundAtLocation(this, Sound, FUnits::Place(*Cue.place), FRotator::ZeroRotator, Cue.volume, 1, 0, GetFading());
+	UAudioComponent* Voice = UGameplayStatics::SpawnSoundAtLocation(this, Sound, FUnits::Place(*Cue.place), FRotator::ZeroRotator, Cue.volume, 1, 0, GetFading(Cue.lolo));
 	if (Cue.lolo) LoloVoice = Voice;
 }
 
 void USoundBox::MoveLolo(Vec3 Mouth)
 {
-	if (IsLoloTalking()) LoloVoice->SetWorldLocation(FUnits::Place(Mouth));
+	if (IsValid(LoloVoice) && LoloVoice->IsPlaying()) LoloVoice->SetWorldLocation(FUnits::Place(Mouth));
 }
 
-bool USoundBox::IsLoloTalking() const { return IsValid(LoloVoice) && LoloVoice->IsPlaying(); }
+bool USoundBox::IsTalking() const
+{
+	return (IsValid(LoloVoice) && LoloVoice->IsPlaying()) || (IsValid(HeroVoice) && HeroVoice->IsPlaying());
+}
 
-USoundWave* USoundBox::Pick(const FString& Name)
+FString USoundBox::GetWords() const
+{
+	if (IsValid(HeroVoice) && HeroVoice->IsPlaying() && !HeroWords.IsEmpty()) return TEXT("YOU: ") + HeroWords;
+	if (IsValid(LoloVoice) && LoloVoice->IsPlaying() && !LoloWords.IsEmpty()) return TEXT("LOLO: ") + LoloWords;
+	return FString();
+}
+
+USoundWave* USoundBox::Pick(const FString& Name, int32& Number)
 {
 	TArray<int32>* Numbers = ByName.Find(Name);
 	if (!Numbers)
@@ -42,17 +57,23 @@ USoundWave* USoundBox::Pick(const FString& Name)
 			Numbers->Add(Loaded.Add(Sound));
 		}
 	}
-	return Numbers->IsEmpty() ? nullptr : Loaded[(*Numbers)[FMath::RandHelper(Numbers->Num())]].Get();
+	if (Numbers->IsEmpty()) return nullptr;
+	const int32 Chosen = FMath::RandHelper(Numbers->Num());
+	Number = Chosen + 1;
+	return Loaded[(*Numbers)[Chosen]].Get();
 }
 
-USoundAttenuation* USoundBox::GetFading()
+USoundAttenuation* USoundBox::GetFading(bool bVoice)
 {
+	TObjectPtr<USoundAttenuation>& Fading = Fadings[bVoice];
 	if (!Fading)
 	{
 		Fading = NewObject<USoundAttenuation>(this);
-		Fading->Attenuation.AttenuationShapeExtents = FVector(200, 0, 0);
-		Fading->Attenuation.FalloffDistance = 6000;
-		Fading->Attenuation.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound;
+		FSoundAttenuationSettings& Settings = Fading->Attenuation;
+		Settings.AttenuationShapeExtents = FVector(bVoice ? 600 : 200, 0, 0);
+		Settings.FalloffDistance = bVoice ? 12000 : 6000;
+		Settings.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound;
+		if (bVoice) Settings.dBAttenuationAtMax = -9;  // Lolo is understood from the other end of the building
 	}
 	return Fading;
 }
