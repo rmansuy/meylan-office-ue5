@@ -3,19 +3,26 @@
 #include "core/mat4.h"
 #include "game/game.h"
 
-// How the pistol and the two hands that hold it are placed, from the eyes, which look towards -Z.
+// How the weapon and the two hands that hold it are placed, from the eyes, which look towards -Z.
 class WeaponModel {
 public:
     explicit WeaponModel(const Game& game);
 
-    static Vec3 rest();  // the top of the grip when nothing moves
+    static Vec3 rest(WeaponKind kind);  // the top of the grip when nothing moves
 
+    WeaponKind kind() const { return kind_; }
     const Mat4& moved() const { return moved_; }  // from the place at rest to the place now
     float slide_back() const { return slide_back_; }  // 1 when the shot leaves, then quickly 0
-    float flash() const { return flash_; }            // the same, even quicker
+    float pump_back() const { return pump_back_; }    // of the shotgun: 1 pulled, 0 in front
+    float turned() const { return turned_; }          // the barrels of the machine gun, in radians
+    float flash() const { return flash_; }            // as slide_back, even quicker
+    float flash_size() const;                         // metres
 
 private:
+    WeaponKind kind_;
     Mat4 moved_;
     float slide_back_ = 0;
+    float pump_back_ = 0;
+    float turned_ = 0;
     float flash_ = 0;
 };

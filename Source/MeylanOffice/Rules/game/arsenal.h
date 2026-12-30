@@ -1,0 +1,72 @@
+#pragma once
+
+#include <array>
+#include <optional>
+
+#include "game/damage.h"
+
+enum class WeaponKind { Pistol, Shotgun, MachineGun, Count };
+
+// What makes a weapon different from the others.
+struct WeaponSpec {
+    const char* name;
+    const char* sound;     // of a shot
+    int magazine;          // shots before reloading
+    float between_shots;   // seconds
+    bool automatic;        // shoots as long as the trigger is held
+    bool pump;             // reloads by itself after each shot
+    float reload;          // seconds
+    int pellets;           // in each shot
+    float spread;          // how far from the middle they go, in metres at one metre
+    Damage damage;         // of each pellet
+    float spin_up;         // seconds for the barrels to turn before the first shot: 0 if they do not
+    float kick;            // how much it jumps in the hands: 1 for the pistol
+};
+
+// The weapons of the player: which one is in the hands, what is left in each, reloading and changing.
+class Arsenal {
+public:
+    struct Wish {
+        bool shoot = false;
+        bool reload = false;
+        std::optional<WeaponKind> take;
+        int next = 0;  // +1 the next weapon, -1 the one before
+    };
+
+    Arsenal();
+
+    static const WeaponSpec& spec(WeaponKind kind);
+
+    bool update(const Wish& wish, float dt);  // true when a shot leaves
+
+    WeaponKind kind() const { return kind_; }
+    const WeaponSpec& spec() const { return spec(kind_); }
+    int rounds() const { return rounds_[static_cast<std::size_t>(kind_)]; }
+    bool reloading() const { return reload_left_ > 0; }
+    float reloaded() const;    // from 0 when it starts to 1; 1 when not reloading
+    float lowered() const;     // 0 in front of the eyes, 1 out of sight: to reload or to change
+    float recoil() const { return recoil_; }  // 1 just after a shot, then down to 0
+    float spin() const { return spin_; }      // how fast the barrels turn: 1 is enough to shoot
+    float turned() const { return turned_; }  // the barrels, in radians
+    int clicks() const { return clicks_; }    // shots without anything to shoot, since the beginning
+    int reloads() const { return reloads_; }  // started since the beginning
+
+private:
+    void choose(const Wish& wish);
+    void start_reload();
+    void turn_barrels(bool wanted, float dt);
+    int& left() { return rounds_[static_cast<std::size_t>(kind_)]; }
+
+    WeaponKind kind_ = WeaponKind::Pistol;
+    WeaponKind wanted_ = WeaponKind::Pistol;
+    std::array<int, static_cast<std::size_t>(WeaponKind::Count)> rounds_{};
+    float reload_left_ = 0;  // seconds
+    float change_left_ = 0;  // seconds: the weapon is changed half-way
+    float ready_in_ = 0;     // seconds before the next shot
+    float recoil_ = 0;
+    float spin_ = 0;
+    float turned_ = 0;
+    bool pulled_ = false;    // the trigger already did its work: it must be released first
+    int clicks_ = 0;
+    int reloads_ = 0;
+};

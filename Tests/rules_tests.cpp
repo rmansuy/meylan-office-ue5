@@ -9,6 +9,7 @@ int main() {
     player_tests();
     map_tests();
     mission_tests();
+    weapon_tests();
     sound_tests();
     looks_tests();
     std::printf(failures() ? "%d check(s) failed\n" : "All tests passed\n", failures());

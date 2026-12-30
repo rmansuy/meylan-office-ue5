@@ -188,7 +188,7 @@ bool FWeaponTest::RunTest(const FString&)
 	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
 	UWeaponView* View = AddTo<UWeaponView>(*Office);
 	Game Rules(Office->GetLevel());
-	View->Show(WeaponModel(Rules), 0);
+	View->Show(WeaponModel(Rules), 0, Office->GetSurfaces());
 	TArray<USceneComponent*> Children;
 	View->GetChildrenComponents(true, Children);
 	const auto Find = [&]<typename T>(T*) {
@@ -215,9 +215,29 @@ bool FWeaponTest::RunTest(const FString&)
 	Controls Shoot;
 	Shoot.shoot = true;
 	Rules.update(Shoot, 1.0f / 60);
-	View->Show(WeaponModel(Rules), Rules.shots());
+	View->Show(WeaponModel(Rules), Rules.shots(), Office->GetSurfaces());
 	TestTrue(TEXT("a flash with the shot"), Flash->IsVisible() && Light->Intensity > 0);
 	TestTrue(TEXT("the slide goes back"), Slide() < Closed - 2);
+
+	TArray<const UPartsView*> Long;  // the shotgun, then the machine gun
+	TInlineComponentArray<UPartsView*> All(Office);
+	for (const UPartsView* One : All)
+		if (One->GetAttachParent() == Arms) Long.Add(One);
+	if (!TestEqual(TEXT("there are a shotgun and a machine gun"), Long.Num(), 2)) return false;
+	for (const WeaponKind Kind : {WeaponKind::Shotgun, WeaponKind::MachineGun})
+	{
+		Controls Change;
+		Change.take = Kind;
+		for (int32 I = 0; I < 60; ++I) Rules.update(Change, 1.0f / 60);
+		View->Show(WeaponModel(Rules), Rules.shots(), Office->GetSurfaces());
+		Arms->TickAnimation(0, false);
+		Arms->RefreshBoneTransforms();
+		Arms->UpdateChildTransforms();
+		TestTrue(TEXT("only the weapon in the hands is shown"), !Pistol->IsVisible() && Long[0]->IsVisible() == (Kind == WeaponKind::Shotgun) && Long[1]->IsVisible() == (Kind == WeaponKind::MachineGun));
+		const FVector End = View->GetMuzzle();
+		AddInfo(TEXT("The muzzle is at ") + End.ToString());
+		TestTrue(TEXT("a long weapon looks ahead"), End.X > 50 && End.X < 145 && FMath::Abs(End.Y) < 20 && End.Z < 0 && End.Z > -35);
+	}
 	View->Hide();
 	TestTrue(TEXT("everything is hidden"), !Arms->IsVisible() && !Pistol->IsVisible() && !Flash->IsVisible() && Light->Intensity == 0);
 	return true;

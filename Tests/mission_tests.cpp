@@ -16,11 +16,13 @@
 
 namespace {
 
+constexpr Damage kBullet{50, 100};
+
 // Shoots all the hackers in the head, from one metre away.
 void shoot_everybody(Mission& mission) {
     for (std::size_t i = 0; i < mission.hackers().size(); ++i) {
         const Hacker& hacker = mission.hackers()[i];
-        if (hacker.alive()) mission.shoot(hacker.body.feet() + Vec3{0, 1.65f, 1}, {0, 0, -1}, 2);
+        if (hacker.alive()) mission.shoot(hacker.body.feet() + Vec3{0, 1.65f, 1}, {0, 0, -1}, 2, kBullet);
     }
 }
 
@@ -93,13 +95,13 @@ void hackers_are_hit() {
     while (mission.hackers().empty()) mission.update(1.0f / 30);
     const Vec3 feet = mission.hackers()[0].body.feet();
     const Vec3 at_body = feet + Vec3{0, 1, 1};
-    CHECK(!mission.shoot(at_body, {0, 0, -1}, 0.5f));  // a wall in between
-    CHECK(!mission.shoot(at_body, {0, 0, 1}, 9));      // the other way
-    CHECK(mission.shoot(at_body, {0, 0, -1}, 9).has_value());
+    CHECK(!mission.shoot(at_body, {0, 0, -1}, 0.5f, kBullet));  // a wall in between
+    CHECK(!mission.shoot(at_body, {0, 0, 1}, 9, kBullet));      // the other way
+    CHECK(mission.shoot(at_body, {0, 0, -1}, 9, kBullet).has_value());
     CHECK(mission.hackers()[0].alive());
-    mission.shoot(at_body, {0, 0, -1}, 9);
+    mission.shoot(at_body, {0, 0, -1}, 9, kBullet);
     CHECK(!mission.hackers()[0].alive());
-    CHECK(!mission.shoot(at_body, {0, 0, -1}, 9));  // already down
+    CHECK(!mission.shoot(at_body, {0, 0, -1}, 9, kBullet));  // already down
 }
 
 // The truck follows its path, parks in the last place, and nobody can stand in it.

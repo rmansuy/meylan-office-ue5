@@ -30,6 +30,7 @@ public:
 private:
     void remember(const Game& game);
     void hear_shot(const Game& game, std::vector<SoundCue>& cues) const;
+    void hear_weapon(const Arsenal& arsenal, std::vector<SoundCue>& cues) const;
     void hear_steps(const Game& game, std::vector<SoundCue>& cues);
     void hear_vehicles(const Game& game, float dt, std::vector<SoundCue>& cues);
     void hear_mission(const Mission& mission, float dt, bool talking, std::vector<SoundCue>& cues);
@@ -38,6 +39,11 @@ private:
     bool started_ = false;
     float elapsed_ = 0;
     int shots_ = 0;
+    int clicks_ = 0;
+    int reloads_ = 0;
+    WeaponKind weapon_ = WeaponKind::Pistol;
+    float spin_ = 0;
+    bool faster_ = false;  // the barrels of the machine gun, one frame before
     Vec3 feet_;
     std::vector<float> walked_;  // by each hacker
     int wave_ = 0;

@@ -35,6 +35,7 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
         return cues;
     }
     if (game.shots() > shots_) hear_shot(game, cues);
+    hear_weapon(game.arsenal(), cues);
     hear_steps(game, cues);
     hear_vehicles(game, dt, cues);
     if (game.mission()) {
@@ -47,7 +48,7 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
     for (SoundCue& cue : cues) {
         if (cue.voice()) continue;
         cue.volume *= kNoises;
-        if (voice) cue.volume *= cue.name == "shot" ? kShotUnderVoice : kUnderVoice;
+        if (voice) cue.volume *= cue.name == game.arsenal().spec().sound ? kShotUnderVoice : kUnderVoice;
     }
     remember(game);
     return cues;
@@ -56,6 +57,12 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
 void SoundDirector::remember(const Game& game) {
     elapsed_ = game.elapsed();
     shots_ = game.shots();
+    clicks_ = game.arsenal().clicks();
+    reloads_ = game.arsenal().reloads();
+    weapon_ = game.arsenal().kind();
+    const float spin = game.arsenal().spin();
+    faster_ = spin > spin_ || spin == 1;
+    spin_ = spin;
     feet_ = game.feet();
     phase_ = game.arrival().phase();
     walked_.clear();
@@ -71,7 +78,8 @@ void SoundDirector::remember(const Game& game) {
 }
 
 void SoundDirector::hear_shot(const Game& game, std::vector<SoundCue>& cues) const {
-    cues.push_back({"shot", {}, 0.8f});
+    const WeaponKind kind = game.arsenal().kind();
+    cues.push_back({game.arsenal().spec().sound, {}, kind == WeaponKind::MachineGun ? 0.6f : 0.8f});
     if (game.mission())
         for (const Hacker& hacker : game.mission()->hackers())
             if (hacker.hurt == 1) {  // just now
@@ -80,6 +88,16 @@ void SoundDirector::hear_shot(const Game& game, std::vector<SoundCue>& cues) con
             }
     if (!game.impacts().empty())
         cues.push_back({"wall", game.impacts().back(), 0.8f});
+}
+
+void SoundDirector::hear_weapon(const Arsenal& arsenal, std::vector<SoundCue>& cues) const {
+    if (arsenal.clicks() > clicks_) cues.push_back({"empty", {}, 0.7f});
+    if (arsenal.kind() != weapon_) cues.push_back({"take", {}, 0.6f});
+    if (arsenal.spin() > spin_ && !faster_) cues.push_back({"barrels_start", {}, 0.6f});
+    if (arsenal.spin() < spin_ && faster_) cues.push_back({"barrels_stop", {}, 0.6f});
+    if (arsenal.reloads() == reloads_) return;
+    const WeaponKind kind = arsenal.kind();
+    cues.push_back({kind == WeaponKind::Shotgun ? "pump" : kind == WeaponKind::Pistol ? "reload_pistol" : "reload_machine_gun", {}, 0.8f});
 }
 
 void SoundDirector::hear_steps(const Game& game, std::vector<SoundCue>& cues) {

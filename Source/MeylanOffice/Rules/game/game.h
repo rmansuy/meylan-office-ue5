@@ -8,6 +8,8 @@
 #include "core/camera.h"
 #include "core/vec3.h"
 #include "game/arrival.h"
+#include "game/arsenal.h"
+#include "game/dice.h"
 #include "game/level.h"
 #include "game/mission.h"
 #include "game/weapon_motion.h"
@@ -21,6 +23,9 @@ struct Controls {
     bool jump = false;
     bool run = false;
     bool shoot = false;
+    bool reload = false;
+    std::optional<WeaponKind> take;
+    int next_weapon = 0;  // +1 or -1: the one after, or before
     bool restart = false;
 };
 
@@ -37,7 +42,7 @@ public:
     const std::vector<Vec3>& impacts() const { return impacts_; }
     Vec3 feet() const { return feet_; }
     bool on_ground() const { return on_ground_; }
-    float recoil() const { return recoil_; }  // 1 just after a shot, then down to 0
+    const Arsenal& arsenal() const { return arsenal_; }
     int shots() const { return shots_; }
     const WeaponMotion& weapon() const { return weapon_; }
     const Arrival& arrival() const { return arrival_; }
@@ -54,6 +59,7 @@ private:
     bool is_free(Vec3 feet) const;  // whether the player can stand there
     bool climb(const Box& box);     // steps onto the box if it is low enough
     void shoot();
+    void shoot(Vec3 from, Vec3 direction, const Damage& damage);
 
     Level level_;
     std::vector<Box> solids_;
@@ -65,7 +71,8 @@ private:
     float yaw_ = 0;
     float pitch_ = 0;
     float fall_speed_ = 0;  // vertical speed, positive upwards
-    float recoil_ = 0;
+    Arsenal arsenal_;
+    Dice dice_;  // where the pellets go
     int shots_ = 0;
     WeaponMotion weapon_;
     float climbing_ = 0;  // height just climbed that the eyes have not caught up with yet

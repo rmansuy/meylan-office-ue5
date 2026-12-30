@@ -14,7 +14,6 @@ constexpr float kBetweenWaves = 3.0f;     // once the last truck is gone
 constexpr float kBetweenHackers = 1.2f;
 
 constexpr int kHealth = 100;
-constexpr int kShotInBody = 50;  // one in the head is enough
 constexpr float kHackerSpeed = 2.4f;
 constexpr float kFasterPerWave = 0.2f;
 constexpr float kCarryingSpeed = 1.7f;
@@ -284,7 +283,7 @@ void Mission::search(Hacker& hacker, float dt) {
     look_into(hacker, next);
 }
 
-std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_distance) {
+std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_distance, const Damage& damage) {
     if (state_ != State::Playing) return std::nullopt;
     Hacker* hit = nullptr;
     bool in_head = false;
@@ -306,7 +305,7 @@ std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_dista
     }
     if (!hit) return std::nullopt;
     hit->hurt = 1;
-    hit->health = in_head ? 0 : std::max(0, hit->health - kShotInBody);
+    hit->health = std::max(0, hit->health - damage.at(nearest, in_head));
     if (!hit->alive()) hit->carries_lolo = false;  // Lolo is where the kidnapper was
     return nearest;
 }

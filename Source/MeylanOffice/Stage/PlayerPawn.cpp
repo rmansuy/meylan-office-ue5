@@ -23,7 +23,7 @@ APlayerPawn::APlayerPawn()
 	Weapon->SetupAttachment(View);
 }
 
-Controls APlayerPawn::ReadControls() const
+Controls APlayerPawn::ReadControls(bool bOver) const
 {
 	Controls Wanted;
 	const APlayerController* Player = Cast<APlayerController>(GetController());
@@ -39,7 +39,15 @@ Controls APlayerPawn::ReadControls() const
 	Wanted.jump = Down({EKeys::SpaceBar}) > 0;
 	Wanted.run = Down({EKeys::LeftShift, EKeys::RightShift}) > 0;
 	Wanted.shoot = Down({EKeys::LeftMouseButton}) > 0;
-	Wanted.restart = Down({EKeys::R}) > 0;
+	Wanted.reload = !bOver && Down({EKeys::R}) > 0;
+	Wanted.restart = bOver && Player->WasInputKeyJustPressed(EKeys::R);
+	if (Player->WasInputKeyJustPressed(EKeys::BackSpace)) Wanted.restart = true;
+	// The digits of a QWERTY keyboard, then the same keys of an AZERTY one.
+	if (Down({EKeys::One, EKeys::NumPadOne, EKeys::Ampersand}) > 0) Wanted.take = WeaponKind::Pistol;
+	if (Down({EKeys::Two, EKeys::NumPadTwo, EKeys::E_AccentAigu}) > 0) Wanted.take = WeaponKind::Shotgun;
+	if (Down({EKeys::Three, EKeys::NumPadThree, EKeys::Quote}) > 0) Wanted.take = WeaponKind::MachineGun;
+	if (Player->WasInputKeyJustPressed(EKeys::MouseScrollDown)) Wanted.next_weapon = 1;
+	if (Player->WasInputKeyJustPressed(EKeys::MouseScrollUp)) Wanted.next_weapon = -1;
 	float X = 0, Y = 0;
 	Player->GetInputMouseDelta(X, Y);
 	// Unreal already multiplies the movement by its own sensitivity, 0.07.
@@ -48,7 +56,7 @@ Controls APlayerPawn::ReadControls() const
 	return Wanted;
 }
 
-void APlayerPawn::Show(const Game& Now, const Camera& Eyes, bool bWeapon)
+void APlayerPawn::Show(const Game& Now, const Camera& Eyes, bool bWeapon, USurfaceLibrary& Surfaces)
 {
 	SetActorLocationAndRotation(FUnits::Place(Eyes.position), FUnits::Look(Eyes.yaw, Eyes.pitch));
 	FVector2D Screen(16, 9);
@@ -56,6 +64,6 @@ void APlayerPawn::Show(const Game& Now, const Camera& Eyes, bool bWeapon)
 	const double Aspect = Screen.Y > 0 ? Screen.X / Screen.Y : 16.0 / 9;
 	View->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(FMath::Tan(HalfFieldOfView) * Aspect)));
 
-	if (bWeapon) Weapon->Show(WeaponModel(Now), Now.shots());
+	if (bWeapon) Weapon->Show(WeaponModel(Now), Now.shots(), Surfaces);
 	else Weapon->Hide();
 }

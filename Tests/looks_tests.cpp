@@ -43,7 +43,7 @@ void looks_follow_the_game() {
     game.update({}, kStep);
     const WeaponModel quiet(game);
     CHECK(quiet.flash() == 0 && quiet.slide_back() == 0);
-    const Vec3 rest = WeaponModel::rest();
+    const Vec3 rest = WeaponModel::rest(WeaponKind::Pistol);
     const auto now = [&](const WeaponModel& model) {
         const Mat4 at = model.moved() * translation(rest);
         return Vec3{at.m[12], at.m[13], at.m[14]};

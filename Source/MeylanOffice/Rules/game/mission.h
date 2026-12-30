@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 
+#include "game/damage.h"
 #include "game/dice.h"
 #include "game/hacker.h"
 #include "game/level.h"
@@ -26,7 +27,7 @@ public:
     void update(float dt);
 
     // A shot, stopped by a wall at max_distance. Returns the distance to the hacker it hits, if any.
-    std::optional<float> shoot(Vec3 origin, Vec3 direction, float max_distance);
+    std::optional<float> shoot(Vec3 origin, Vec3 direction, float max_distance, const Damage& damage);
 
     State state() const { return state_; }
     const std::vector<Hacker>& hackers() const { return hackers_; }

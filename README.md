@@ -4,11 +4,19 @@ A trial of the game on Unreal Engine 5.9. The rules are the ones of the first ga
 the office, moves the characters and plays the sounds.
 
     tools/run.sh            compiles, then starts the game
-    tools/make_assets.sh    makes the textures, sounds, furniture, trees, car, pistol, materials and level again (after a change in Import)
+    tools/make_assets.sh    makes the textures, sounds, furniture, trees, car, weapons, materials and level again (after a change in Import)
     tools/test.sh           runs the unit tests; "tools/test.sh rules" only the ones without Unreal
 
-Move with WASD, ZQSD or the arrows, Shift to run, Space to jump, click to shoot, R to play again,
-Cmd+Q to quit.
+Move with WASD, ZQSD or the arrows, Shift to run, Space to jump, click to shoot, R to reload,
+1, 2, 3 or the wheel to change the weapon, Cmd+Q to quit. R plays again at the end, Backspace at any time.
+
+| Weapon | Shots | Reload | Damage, out of 100 |
+|---|---|---|---|
+| Pistol | 7 | R, 1.3 s | 50, 100 in the head |
+| Shotgun | 1 | alone after each shot, 0.95 s | 9 pellets of 18, 34 in the head; less and less after 4 m |
+| Machine gun | 100, trigger held, once the barrels turn (0.45 s) | R, 2.8 s | 22, 60 in the head |
+
+They are described in `Source/MeylanOffice/Rules/game/arsenal.cpp`.
 
 ## Folders
 
@@ -18,6 +26,7 @@ Cmd+Q to quit.
 - `Source/MeylanOffice/Rules`: the rules, that come from the first game. They know nothing about Unreal.
 - `Source/MeylanOffice/Stage`: what shows the rules with Unreal.
 - `Content/Data/voices.txt`: what Lolo and the player say. `tools/make_voices.py` records it, the game shows it.
+- `tools/make_sounds.py`: makes the sounds of the weapons.
 - `Import/furniture`, `Import/trees`: the furniture and the trees; where they come from is in their `LICENSE.txt`.
 - `Content/Vehicles`, `Content/Weapons`: the car and the pistol that come with Unreal Engine, under the licence of Epic.
 - `Tests` and `Source/MeylanOffice/Tests`: the unit tests of the rules, and of the stage.

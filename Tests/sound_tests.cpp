@@ -19,11 +19,15 @@ bool has_sound(const std::string& name) { return std::filesystem::exists("Import
 // Everything the game asks for has a sound, and Lolo only starts a line when the last one is over or cut on purpose.
 void sounds_follow_the_story() {
     std::map<std::string, int> heard;
+    bool released = false;
     const auto play = [&](Game& game, SoundDirector& director, float seconds, bool shoot) {
         float talking = 0;
         for (float t = 0; t < seconds; t += 1.0f / 30) {
             Controls controls;
-            controls.shoot = shoot;
+            // Clicks or holds, reloads when it is empty, and changes the weapon every 4 seconds.
+            controls.shoot = shoot && (game.arsenal().spec().automatic || (released = !released));
+            controls.reload = game.arsenal().rounds() == 0 && game.arsenal().clicks() > 2;
+            if (shoot) controls.take = static_cast<WeaponKind>(static_cast<int>(t / 4) % 3);
             controls.advance = 1;
             game.update(controls, 1.0f / 30);
             talking -= 1.0f / 30;
@@ -47,7 +51,9 @@ void sounds_follow_the_story() {
     CHECK(director.listen(game, 0, false).empty());
     play(game, director, 25, true);
     CHECK(heard["hero_jump"] == 1);  // out of the helicopter, once
-    CHECK(heard["shot"] == game.shots() && game.shots() > 100);
+    CHECK(heard["shot"] + heard["shotgun"] + heard["machine_gun"] == game.shots() && game.shots() > 60);
+    for (const char* name : {"shot", "shotgun", "machine_gun", "pump", "reload_pistol", "empty", "take", "barrels_start", "barrels_stop"}) CHECK(heard[name] > 0);
+    CHECK(has_sound("reload_machine_gun"));
     CHECK(heard["wall"] > 0 && heard["lolo_help"] > 0 && heard["alarm"] == 1 && heard["step"] > 0);
     for (const char* name : {"rotor", "engine", "parachute", "landing", "truck_doors"}) CHECK(heard[name] > 0);
     play(game, director, 150, false);

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <utility>
 
 namespace {
@@ -17,9 +18,8 @@ constexpr float kGravity = 12.0f;
 constexpr float kMaxPitch = 1.5f;
 constexpr float kStepHeight = 0.25f;     // climbed without jumping
 constexpr float kClimbSmoothing = 12.0f;  // how fast the eyes follow, per second
-constexpr float kShotsPerSecond = 5.0f;
 constexpr float kGap = 0.001f;  // kept between the player and a wall, against rounding errors
-constexpr std::size_t kMaxImpacts = 64;
+constexpr std::size_t kMaxImpacts = 200;
 constexpr float kLookingDown = -0.45f;  // from the helicopter
 constexpr float kSteering = 3.0f;  // under the parachute
 constexpr float kBeyond = 10.0f;   // how far from where the others walk the player may go
@@ -51,7 +51,7 @@ void Game::restart() {
     yaw_ = level_.player_yaw;
     pitch_ = arrival_.flying() ? kLookingDown : 0;
     fall_speed_ = 0;
-    recoil_ = 0;
+    arsenal_ = {};
     shots_ = 0;
     weapon_ = {};
     climbing_ = 0;
@@ -105,8 +105,7 @@ void Game::update(const Controls& controls, float dt) {
     const float moved = std::hypot(feet_.x - before.x, feet_.z - before.z);
     weapon_.update(controls.turn, pitch_ - pitch_before, on_ground_ && dt > 0 ? moved / dt : 0, dt);
 
-    recoil_ = std::max(0.0f, recoil_ - kShotsPerSecond * dt);
-    if (controls.shoot && recoil_ == 0) shoot();
+    if (arsenal_.update({controls.shoot, controls.reload, controls.take, controls.next_weapon}, dt)) shoot();
 }
 
 void Game::fly(Vec3 steering, bool faster, float dt) {
@@ -171,21 +170,27 @@ bool Game::climb(const Box& box) {
 }
 
 void Game::shoot() {
-    recoil_ = 1;
     ++shots_;
     const Camera eyes = camera();
-    const Vec3 direction = eyes.forward();
+    const WeaponSpec& weapon = arsenal_.spec();
+    const Vec3 ahead = eyes.forward(), right = eyes.right(), up = eyes.up();
+    for (int i = 0; i < weapon.pellets; ++i) {
+        const float far = weapon.spread * std::sqrt(dice_.between(0, 1)), turn = dice_.between(0, 2 * std::numbers::pi_v<float>);
+        shoot(eyes.position, normalize(ahead + right * (far * std::cos(turn)) + up * (far * std::sin(turn))), weapon.damage);
+    }
+}
 
+void Game::shoot(Vec3 from, Vec3 direction, const Damage& damage) {
     float nearest = std::numeric_limits<float>::infinity();
     for (const Box& box : solids_)
-        if (auto distance = box.hit_by_ray(eyes.position, direction)) nearest = std::min(nearest, *distance);
+        if (auto distance = box.hit_by_ray(from, direction)) nearest = std::min(nearest, *distance);
 
     if (mission_)
-        if (auto distance = mission_->truck().hit_by_ray(eyes.position, direction)) nearest = std::min(nearest, *distance);
+        if (auto distance = mission_->truck().hit_by_ray(from, direction)) nearest = std::min(nearest, *distance);
 
-    if (mission_ && mission_->shoot(eyes.position, direction, nearest)) return;
+    if (mission_ && mission_->shoot(from, direction, nearest, damage)) return;
 
     if (nearest == std::numeric_limits<float>::infinity()) return;
     if (impacts_.size() == kMaxImpacts) impacts_.erase(impacts_.begin());
-    impacts_.push_back(eyes.position + direction * nearest);
+    impacts_.push_back(from + direction * nearest);
 }

@@ -75,9 +75,9 @@ void AMissionActor::Tick(float Seconds)
 	APlayerPawn* Pawn = Player ? Cast<APlayerPawn>(Player->GetPawn()) : nullptr;
 	if (!Rules || !Pawn) return;
 	const float Step = FMath::Min(Seconds, 0.1f);
-	if (!Tour.IsFrozen()) Rules->update(Pawn->ReadControls(), Step);
+	if (!Tour.IsFrozen()) Rules->update(Pawn->ReadControls(Rules->won() || Rules->lost()), Step);
 
-	Pawn->Show(*Rules, Tour.Look(*Rules), Tour.ShowsPlayer());
+	Pawn->Show(*Rules, Tour.Look(*Rules), Tour.ShowsPlayer(), Office->GetSurfaces());
 	Tour.Tick(Seconds);
 	ShowPeople(Step);
 	ShowVehicles();

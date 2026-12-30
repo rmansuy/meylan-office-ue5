@@ -4,5 +4,6 @@
 void player_tests();
 void map_tests();
 void mission_tests();
+void weapon_tests();
 void sound_tests();
 void looks_tests();

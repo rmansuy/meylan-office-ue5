@@ -28,5 +28,6 @@ private:
 	void DrawTextAt(const FString& Text, FVector2D Place, float Size, FLinearColor Color);
 	void DrawMarker(const FString& Text, Vec3 Place, float Size, FLinearColor Color);
 	void DrawWords(const FString& Words);  // what is being said, at the bottom
+	void DrawWeapon(const Arsenal& Weapons);  // what is in the hands, and what is left in it
 	void DrawMessages(const Game& Now, const Mission& Story);
 };

@@ -1,0 +1,102 @@
+"""Makes the sounds of the weapons: Import/sounds/<name>_<n>.wav, computed here.
+
+Usage: tools/make_sounds.py [name ...], then tools/make_assets.sh import
+"""
+import array
+import math
+import random
+import sys
+import wave
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent.parent / "Import" / "sounds"
+RATE = 44100
+ONLY = set(sys.argv[1:])
+
+
+class Sound:
+    """Samples from -1 to 1, made by adding parts."""
+
+    def __init__(self, seconds):
+        self.samples = [0.0] * int(seconds * RATE)
+
+    def noise(self, rng, start, fade, level, low, high=0.0):
+        """Noise between two frequencies, that fades: divided by e after `fade` seconds."""
+        a, b = (1 - math.exp(-2 * math.pi * f / RATE) for f in (low, high))
+        slow = slower = 0.0
+        for i in range(int(start * RATE), len(self.samples)):
+            slow += a * (rng.uniform(-1, 1) - slow)
+            slower += b * (slow - slower)
+            self.samples[i] += level * (slow - slower) * math.exp(-(i / RATE - start) / fade)
+        return self
+
+    def tone(self, start, fade, level, begin, end=None):
+        """A note, that slides from a frequency to another."""
+        end, phase = end or begin, 0.0
+        for i in range(int(start * RATE), len(self.samples)):
+            t = i / RATE - start
+            phase += 2 * math.pi * (end + (begin - end) * math.exp(-t / (fade * 0.6))) / RATE
+            self.samples[i] += level * math.sin(phase) * min(t / 0.002, 1) * math.exp(-t / fade)
+        return self
+
+    def clack(self, rng, start, level, pitch):
+        """Metal against metal."""
+        self.noise(rng, start, 0.006, 1.5 * level, 9000, 1200).noise(rng, start, 0.025, 0.8 * level, 3000, 400)
+        return self.tone(start, 0.030, 0.25 * level, pitch).tone(start, 0.018, 0.18 * level, pitch * 2.7)
+
+    def slide(self, rng, start, seconds, level):
+        """Metal along metal."""
+        slow = 0.0
+        for i in range(int(seconds * RATE)):
+            slow += 0.35 * (rng.uniform(-1, 1) - slow)
+            self.samples[int(start * RATE) + i] += level * slow * math.sin(math.pi * i / (seconds * RATE))
+        return self
+
+    def motor(self, seconds, begin, end, level):
+        """An electric motor that goes from a note to another."""
+        phase = 0.0
+        for i in range(int(seconds * RATE)):
+            t = i / (seconds * RATE)
+            phase += 2 * math.pi * (begin + (end - begin) * t) / RATE
+            sound = math.sin(phase) + 0.5 * math.sin(2.01 * phase) + 0.35 * math.sin(5.03 * phase)
+            self.samples[i] += level * sound * min(t * 12, 1, (1 - t) * 8) * (0.35 + 0.65 * max(begin, end) ** -1 * (begin + (end - begin) * t))
+        return self
+
+    def save(self, name, take, peak):
+        if ONLY and name not in ONLY:
+            return
+        loudest, end, fade = max(map(abs, self.samples)), len(self.samples), int(0.01 * RATE)
+        data = array.array("h", (int(32767 * s * peak / loudest * min((end - i) / fade, 1)) for i, s in enumerate(self.samples)))
+        with wave.open(str(OUT / f"{name}_{take}.wav"), "wb") as file:
+            file.setnchannels(1)
+            file.setsampwidth(2)
+            file.setframerate(RATE)
+            file.writeframes(data.tobytes())
+
+
+def main():
+    rng = random.Random(11)
+    for take in range(1, 4):
+        r = rng.uniform(0.94, 1.06)
+        shotgun = Sound(0.9).noise(rng, 0, 0.016, 1.6, 9000, 600).noise(rng, 0, 0.09, 2.8, 1700 * r)
+        shotgun.noise(rng, 0.01, 0.28, 1.5, 480 * r).tone(0, 0.13, 1.3, 130 * r, 36).save("shotgun", take, 0.95)
+        gun = Sound(0.30).noise(rng, 0, 0.008, 1.5, 11000, 1000).noise(rng, 0, 0.035, 2.2, 2300 * r)
+        gun.noise(rng, 0.005, 0.09, 1.2, 600 * r).tone(0, 0.06, 1.2, 150 * r, 45).save("machine_gun", take, 0.85)
+        # Pulled, then pushed: at the moments when the pump moves in the hands.
+        pump = Sound(0.85).slide(rng, 0.26, 0.16, 0.5).clack(rng, 0.42, 0.9, 640 * r)
+        pump.slide(rng, 0.56, 0.16, 0.5).clack(rng, 0.72, 1.0, 820 * r).save("pump", take, 0.7)
+    for take in range(1, 3):
+        r = rng.uniform(0.96, 1.04)
+        pistol = Sound(1.3).clack(rng, 0.18, 0.6, 900 * r).slide(rng, 0.22, 0.14, 0.4)  # the magazine goes out
+        pistol.clack(rng, 0.72, 0.9, 560 * r).slide(rng, 0.98, 0.10, 0.5).clack(rng, 1.10, 1.0, 1050 * r).save("reload_pistol", take, 0.65)
+        gun = Sound(2.8).clack(rng, 0.40, 0.7, 480 * r).slide(rng, 0.46, 0.25, 0.5).clack(rng, 1.30, 0.6, 380 * r)
+        gun.clack(rng, 1.48, 1.0, 430 * r).slide(rng, 2.10, 0.14, 0.6).clack(rng, 2.26, 0.8, 700 * r).clack(rng, 2.44, 1.0, 860 * r)
+        gun.save("reload_machine_gun", take, 0.7)
+        Sound(0.12).clack(rng, 0, 0.6, 1500 * r).save("empty", take, 0.45)
+        Sound(0.30).slide(rng, 0, 0.12, 0.4).clack(rng, 0.14, 0.7, 720 * r).save("take", take, 0.5)
+
+    Sound(0.60).motor(0.60, 70, 420, 0.6).noise(rng, 0, 0.3, 0.3, 2500, 500).save("barrels_start", 1, 0.55)
+    Sound(1.30).motor(1.30, 420, 50, 0.6).noise(rng, 0, 0.5, 0.3, 2000, 400).save("barrels_stop", 1, 0.55)
+
+
+main()

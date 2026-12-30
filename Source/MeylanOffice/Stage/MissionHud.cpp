@@ -45,7 +45,27 @@ void AMissionHud::DrawHUD()
 		DrawMarker(TEXT("LOLO"), Story->lolo().body().feet() + Vec3{0, bKidnapped ? 2.3f : 1.9f, 0}, 0.045f, Orange);
 		if (bKidnapped) DrawMarker(TEXT("TRUCK"), Story->truck().place() + Vec3{0, 3, 0}, 0.035f, Red);
 	}
+	if (Story->state() == Mission::State::Playing) DrawWeapon(Now->arsenal());
 	DrawMessages(*Now, *Story);
+}
+
+void AMissionHud::DrawWeapon(const Arsenal& Weapons)
+{
+	const WeaponSpec& Spec = Weapons.spec();
+	const double Half = Canvas->ClipY / 2, X = Canvas->ClipX - Half * 0.32;
+	const bool bEmpty = Weapons.rounds() == 0, bFew = Weapons.rounds() * 5 <= Spec.magazine;
+	DrawTextAt(FString::Printf(TEXT("%d / %d"), Weapons.rounds(), Spec.magazine), FVector2D(X, Half * 1.80), 0.075f, bEmpty ? Red : bFew && Spec.magazine > 1 ? Orange : White);
+	DrawTextAt(UTF8_TO_TCHAR(Spec.name), FVector2D(X, Half * 1.68), 0.035f, White);
+	for (int32 I = 0; I < static_cast<int32>(WeaponKind::Count); ++I)
+		DrawTextAt(FString::FromInt(I + 1), FVector2D(X + (I - 1) * Half * 0.09, Half * 1.92), 0.032f, I == static_cast<int32>(Weapons.kind()) ? Orange : FLinearColor(0.35f, 0.35f, 0.35f));
+	if (Weapons.reloading() && !Spec.pump)
+	{
+		const float Width = Half * 0.36f, Height = FMath::Max(3.0f, Half * 0.014f);
+		DrawRect(FLinearColor(0, 0, 0, 0.6f), Canvas->ClipX / 2 - Width / 2, Half * 1.14, Width, Height);
+		DrawRect(White, Canvas->ClipX / 2 - Width / 2, Half * 1.14, Width * Weapons.reloaded(), Height);
+		DrawLine(TEXT("RELOADING"), -0.21f, 0.032f, White);
+	}
+	else if (bEmpty && !Spec.pump) DrawLine(TEXT("PRESS R TO RELOAD"), -0.18f, 0.042f, Red);
 }
 
 void AMissionHud::DrawWords(const FString& Words)
