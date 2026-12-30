@@ -234,7 +234,7 @@ void rooms_are_lit() {
         });
     };
     for (const Label& label : level.labels) {
-        if (label.text == "ENTRANCE" || label.position.y > 6) continue;  // outside, or on the roof
+        if (label.text == "ENTRANCE" || label.text == "IN" || label.text == "OUT" || label.position.y > 9) continue;  // outside, or on the roof
         const Vec3 eyes = label.position + Vec3{0, 1.6f, 0};
         CHECK(std::any_of(lamps.begin(), lamps.end(), [&](Vec3 lamp) { return sees(eyes, lamp); }));
     }
@@ -321,11 +321,11 @@ void outdoors_have_models() {
         if (place.name == "car") CHECK(place.size.x > 4 && place.size.z < 2 && std::abs(std::cos(place.yaw)) < 0.01f);
         if (place.name == "tree" || place.name == "fir") CHECK(place.size.y > 3 && place.size.y < 15);
     }
-    CHECK(count["car"] == 24 && count["fir"] == 159 && count["tree"] == 37 && count["hedge"] == 6 && count.size() == 4);
+    CHECK(count["car"] == 39 && count["fir"] == 159 && count["tree"] == 37 && count["hedge"] == 6 && count.size() == 4);
     const auto hidden = [](const Box& box) { return box.hidden; };
-    CHECK(std::count_if(level.outside.begin(), level.outside.end(), hidden) > 24 * 13);
+    CHECK(std::count_if(level.outside.begin(), level.outside.end(), hidden) > 39 * 13);
     const Label& roof = level.labels.back();
-    CHECK(roof.text == "Kayentis" && roof.position.y > 6.52f && roof.position.y < 6.7f && roof.color.z > roof.color.x);
+    CHECK(roof.text == "Kayentis" && roof.position.y > 9.77f && roof.position.y < 9.95f && roof.color.z > roof.color.x);
 
     std::istringstream wrong(R"({ "classname" "outside" "looks" "car" })");
     bool refused = false;

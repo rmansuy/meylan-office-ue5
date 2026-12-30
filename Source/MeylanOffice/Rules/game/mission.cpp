@@ -44,14 +44,14 @@ constexpr float kNoMoreTurns = 5.0f;  // so close to Lolo, they go straight
 
 float length(Vec3 v) { return std::sqrt(dot(v, v)); }
 
-// Places all over the building, far enough from each other. They do not change from one game to the next.
-std::vector<Place> find_corners(const NavGrid& grid, const std::vector<Box>& roofs) {
+// Places all over the building, higher than the car park under it, far enough from each other. They do not change from one game to the next.
+std::vector<Place> find_corners(const NavGrid& grid, const std::vector<Box>& roofs, float lowest) {
     std::vector<Place> corners;
     Dice dice;
     for (int i = 0; i < 2000 && corners.size() < kCorners; ++i) {
         const int point = static_cast<int>(dice.below(grid.size()));
         const Vec3 at = grid.position(point);
-        const bool inside = std::any_of(roofs.begin(), roofs.end(), [&](const Box& box) {
+        const bool inside = at.y > lowest && std::any_of(roofs.begin(), roofs.end(), [&](const Box& box) {
             return box.min.y > at.y + 2 && box.min.x < at.x && box.max.x > at.x && box.min.z < at.z && box.max.z > at.z;
         });
         const bool alone = std::none_of(corners.begin(), corners.end(), [&](const Place& other) {
@@ -88,7 +88,7 @@ Mission::Mission(const Level& level, std::uint32_t seed) : dice_(seed) {
     if (doors < 0) throw std::runtime_error("nobody can walk from the end of the truck_path to lolo");
     Place to_truck = place(doors);
 
-    std::vector<Place> corners = find_corners(grid, level.boxes);
+    std::vector<Place> corners = find_corners(grid, level.boxes, truck.way_in().y + 0.1f);
     std::erase_if(solids, [](const Box& box) { return box.glass; });
     ground_ = std::make_shared<const Ground>(Ground{std::move(solids), std::move(grid), home, level.lolo_yaw,
                                                     std::move(places), std::move(corners), std::move(to_truck), truck});

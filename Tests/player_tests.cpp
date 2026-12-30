@@ -57,11 +57,11 @@ void player_stays_in_the_office() {
     }
 }
 
-// Up the east stairs of the real building, from the 1st floor to the 2nd one.
-void player_climbs_the_stairs() {
+// Up the east stairs of the real building, one storey higher.
+void player_climbs_the_stairs(float from) {
     const float kStorey = 3.25f;
     Level level = Level::load("Content/Data/meylan.map");
-    level.player_start = {5.6f, 0, -0.7f};  // in front of the first flight, looking east
+    level.player_start = {5.6f, from, -0.7f};  // in front of the first flight, looking east
     level.player_yaw = 1.5708f;
     level.player_drop = 0;
     Game game(level);
@@ -70,7 +70,7 @@ void player_climbs_the_stairs() {
     Controls walk;
     walk.advance = 1;
     play(game, walk, 1.6f);
-    CHECK(std::abs(game.feet().y - kStorey / 2) < 0.05f);  // on the landing
+    CHECK(std::abs(game.feet().y - from - kStorey / 2) < 0.05f);  // on the landing
 
     Controls right;
     right.strafe = 1;
@@ -78,7 +78,7 @@ void player_climbs_the_stairs() {
     Controls back;
     back.advance = -1;
     play(game, back, 1.6f);
-    CHECK(std::abs(game.feet().y - kStorey) < 0.05f);
+    CHECK(std::abs(game.feet().y - from - kStorey) < 0.05f);
     CHECK(game.on_ground());
 }
 
@@ -170,13 +170,26 @@ void player_lands_and_enters() {
     // Through the entrance, over the step.
     Level level = meylan();
     level.player_drop = 0;
-    level.player_start = {3.25f, -0.23f, -12.6f};
+    level.player_start = {7.7f, -0.23f, -12.6f};
     level.player_yaw = 3.14159f;  // south
     Game visitor(level);
     Controls walk;
     walk.advance = 1;
     play(visitor, walk, 1.2f);
     CHECK(visitor.feet().z > -9 && visitor.feet().y >= 0);
+
+    // The car park is open: from the street, along the lane of the cars, to the other side of the building.
+    level.player_start = {-7.5f, -0.23f, -15};
+    Game driver(level);
+    Controls run;
+    run.advance = 1;
+    run.run = true;
+    play(driver, run, 3.5f);
+    const Vec3 under = driver.feet();
+    CHECK(under.z > -4 && under.z < 7 && std::abs(under.y + 0.25f) < 0.05f);
+    CHECK(std::any_of(level.boxes.begin(), level.boxes.end(), [&](const Box& box) {
+        return box.min.y > under.y + 3 && box.min.y < under.y + 3.5f && box.min.x < under.x && box.max.x > under.x && box.min.z < under.z && box.max.z > under.z;
+    }));
 
     // Nobody leaves the surroundings.
     for (int i = 0; i < 8; ++i) {
@@ -198,7 +211,8 @@ void player_tests() {
     ray_meets_box();
     player_stands_and_jumps();
     player_stays_in_the_office();
-    player_climbs_the_stairs();
+    player_climbs_the_stairs(0);      // from the hall to the 1st floor
+    player_climbs_the_stairs(3.25f);  // to the 2nd one
     player_does_not_climb_furniture();
     shots_leave_a_mark();
     weapon_moves_with_the_player();

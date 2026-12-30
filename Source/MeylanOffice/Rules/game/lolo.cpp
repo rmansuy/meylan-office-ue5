@@ -14,7 +14,7 @@ constexpr float kRecovery = 14.0f;
 constexpr float kDanger = 9.0f;  // metres to walk: a hacker is close
 constexpr float kThinking = 0.5f;
 constexpr float kStay = 3.0f;    // metres: Lolo does not change plans for less
-constexpr float kTaste = 12.0f;  // metres: a place can please that much more than another
+constexpr float kTaste = 20.0f;  // metres: a place can please that much more than another
 constexpr float kShortStay = 7.0f, kLongStay = 18.0f;  // seconds in a hiding place, then Lolo looks for a better one
 constexpr float kDetour = 9.0f;  // metres
 
