@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "game/building.h"
 #include "game/landscape.h"
 #include "game/map_loader.h"
 #include "game/materials.h"
@@ -180,6 +181,31 @@ void names_go_both_ways() {
 }
 
 // The surroundings are only drawn; the furniture and the panes are solid.
+// What the neighbours look like: every style has its floors, its windows and its entrance, and stays in its place.
+void buildings_have_floors_and_an_entrance() {
+    for (Building::Style style : {Building::Style::Brick, Building::Style::Ribbon, Building::Style::Fins}) {
+        const Vec3 base{40, -0.3f, 10}, size{24, 11.6f, 14};
+        const Building building(base, size, 3, {0.6f, 0.4f, 0.3f}, style);
+        CHECK(building.floors() == 4);
+        std::size_t dark = 0, before = 0;
+        for (const Box& box : building.blocks()) {
+            for (int axis = 0; axis < 3; ++axis) CHECK(box.min[axis] < box.max[axis]);
+            CHECK(box.min.x > base.x - 13.6f && box.max.x < base.x + 13.6f && box.min.z > base.z - 8.6f && box.max.z < base.z + 9.1f);
+            CHECK(box.min.y >= base.y - 0.001f && !box.glass);
+            dark += box.surface.roughness < 0.12f;
+            before += box.max.z > base.z + 8.6f;  // the roof of the entrance, to the south
+        }
+        CHECK(dark > 60 && before > 2);
+        const Building again(base, size, 3, {0.6f, 0.4f, 0.3f}, style);
+        CHECK(again.blocks().size() == building.blocks().size());
+    }
+    try {
+        Building::style("castle");
+        CHECK(false);
+    } catch (const std::runtime_error&) {
+    }
+}
+
 void scenery_is_not_solid() {
     const Level& level = meylan();
     CHECK(!level.scenery.empty());
@@ -356,6 +382,7 @@ void map_tests() {
     texts_are_read();
     materials_have_a_surface();
     names_go_both_ways();
+    buildings_have_floors_and_an_entrance();
     scenery_is_not_solid();
     rooms_are_lit();
     furniture_is_bevelled();

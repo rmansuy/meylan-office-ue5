@@ -5,9 +5,11 @@
 #include "core/mat4.h"
 #include "game/game.h"
 #include "looks/character_model.h"
+#include "looks/helicopter_model.h"
+#include "looks/hull.h"
+#include "looks/parachute_model.h"
 #include "looks/sculpture.h"
 #include "looks/truck_model.h"
-#include "looks/vehicle_model.h"
 #include "looks/weapon_model.h"
 #include "support.h"
 #include "tests.h"
@@ -57,6 +59,36 @@ void truck_stays_in_its_room(const Truck& truck) {
     CHECK(corners > 5000);
 }
 
+// The player stands on the right skid, with nothing in front of the eyes.
+void helicopter_leaves_room_for_the_player(const Arrival& arrival) {
+    const HelicopterModel model(arrival);
+    CHECK(model.parts().size() == 7);
+    const Vec3 feet = arrival.seat() - arrival.helicopter();
+    std::size_t corners = 0;
+    float skid = 9;
+    for (const ModelVertex& v : *model.parts()[1].triangles) {
+        ++corners;
+        CHECK(std::abs(dot(v.normal, v.normal) - 1) < 0.01f);
+        CHECK(std::abs(v.position.x) < 1.4f && v.position.y > -1.4f && v.position.y < 1.7f);
+        CHECK(v.position.y < -0.85f || v.position.x < feet.x - 0.4f);
+        skid = std::min(skid, std::hypot(v.position.x - feet.x, v.position.y - feet.y));
+    }
+    CHECK(corners > 5000 && skid < 0.25f);
+    CHECK(model.parts()[2].triangles == model.parts()[3].triangles);  // three times the same blade
+}
+
+void hulls_are_smooth() {
+    const Hull hull({{0, 0, 0.1f, 0.1f}, {1, 0.5f, 1, 2}, {2, 0, 0.5f, 0.5f}});
+    CHECK(hull.begin() == 0 && hull.end() == 2);
+    CHECK(std::abs(hull.skin(1, 0).x - 1) < 0.001f && std::abs(hull.skin(1, 1.5708f).y - 2.5f) < 0.001f);
+    for (float along = 0.1f; along < 2; along += 0.1f)
+        for (float angle = 0; angle < 6.28f; angle += 0.3f) {
+            const Vec3 at = hull.skin(along, angle), out = hull.out(along, angle);
+            CHECK(std::abs(at.x) <= 1.001f && std::abs(dot(out, out) - 1) < 0.01f);
+            CHECK(out.x * at.x > -0.01f);  // outwards
+        }
+}
+
 // An outline with a hole for a wheel is filled everywhere else, and round corners stay between their neighbours.
 void sculptures_are_closed() {
     std::vector<Sculpture::Point> outline{{-1, 0}, {-1, 1}, {1, 1}, {1, 0}};
@@ -104,8 +136,8 @@ void looks_follow_the_game() {
     const Mission mission(meylan());
     truck_stays_in_its_room(mission.truck());
     const Arrival arrival({0, 0, 0}, 0, 30);
-    CHECK(!VehicleModel::helicopter(arrival).parts().empty());
-    CHECK(VehicleModel::parachute(Arrival(), {}).parts().empty());  // on the ground
+    helicopter_leaves_room_for_the_player(arrival);
+    CHECK(ParachuteModel(Arrival(), {}).parts().empty());  // on the ground
 }
 
 }  // namespace
@@ -114,4 +146,5 @@ void looks_tests() {
     matrices_move_points();
     looks_follow_the_game();
     sculptures_are_closed();
+    hulls_are_smooth();
 }

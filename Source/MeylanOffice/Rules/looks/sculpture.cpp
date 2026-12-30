@@ -123,6 +123,44 @@ void Sculpture::turn(const std::vector<Point>& profile, Vec3 middle, const Paint
     }
 }
 
+void Sculpture::cover(const Hull& hull, float from, float to, float low, float high, float above, const Paint& paint) {
+    const int length = std::max(2, static_cast<int>(std::ceil((to - from) / 0.07f)));
+    const int around = std::max(2, static_cast<int>(std::ceil((high - low) / 0.13f)));
+    const auto at = [&](int i, int k) {
+        const float along = std::lerp(from, to, static_cast<float>(i) / static_cast<float>(length));
+        const float angle = std::lerp(low, high, static_cast<float>(k) / static_cast<float>(around));
+        const Vec3 out = hull.out(along, angle);
+        return ModelVertex{hull.skin(along, angle) + out * above, out, paint.color, paint.surface};
+    };
+    for (int i = 0; i < length; ++i)
+        for (int k = 0; k < around; ++k) strip(at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1));
+}
+
+void Sculpture::pipe(const std::vector<Vec3>& path, float radius, const Paint& paint) {
+    constexpr int kSides = 14;
+    const std::size_t count = path.size();
+    const auto way = [&](std::size_t i) { return normalize(path[std::min(i + 1, count - 1)] - path[i > 0 ? i - 1 : 0]); };
+    // Two directions across the tube, kept from one point to the next so that it does not twist.
+    std::vector<Vec3> first(count), second(count);
+    Vec3 across = std::abs(way(0).y) < 0.9f ? Vec3{0, 1, 0} : Vec3{1, 0, 0};
+    for (std::size_t i = 0; i < count; ++i) {
+        second[i] = normalize(cross(way(i), across));
+        first[i] = across = cross(second[i], way(i));
+    }
+    const auto at = [&](std::size_t i, int side) {
+        const float angle = 2 * std::numbers::pi_v<float> * static_cast<float>(side) / kSides;
+        const Vec3 out = first[i] * std::cos(angle) + second[i] * std::sin(angle);
+        return ModelVertex{path[i] + out * radius, out, paint.color, paint.surface};
+    };
+    for (std::size_t i = 0; i + 1 < count; ++i)
+        for (int side = 0; side < kSides; ++side) strip(at(i, side), at(i + 1, side), at(i + 1, side + 1), at(i, side + 1));
+    for (std::size_t end : {std::size_t{0}, count - 1}) {
+        std::vector<Vec3> edge;
+        for (int side = 0; side < kSides; ++side) edge.push_back(at(end, side).position);
+        plate(edge, way(end) * (end == 0 ? -1.0f : 1.0f), paint);
+    }
+}
+
 void Sculpture::plate(const std::vector<Vec3>& corners, Vec3 from, const Paint& paint) {
     Vec3 normal = normalize(cross(corners[1] - corners[0], corners[2] - corners[0]));
     if (dot(normal, from) < 0) normal = normal * -1.0f;

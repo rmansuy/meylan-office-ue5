@@ -1,6 +1,5 @@
 #include "game/level.h"
 
-
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -9,6 +8,8 @@
 #include <map>
 #include <sstream>
 #include <stdexcept>
+
+#include "game/building.h"
 
 namespace {
 
@@ -121,7 +122,13 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
         }
         // "looks": what to draw in place of these blocks; "none" when it is drawn with others.
         const std::string looks = kind == "outside" || kind == "scenery" ? entity.property("looks") : "";
-        if (!looks.empty() && looks != "none") level.outdoors.push_back(place_of(looks, entity, materials));
+        if (looks == "building") {
+            const ModelPlace place = place_of(looks, entity, materials);
+            const int front = static_cast<int>(std::lround(place.yaw / 1.5707963f));
+            const Vec3 size = front % 2 == 1 ? Vec3{place.size.z, place.size.y, place.size.x} : place.size;
+            const Building building(place.base, size, front, place.color, Building::style(entity.property("style")));
+            boxes.insert(boxes.end(), building.blocks().begin(), building.blocks().end());
+        } else if (!looks.empty() && looks != "none") level.outdoors.push_back(place_of(looks, entity, materials));
         for (const MapBlock& block : entity.blocks) {
             const Material material = materials.find(block.material);
             const Vec3 size = block.max - block.min;

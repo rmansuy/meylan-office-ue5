@@ -4,6 +4,7 @@
 
 #include "core/vec3.h"
 #include "game/level.h"
+#include "looks/hull.h"
 
 // Curved things made of triangles, where boxes are not enough: the body and the wheels of a truck.
 class Sculpture {
@@ -21,6 +22,10 @@ public:
     void extrude(const std::vector<Point>& outline, float width, float narrower, float bevel, const Paint& paint);
     // Turned around the x axis: along is the place on the axis, up the distance to it. From the left to the right.
     void turn(const std::vector<Point>& profile, Vec3 middle, const Paint& paint, int sides = 40);
+    // A piece of the skin of a body, or all of it, this far above it. Angles in radians, see Hull.
+    void cover(const Hull& hull, float from, float to, float low, float high, float above, const Paint& paint);
+    // A round tube along these points, closed at both ends.
+    void pipe(const std::vector<Vec3>& path, float radius, const Paint& paint);
     // A flat plate with these corners, in order around it, that is seen from this side.
     void plate(const std::vector<Vec3>& corners, Vec3 from, const Paint& paint);
 

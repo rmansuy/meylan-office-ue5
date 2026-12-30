@@ -40304,6 +40304,9 @@
 // entity 862
 {
 "classname" "scenery"
+"looks" "building"
+"style" "ribbon"
+"angle" "270"
 "_tb_layer" "68"
 // brush 0
 {
@@ -41038,6 +41041,9 @@
 // entity 863
 {
 "classname" "scenery"
+"looks" "building"
+"style" "brick"
+"angle" "270"
 "_tb_layer" "68"
 // brush 0
 {
@@ -41628,6 +41634,9 @@
 // entity 864
 {
 "classname" "scenery"
+"looks" "building"
+"style" "fins"
+"angle" "270"
 "_tb_layer" "68"
 // brush 0
 {
@@ -42506,6 +42515,9 @@
 // entity 865
 {
 "classname" "scenery"
+"looks" "building"
+"style" "brick"
+"angle" "270"
 "_tb_layer" "68"
 // brush 0
 {
@@ -42952,6 +42964,9 @@
 // entity 866
 {
 "classname" "scenery"
+"looks" "building"
+"style" "fins"
+"angle" "0"
 "_tb_layer" "68"
 // brush 0
 {
@@ -43542,6 +43557,9 @@
 // entity 867
 {
 "classname" "scenery"
+"looks" "building"
+"style" "ribbon"
+"angle" "180"
 "_tb_layer" "68"
 // brush 0
 {
@@ -43988,6 +44006,9 @@
 // entity 868
 {
 "classname" "scenery"
+"looks" "building"
+"style" "brick"
+"angle" "90"
 "_tb_layer" "68"
 // brush 0
 {
@@ -44290,6 +44311,9 @@
 // entity 869
 {
 "classname" "scenery"
+"looks" "building"
+"style" "fins"
+"angle" "90"
 "_tb_layer" "68"
 // brush 0
 {
