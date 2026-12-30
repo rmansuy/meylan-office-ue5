@@ -20,6 +20,7 @@ constexpr float kStepHeight = 0.25f;     // climbed without jumping
 constexpr float kClimbSmoothing = 12.0f;  // how fast the eyes follow, per second
 constexpr float kGap = 0.001f;  // kept between the player and a wall, against rounding errors
 constexpr std::size_t kMaxImpacts = 200;
+constexpr Vec3 kBits{0.25f, 1.00f, 0.35f};  // what the hackers are made of
 constexpr float kLookingDown = -0.45f;  // from the helicopter
 constexpr float kSteering = 3.0f;  // under the parachute
 constexpr float kBeyond = 10.0f;   // how far from where the others walk the player may go
@@ -45,6 +46,9 @@ bool Game::lost() const { return mission_ && mission_->state() == Mission::State
 void Game::restart() {
     if (mission_) mission_->restart();
     impacts_.clear();
+    hits_.clear();
+    if (!broken_.empty()) solids_ = level_.solids();
+    broken_.clear();
     feet_ = level_.player_start;
     arrival_ = level_.player_drop > 0 ? Arrival(feet_, level_.player_yaw, level_.player_drop) : Arrival();
     if (arrival_.flying()) feet_ = arrival_.seat();
@@ -62,6 +66,7 @@ void Game::restart() {
 Camera Game::camera() const { return {feet_ + Vec3{0, kEyes - climbing_, 0}, yaw_, pitch_}; }
 
 void Game::update(const Controls& controls, float dt) {
+    hits_.clear();
     if (controls.restart) {
         restart();
         return;
@@ -181,16 +186,40 @@ void Game::shoot() {
 }
 
 void Game::shoot(Vec3 from, Vec3 direction, const Damage& damage) {
-    float nearest = std::numeric_limits<float>::infinity();
-    for (const Box& box : solids_)
-        if (auto distance = box.hit_by_ray(from, direction)) nearest = std::min(nearest, *distance);
-
-    if (mission_)
-        if (auto distance = mission_->truck().hit_by_ray(from, direction)) nearest = std::min(nearest, *distance);
-
-    if (mission_ && mission_->shoot(from, direction, nearest, damage)) return;
-
-    if (nearest == std::numeric_limits<float>::infinity()) return;
-    if (impacts_.size() == kMaxImpacts) impacts_.erase(impacts_.begin());
-    impacts_.push_back(from + direction * nearest);
+    while (true) {
+        std::size_t what = solids_.size();
+        float nearest = std::numeric_limits<float>::infinity();
+        for (std::size_t i = 0; i < solids_.size(); ++i)
+            if (auto distance = solids_[i].hit_by_ray(from, direction); distance && *distance < nearest) {
+                nearest = *distance;
+                what = i;
+            }
+        bool truck = false;
+        if (mission_)
+            if (auto distance = mission_->truck().hit_by_ray(from, direction); distance && *distance < nearest) {
+                nearest = *distance;
+                truck = true;
+            }
+        if (mission_)
+            if (auto distance = mission_->shoot(from, direction, nearest, damage)) {
+                hits_.push_back({from + direction * *distance, direction * -1.0f, direction, HitKind::Hacker, kBits});
+                return;
+            }
+        if (nearest == std::numeric_limits<float>::infinity()) return;
+        const Vec3 place = from + direction * nearest;
+        if (truck) {  // no mark: it leaves
+            hits_.push_back({place, direction * -1.0f, direction, HitKind::Metal, {}});
+            return;
+        }
+        const Box box = solids_[what];
+        hits_.push_back(Hit::on(box, place, direction));
+        if (!box.glass) {
+            if (impacts_.size() == kMaxImpacts) impacts_.erase(impacts_.begin());
+            impacts_.push_back(hits_.back());
+            return;
+        }
+        // The window breaks, and the bullet goes on.
+        broken_.push_back(box);
+        solids_.erase(solids_.begin() + static_cast<std::ptrdiff_t>(what));
+    }
 }

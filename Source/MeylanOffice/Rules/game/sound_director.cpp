@@ -18,6 +18,8 @@ constexpr float kBetweenEngines = 0.35f;
 constexpr float kNoises = 0.6f;        // volume of all that is not a voice
 constexpr float kUnderVoice = 0.12f;   // and while somebody talks
 constexpr float kShotUnderVoice = 0.3f;  // the player must still feel the pistol
+constexpr float kCaseFalls = 0.6f;     // seconds after the shot
+constexpr float kShellFalls = 1.0f;
 constexpr float kClose = 12.0f;        // Lolo sees the hackers and stands up to them
 
 }  // namespace
@@ -33,10 +35,11 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
         started_ = true;
         stride_ = 0;
         silence_ = kBeforeFirstLine;
-        rotor_ = engine_ = 0;
+        rotor_ = engine_ = case_ = 0;
         return cues;
     }
     if (game.shots() > shots_) hear_shot(game, cues);
+    hear_cases(game, dt, cues);
     hear_weapon(game.arsenal(), cues);
     hear_steps(game, cues);
     hear_vehicles(game, dt, cues);
@@ -82,14 +85,26 @@ void SoundDirector::remember(const Game& game) {
 void SoundDirector::hear_shot(const Game& game, std::vector<SoundCue>& cues) const {
     const WeaponKind kind = game.arsenal().kind();
     cues.push_back({game.arsenal().spec().sound, {}, kind == WeaponKind::MachineGun ? 0.6f : 0.8f});
+    const auto hit = [&](HitKind kind) {
+        return std::find_if(game.hits().begin(), game.hits().end(), [&](const Hit& one) { return one.kind == kind; });
+    };
+    if (const auto glass = hit(HitKind::Glass); glass != game.hits().end()) cues.push_back({"glass", glass->place, 1});
     if (game.mission())
         for (const Hacker& hacker : game.mission()->hackers())
             if (hacker.hurt == 1) {  // just now
                 cues.push_back({hacker.alive() ? "hit" : "down", hacker.body.feet() + Vec3{0, 1, 0}});
                 return;
             }
-    if (!game.impacts().empty())
-        cues.push_back({"wall", game.impacts().back(), 0.8f});
+    if (const auto metal = hit(HitKind::Metal); metal != game.hits().end())
+        cues.push_back({"metal", metal->place, 0.8f});
+    else if (!game.hits().empty() && game.hits().back().kind != HitKind::Glass)
+        cues.push_back({"wall", game.hits().back().place, 0.8f});
+}
+
+// The empty case touches the floor a little after the shot. When there are many, not all are heard.
+void SoundDirector::hear_cases(const Game& game, float dt, std::vector<SoundCue>& cues) {
+    if (case_ > 0 && (case_ -= dt) <= 0) cues.push_back({"case", game.feet(), 0.3f});
+    if (game.shots() > shots_ && case_ <= 0) case_ = game.arsenal().kind() == WeaponKind::Shotgun ? kShellFalls : kCaseFalls;
 }
 
 void SoundDirector::hear_weapon(const Arsenal& arsenal, std::vector<SoundCue>& cues) const {

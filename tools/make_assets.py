@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True
 
 from assets.common import IMPORT, import_files
 from assets.level import make_level
-from assets.materials import make_block, make_glass, make_land, make_surface
+from assets.materials import make_block, make_glass, make_land, make_mark, make_puff, make_surface
 from assets.models import import_furniture, import_trees, import_vehicles, import_weapon
 
 
@@ -32,6 +32,8 @@ def make_materials():
     make_glass()
     make_block()
     make_land()
+    make_puff()
+    make_mark()
 
 
 STEPS = {"import": import_all, "furniture": import_furniture, "trees": import_trees, "vehicles": import_vehicles,

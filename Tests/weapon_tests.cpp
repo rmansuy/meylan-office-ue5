@@ -1,10 +1,13 @@
 // The three weapons: magazines, reloading, changing and damage.
 
+#include <algorithm>
 #include <cmath>
 
 #include "game/arsenal.h"
+#include "game/debris.h"
 #include "game/game.h"
 #include "game/mission.h"
+#include "looks/broken_pane.h"
 #include "looks/machine_gun_model.h"
 #include "looks/shotgun_model.h"
 #include "looks/weapon_model.h"
@@ -161,6 +164,111 @@ void shotgun_has_a_pump_that_moves() {
     CHECK(pulled.parts().back().placement.m[14] > closed.parts().back().placement.m[14] + 0.05f);
 }
 
+// A room cut by a window, with a steel plate behind it.
+Level room_with_a_window() {
+    Level level;
+    level.boxes = {{{-9, -1, -9}, {9, 0, 9}, {}}, {{-9, 0, -8.2f}, {9, 3, -8}, {0.5f, 0.5f, 0.5f}}, {{-2, 0, -3.05f}, {2, 3, -3}, {0.8f, 0.9f, 0.95f}}};
+    level.boxes[1].surface.metallic = 1;
+    level.boxes[2].glass = true;
+    return level;
+}
+
+void windows_break() {
+    Game game(room_with_a_window());
+    play(game, {}, 0.5f);
+    Controls walk;
+    walk.advance = 1;
+    play(game, walk, 2);
+    CHECK(game.feet().z > -3);  // stopped by the glass
+    Controls shoot;
+    shoot.shoot = true;
+    game.update(shoot, kStep);
+    CHECK(game.broken().size() == 1 && game.hits().size() == 2);
+    if (game.hits().size() != 2) return;
+    CHECK(game.hits()[0].kind == HitKind::Glass && game.hits()[0].pane && game.hits()[0].out.z == 1);
+    CHECK(game.hits()[1].kind == HitKind::Metal && std::abs(game.hits()[1].place.z + 8) < 0.01f);  // the bullet goes on
+    CHECK(game.impacts().size() == 1 && game.impacts()[0].kind == HitKind::Metal);  // no mark on what is gone
+    game.update({}, kStep);
+    CHECK(game.hits().empty());
+    play(game, walk, 1);
+    CHECK(game.feet().z < -4);
+    Controls restart;
+    restart.restart = true;
+    game.update(restart, kStep);
+    CHECK(game.broken().empty() && game.solids().size() == 3);
+
+    const BrokenPane left(game.level().boxes[2]);
+    CHECK(left.triangles().size() > 100);
+    for (const ModelVertex& v : left.triangles())
+        CHECK(std::abs(v.position.x) <= 2.001f && v.position.y >= -0.001f && v.position.y <= 3.001f && std::abs(v.position.z + 3.025f) < 0.001f);
+}
+
+void hits_know_what_they_touch() {
+    Box box{{0, 0, 0}, {1, 1, 1}, {0.2f, 0.3f, 0.4f}};
+    const Vec3 down{0.6f, -0.8f, 0};
+    const auto kind = [&] { return Hit::on(box, {0.5f, 1, 0.5f}, down).kind; };
+    CHECK(Hit::on(box, {0.5f, 1, 0.5f}, down).out.y == 1 && Hit::on(box, {0, 0.5f, 0.5f}, down).out.x == -1);
+    CHECK(kind() == HitKind::Dust);
+    box.surface.relief = Relief::Wood;
+    CHECK(kind() == HitKind::Wood);
+    box.surface.relief = Relief::Grass;
+    CHECK(kind() == HitKind::Earth);
+    box.surface = {};
+    box.surface.glow = Glow::Code;
+    CHECK(kind() == HitKind::Metal);
+}
+
+void debris_fly_and_fall() {
+    Game game(room_with_a_window());
+    Debris debris;
+    play(game, {}, 0.5f);
+    const auto step = [&](const Controls& controls, int times) {
+        for (int i = 0; i < times; ++i) {
+            game.update(controls, kStep);
+            debris.follow(game, kStep);
+        }
+    };
+    const auto count = [&](Debris::Look look) {
+        return std::count_if(debris.pieces().begin(), debris.pieces().end(), [&](const Debris::Piece& piece) { return piece.look == look; });
+    };
+    step({}, 1);
+    CHECK(debris.pieces().empty());
+    Controls shoot;
+    shoot.shoot = true;
+    step(shoot, 1);
+    CHECK(count(Debris::Look::Shard) >= 20 && count(Debris::Look::Spark) > 5 && count(Debris::Look::Case) == 1 && count(Debris::Look::Chip) == 0);
+    for (int i = 0; i < 180; ++i) {
+        step({}, 1);
+        for (const Debris::Piece& piece : debris.pieces()) CHECK(piece.look == Debris::Look::Puff || piece.place.y > -0.1f);
+    }
+    CHECK(count(Debris::Look::Spark) == 0 && count(Debris::Look::Puff) == 0);
+    for (const Debris::Piece& piece : debris.pieces()) CHECK(piece.still && piece.place.y < 0.05f);  // on the floor
+    step({}, 700);
+    CHECK(debris.pieces().empty());
+
+    // The shotgun gives a shell once the pump is pulled; a new game cleans the floor.
+    Controls take;
+    take.take = WeaponKind::Shotgun;
+    step(take, 60);
+    step(shoot, 1);
+    CHECK(count(Debris::Look::Shell) == 0 && count(Debris::Look::Puff) >= 3);
+    step({}, 60);
+    CHECK(count(Debris::Look::Shell) == 1);
+    Controls restart;
+    restart.restart = true;
+    step(restart, 1);
+    CHECK(debris.pieces().empty());
+
+    // Many shots: there is a limit.
+    take.take = WeaponKind::MachineGun;
+    step(take, 60);
+    for (int i = 0; i < 400; ++i) {
+        step(shoot, 1);
+        CHECK(debris.pieces().size() <= 700);
+    }
+    CHECK(count(Debris::Look::Case) > 40);
+}
+
 }  // namespace
 
 void weapon_tests() {
@@ -172,4 +280,7 @@ void weapon_tests() {
     game_uses_the_weapons();
     shotgun_has_a_pump_that_moves();
     machine_gun_has_barrels_that_turn();
+    windows_break();
+    hits_know_what_they_touch();
+    debris_fly_and_fall();
 }

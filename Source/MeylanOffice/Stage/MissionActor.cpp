@@ -2,12 +2,11 @@
 
 #include <exception>
 
-#include "Components/InstancedStaticMeshComponent.h"
-#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "MeylanOffice.h"
 #include "Stage/CharacterView.h"
+#include "Stage/DebrisView.h"
 #include "Stage/OfficeActor.h"
 #include "Stage/PartsView.h"
 #include "Stage/PlayerPawn.h"
@@ -29,9 +28,7 @@ AMissionActor::AMissionActor()
 	Add(Truck, TEXT("Truck"));
 	Add(Helicopter, TEXT("Helicopter"));
 	Add(Parachute, TEXT("Parachute"));
-	Add(Impacts, TEXT("Impacts"));
-	Impacts->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Impacts->SetNumCustomDataFloats(6);
+	Add(DebrisMeshes, TEXT("Debris"));
 }
 
 AMissionActor::~AMissionActor() = default;
@@ -56,8 +53,6 @@ void AMissionActor::BeginPlay()
 		UE_LOG(LogMeylan, Error, TEXT("%s"), UTF8_TO_TCHAR(Error.what()));
 		return;
 	}
-	Impacts->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/SM_Block.SM_Block")));
-	Impacts->SetMaterial(0, Office->GetSurfaces().Find({}, true));
 	if (Rules->mission())
 	{
 		LoloView = NewObject<UCharacterView>(this, TEXT("Lolo"));
@@ -77,13 +72,18 @@ void AMissionActor::Tick(float Seconds)
 	APlayerPawn* Pawn = Player ? Cast<APlayerPawn>(Player->GetPawn()) : nullptr;
 	if (!Rules || !Pawn) return;
 	const float Step = FMath::Min(Seconds, 0.1f);
-	if (!Tour.IsFrozen()) Rules->update(Pawn->ReadControls(Rules->won() || Rules->lost()), Step);
+	if (!Tour.IsFrozen())
+	{
+		Rules->update(Pawn->ReadControls(Rules->won() || Rules->lost()), Step);
+		Flying.follow(*Rules, Step);
+	}
 
 	Pawn->Show(*Rules, Tour.Look(*Rules), Tour.ShowsPlayer(), Office->GetSurfaces());
 	Tour.Tick(Seconds);
 	ShowPeople(Step);
 	ShowVehicles();
-	ShowImpacts();
+	Office->ShowWindows(Rules->broken());
+	DebrisMeshes->Show(Flying, Rules->impacts(), Tour.Look(*Rules).position, Office->GetSurfaces());
 	PlaySounds(Step);
 }
 
@@ -125,19 +125,6 @@ void AMissionActor::ShowVehicles()
 	const Arrival& Coming = Rules->arrival();
 	Helicopter->Show(Coming.helicopter_here() ? HelicopterModel(Coming).parts() : std::vector<HelicopterModel::Part>(), Surfaces);
 	Parachute->Show(ParachuteModel(Coming, Rules->feet()).parts(), Surfaces);
-}
-
-void AMissionActor::ShowImpacts()
-{
-	const std::vector<Vec3>& Places = Rules->impacts();
-	const int32 Count = static_cast<int32>(Places.size());
-	const FVector Last = Places.empty() ? FVector::ZeroVector : FUnits::Place(Places.back());
-	if (Count == Impacts->GetInstanceCount() && Last == LastImpact) return;
-	LastImpact = Last;
-	Impacts->ClearInstances();
-	const float Black[] = {0.05f, 0.05f, 0.05f, 0.9f, 0, 0};
-	for (const Vec3& Place : Places)
-		Impacts->SetCustomData(Impacts->AddInstance(FTransform(FQuat::Identity, FUnits::Place(Place), FVector(0.04)), true), MakeArrayView(Black));
 }
 
 void AMissionActor::PlaySounds(float Seconds)

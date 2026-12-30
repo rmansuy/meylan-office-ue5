@@ -53,7 +53,7 @@ void sounds_follow_the_story() {
     play(game, director, 25, true);
     CHECK(heard["hero_jump"] == 1);  // out of the helicopter, once
     CHECK(heard["shot"] + heard["shotgun"] + heard["machine_gun"] == game.shots() && game.shots() > 60);
-    for (const char* name : {"shot", "shotgun", "machine_gun", "pump", "reload_pistol", "empty", "take", "barrels_start", "barrels_stop"}) CHECK(heard[name] > 0);
+    for (const char* name : {"shot", "shotgun", "machine_gun", "pump", "case", "reload_pistol", "empty", "take", "barrels_start", "barrels_stop"}) CHECK(heard[name] > 0);
     CHECK(has_sound("reload_machine_gun"));
     CHECK(heard["wall"] > 0 && heard["lolo_help"] > 0 && heard["alarm"] == 1 && heard["step"] > 0);
     for (const char* name : {"rotor", "engine", "parachute", "landing", "truck_doors"}) CHECK(heard[name] > 0);
@@ -72,7 +72,7 @@ void sounds_follow_the_story() {
     CHECK(heard["hero_jump"] == 1 && heard["lolo_help"] == 0);  // Lolo waits for the player to finish
     play(game, director, 6, false);
     CHECK(heard["lolo_help"] == 1 && heard["lost"] == 0 && heard["lolo_lost"] == 0);
-    for (const char* name : {"hit", "down", "won", "lolo_freed", "lolo_relieved", "lolo_won"})
+    for (const char* name : {"glass", "metal", "hit", "down", "won", "lolo_freed", "lolo_relieved", "lolo_won"})
         CHECK(has_sound(name));
 }
 

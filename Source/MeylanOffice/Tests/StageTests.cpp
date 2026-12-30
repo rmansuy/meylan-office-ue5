@@ -13,6 +13,7 @@
 #include "HAL/FileManager.h"
 #include "ProceduralMeshComponent.h"
 #include "Stage/CharacterView.h"
+#include "Stage/DebrisView.h"
 #include "Stage/FurnitureLibrary.h"
 #include "Stage/OutdoorLibrary.h"
 #include "Stage/OfficeActor.h"
@@ -43,7 +44,7 @@ T* AddTo(AActor& Actor)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAssetsTest, "Meylan.Stage.Assets", Flags)
 bool FAssetsTest::RunTest(const FString&)
 {
-	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Materials/M_Flash"), TEXT("Meshes/SM_Block"),
+	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Materials/M_Flash"), TEXT("Materials/M_Puff"), TEXT("Materials/M_Mark"), TEXT("Meshes/SM_Block"),
 		TEXT("Maps/Meylan"), TEXT("Textures/characters/lolo")})
 		TestTrue(FString(Name) + TEXT(" exists"), FPackageName::DoesPackageExist(FString(TEXT("/Game/")) + Name));
 
@@ -240,6 +241,53 @@ bool FWeaponTest::RunTest(const FString&)
 	}
 	View->Hide();
 	TestTrue(TEXT("everything is hidden"), !Arms->IsVisible() && !Pistol->IsVisible() && !Flash->IsVisible() && Light->Intensity == 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDebrisTest, "Meylan.Stage.Debris", Flags)
+bool FDebrisTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	Level Room;
+	Room.boxes = {{{-9, -1, -9}, {9, 0, 9}, {}}, {{-9, 0, -4}, {9, 3, -3}, {}}};
+	Game Rules(Room);
+	Debris Flying;
+	const auto Step = [&](const Controls& Asked) {
+		Rules.update(Asked, 1.0f / 60);
+		Flying.follow(Rules, 1.0f / 60);
+	};
+	Controls Shoot;
+	Shoot.shoot = true;
+	Step(Shoot);
+	UDebrisView* View = AddTo<UDebrisView>(*Office);
+	const auto Show = [&] { View->Show(Flying, Rules.impacts(), Rules.camera().position, Office->GetSurfaces()); };
+	Show();
+	int32 Shown = 0;
+	for (int32 I = 0; I < static_cast<int32>(Debris::Look::Count); ++I) Shown += View->Count(static_cast<Debris::Look>(I));
+	TestEqual(TEXT("each piece is shown"), Shown, static_cast<int32>(Flying.pieces().size()));
+	TestTrue(TEXT("chips, a case and a mark"), View->Count(Debris::Look::Chip) > 3 && View->Count(Debris::Look::Case) == 1 && View->CountMarks() == 1);
+	for (int32 I = 0; I < 900; ++I) Step({});
+	Show();
+	TestTrue(TEXT("only the mark stays"), View->Count(Debris::Look::Chip) == 0 && View->Count(Debris::Look::Case) == 0 && View->CountMarks() == 1);
+
+	// A window of the office, broken, then whole again.
+	const auto Triangles = [&] {
+		int32 Count = 0;
+		TArray<UProceduralMeshComponent*> Meshes;
+		Office->GetComponents(Meshes);
+		for (UProceduralMeshComponent* Mesh : Meshes)
+			for (int32 I = 0; I < Mesh->GetNumSections(); ++I) Count += Mesh->GetProcMeshSection(I)->ProcIndexBuffer.Num() / 3;
+		return Count;
+	};
+	const int32 Whole = Triangles();
+	std::vector<Box> Broken;
+	for (const Box& Block : Office->GetLevel().boxes)
+		if (Block.glass && Broken.empty()) Broken.push_back(Block);
+	Office->ShowWindows(Broken);
+	TestTrue(TEXT("teeth of glass in place of a pane"), Triangles() > Whole + 10);
+	Office->ShowWindows({});
+	TestEqual(TEXT("as before in a new game"), Triangles(), Whole);
 	return true;
 }
 

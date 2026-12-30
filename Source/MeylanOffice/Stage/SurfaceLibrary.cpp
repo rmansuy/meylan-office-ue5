@@ -26,7 +26,15 @@ UMaterialInterface* USurfaceLibrary::Find(const FSurfaceKey& Key, bool bInstance
 
 UMaterialInterface* USurfaceLibrary::Make(const FSurfaceKey& Key, bool bInstanced)
 {
-	if (Key.bGlass) return Load<UMaterialInterface>(TEXT("Materials"), TEXT("M_Glass"));
+	if (Key.bGlass)
+	{
+		UMaterialInterface* Glass = Load<UMaterialInterface>(TEXT("Materials"), TEXT("M_Glass"));
+		if (!Key.bShard || !Glass) return Glass;
+		UMaterialInstanceDynamic* Shard = UMaterialInstanceDynamic::Create(Glass, this);
+		Shard->SetScalarParameterValue(TEXT("Thin"), 0.55f);
+		Shard->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.72f, 0.90f, 0.93f));
+		return Shard;
+	}
 	UMaterialInterface* Parent = Load<UMaterialInterface>(TEXT("Materials"), bInstanced ? TEXT("M_SurfaceInstanced") : TEXT("M_Surface"));
 	if (!Parent) return nullptr;
 	UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Parent, this);

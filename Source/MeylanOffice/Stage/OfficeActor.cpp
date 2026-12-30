@@ -1,5 +1,6 @@
 #include "Stage/OfficeActor.h"
 
+#include <algorithm>
 #include <exception>
 
 #include "Components/InstancedStaticMeshComponent.h"
@@ -14,6 +15,7 @@
 #include "Stage/OutdoorLibrary.h"
 #include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
+#include "looks/broken_pane.h"
 
 namespace
 {
@@ -62,6 +64,7 @@ void AOfficeActor::Build()
 	AddOutdoors();
 	AddFurnitureWalls();
 	AddShapes();
+	AddWindows();
 	AddLand();
 	AddLabels();
 	UE_LOG(LogMeylan, Display, TEXT("Office built in %d parts"), Parts.Num());
@@ -72,7 +75,7 @@ void AOfficeActor::AddShapes()
 	TMap<FIntPoint, FBlockMesh> Near;
 	for (const auto* Blocks : {&Map.boxes, &Map.outside, &Map.scenery})
 		for (const Box& Block : *Blocks)
-			if (!Block.hidden && !IsPlain(Block)) Near.FindOrAdd(Square((Block.min + Block.max) * 0.5f)).Add(Block);
+			if (!Block.hidden && !Block.glass && !IsPlain(Block)) Near.FindOrAdd(Square((Block.min + Block.max) * 0.5f)).Add(Block);
 
 	TMap<FIntPoint, std::vector<ModelVertex>> Models;
 	for (std::size_t I = 0; I + 2 < Map.models.size(); I += 3)
@@ -83,6 +86,43 @@ void AOfficeActor::AddShapes()
 	}
 	for (const auto& [Place, Triangles] : Models) Near.FindOrAdd(Place).Add(Triangles);
 	for (const auto& [Place, Mesh] : Near) Mesh.Show(*AddMesh(true), *Surfaces);
+}
+
+void AOfficeActor::AddWindows()
+{
+	for (const Box& Block : Map.boxes)
+	{
+		const FIntPoint Where = Square((Block.min + Block.max) * 0.5f);
+		if (Block.glass && !Windows.Contains(Where)) Windows.Add(Where, AddMesh(true));
+	}
+	for (const auto& [Where, Mesh] : Windows) DrawWindows(Where, {});
+}
+
+void AOfficeActor::DrawWindows(FIntPoint Where, const std::vector<Box>& Broken)
+{
+	FBlockMesh Panes;
+	for (const Box& Block : Map.boxes)
+	{
+		if (!Block.glass || Square((Block.min + Block.max) * 0.5f) != Where) continue;
+		const auto Same = [](Vec3 A, Vec3 B) { return A.x == B.x && A.y == B.y && A.z == B.z; };
+		const bool bBroken = std::any_of(Broken.begin(), Broken.end(), [&](const Box& Other) { return Same(Other.min, Block.min) && Same(Other.max, Block.max); });
+		if (bBroken) Panes.AddShards(BrokenPane(Block).triangles());
+		else Panes.Add(Block);
+	}
+	Panes.Show(*Windows[Where], *Surfaces);
+}
+
+void AOfficeActor::ShowWindows(const std::vector<Box>& Broken)
+{
+	if (Broken.size() == BrokenWindows.size()) return;
+	// Only the squares where something changed: new ones, or all of them when a game starts again.
+	TSet<FIntPoint> Changed;
+	const bool bMore = Broken.size() > BrokenWindows.size();
+	const std::vector<Box>& From = bMore ? Broken : BrokenWindows;
+	for (std::size_t I = bMore ? BrokenWindows.size() : 0; I < From.size(); ++I) Changed.Add(Square((From[I].min + From[I].max) * 0.5f));
+	BrokenWindows = Broken;
+	for (const FIntPoint& Where : Changed)
+		if (Windows.Contains(Where)) DrawWindows(Where, Broken);
 }
 
 void AOfficeActor::AddLand()

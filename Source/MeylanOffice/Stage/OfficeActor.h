@@ -24,6 +24,7 @@ public:
 
 	const Level& GetLevel() const { return Map; }
 	USurfaceLibrary& GetSurfaces() const { return *Surfaces; }
+	void ShowWindows(const std::vector<Box>& Broken);  // the others are whole
 
 	// In the Content folder of the project.
 	UPROPERTY(EditAnywhere, Category = "Office")
@@ -37,6 +38,8 @@ private:
 	void AddFurnitureWalls();
 	UInstancedStaticMeshComponent* AddGroup(class UStaticMesh* Mesh, bool bStops);
 	void AddShapes();
+	void AddWindows();
+	void DrawWindows(FIntPoint Square, const std::vector<Box>& Broken);
 	void AddLand();
 	UProceduralMeshComponent* AddMesh(bool bShadows);  // still empty
 	void AddLabels();
@@ -46,6 +49,10 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USceneComponent>> Parts;
+
+	UPROPERTY(Transient)
+	TMap<FIntPoint, TObjectPtr<UProceduralMeshComponent>> Windows;  // by square of the office
+	std::vector<Box> BrokenWindows;
 
 	Level Map;
 	TBitArray<> Replaced;  // the corners of Map.models that a detailed mesh stands for

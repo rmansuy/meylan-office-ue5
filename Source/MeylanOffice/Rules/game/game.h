@@ -10,6 +10,7 @@
 #include "game/arrival.h"
 #include "game/arsenal.h"
 #include "game/dice.h"
+#include "game/hit.h"
 #include "game/level.h"
 #include "game/mission.h"
 #include "game/weapon_motion.h"
@@ -39,7 +40,10 @@ public:
 
     Camera camera() const;
     const Level& level() const { return level_; }
-    const std::vector<Vec3>& impacts() const { return impacts_; }
+    const std::vector<Hit>& impacts() const { return impacts_; }  // that leave a mark, the last ones
+    const std::vector<Hit>& hits() const { return hits_; }        // of the shot of this frame, if there is one
+    const std::vector<Box>& broken() const { return broken_; }    // the windows, since the beginning
+    const std::vector<Box>& solids() const { return solids_; }    // without them
     Vec3 feet() const { return feet_; }
     bool on_ground() const { return on_ground_; }
     const Arsenal& arsenal() const { return arsenal_; }
@@ -63,10 +67,11 @@ private:
 
     Level level_;
     std::vector<Box> solids_;
+    std::vector<Box> broken_;
     std::optional<Box> around_;  // the player stays in it; none: anywhere
     Arrival arrival_;
     std::optional<Mission> mission_;
-    std::vector<Vec3> impacts_;
+    std::vector<Hit> impacts_, hits_;
     Vec3 feet_;
     float yaw_ = 0;
     float pitch_ = 0;

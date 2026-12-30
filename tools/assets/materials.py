@@ -252,15 +252,73 @@ def make_glass():
     graph = Graph("/Game/Materials/M_Glass")
     graph.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     graph.material.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
-    color = graph.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(0.02, 0.03, 0.035))
+    graph.material.set_editor_property("used_with_instanced_static_meshes", True)
+    color = graph.node(unreal.MaterialExpressionVectorParameter, parameter_name="Color", default_value=unreal.LinearColor(0.02, 0.03, 0.035))
     rough = graph.node(unreal.MaterialExpressionConstant, r=0.04)
     edge = graph.node(unreal.MaterialExpressionFresnel, exponent=5.0, base_reflect_fraction=0.05)
-    thin = graph.node(unreal.MaterialExpressionLinearInterpolate, const_a=0.06, const_b=0.5)
+    thin = graph.node(unreal.MaterialExpressionLinearInterpolate, const_b=0.5)
+    graph.link(graph.scalar("Thin", 0.06), "", thin, "A")
     graph.link(edge, "", thin, "Alpha")
     graph.result(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
     graph.result(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     graph.result(thin, "", unreal.MaterialProperty.MP_OPACITY)
     graph.finish()
+
+
+PUFF_CODE = """
+float2 p = UV * 2 - 1;
+float2 q = p * 2.2 + Seed * 7.3;
+float bumps = 0;
+float part = 0.5;
+for (int i = 0; i < 4; ++i)
+{
+    bumps += part * sin(q.x + 1.7 * sin(q.y * 1.3 + Seed)) * sin(q.y + 1.3 * sin(q.x * 1.1));
+    q = float2(q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8) * 2.03;
+    part *= 0.55;
+}
+float soft = saturate(1 - length(p) * (1 + 0.35 * bumps));
+Alpha = saturate(soft * soft * (1.1 + bumps)) * Strength * 0.55;
+return float3(Red, Green, Blue);
+"""
+
+MARK_CODE = """
+float2 p = UV * 2 - 1;
+float turn = atan2(p.y, p.x);
+float wobble = 0.12 * sin(turn * 3 + Seed * 5) + 0.09 * sin(turn * 7 + Seed * 11) + 0.05 * sin(turn * 13 + Seed * 3);
+float far = length(p) * (1 + wobble);
+float hole = 1 - smoothstep(0.20, 0.30, far);
+float chipped = 1 - smoothstep(0.50, 0.62, far);
+float dust = saturate(1 - far) * 0.35;
+Alpha = max(max(hole, chipped * 0.85), dust);
+float3 around = Steel > 0.5 ? float3(0.45, 0.45, 0.47) : float3(Red, Green, Blue) * 0.72 + 0.06;
+around *= 0.75 + 0.5 * saturate(p.y + 0.5);
+return lerp(around, float3(0.012, 0.012, 0.014), hole);
+"""
+
+
+def make_sprite(name, text, parts):
+    """A flat picture for an instanced plane. parts: what its numbers are, after the color."""
+    graph = Graph("/Game/Materials/" + name)
+    graph.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    graph.material.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    graph.material.set_editor_property("two_sided", True)
+    graph.material.set_editor_property("used_with_instanced_static_meshes", True)
+    inputs = {"UV": graph.node(unreal.MaterialExpressionTextureCoordinate)}
+    for number, part in enumerate(["Red", "Green", "Blue"] + parts):
+        inputs[part] = graph.node(unreal.MaterialExpressionPerInstanceCustomData, data_index=number)
+    code = graph.code(name, text, inputs, {"Alpha": 1})
+    graph.result(code, "return", unreal.MaterialProperty.MP_BASE_COLOR)
+    graph.result(code, "Alpha", unreal.MaterialProperty.MP_OPACITY)
+    graph.result(graph.node(unreal.MaterialExpressionConstant, r=0.9), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    graph.finish()
+
+
+def make_puff():
+    make_sprite("M_Puff", PUFF_CODE, ["Strength", "Seed"])
+
+
+def make_mark():
+    make_sprite("M_Mark", MARK_CODE, ["Seed", "Steel"])
 
 
 def make_model_material():

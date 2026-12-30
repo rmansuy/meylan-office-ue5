@@ -13,6 +13,7 @@ struct FSurfaceKey
 	bool bTiled = false;
 	bool bPanels = false;
 	bool bGlass = false;
+	bool bShard = false;  // of broken glass: easier to see
 	bool bFace = false;  // the picture of the face of Lolo
 
 	static FSurfaceKey Of(const Box& Block);

@@ -32,6 +32,7 @@ public:
 private:
     void remember(const Game& game);
     void hear_shot(const Game& game, std::vector<SoundCue>& cues) const;
+    void hear_cases(const Game& game, float dt, std::vector<SoundCue>& cues);
     void hear_weapon(const Arsenal& arsenal, std::vector<SoundCue>& cues) const;
     void hear_steps(const Game& game, std::vector<SoundCue>& cues);
     void hear_vehicles(const Game& game, float dt, std::vector<SoundCue>& cues);
@@ -60,5 +61,6 @@ private:
     bool boss_talks_next_ = false;  // Lolo and the boss take turns
     float stride_ = 0;   // metres walked by the player since the last step
     float silence_ = 0;  // seconds before Lolo talks again
+    float case_ = 0;     // seconds before it touches the floor
     float rotor_ = 0, engine_ = 0;  // seconds before they are heard again: short sounds, one after the other
 };

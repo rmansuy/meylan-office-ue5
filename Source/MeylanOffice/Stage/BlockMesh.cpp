@@ -65,18 +65,26 @@ void FBlockMesh::Add(const Box& Block, bool bFace)
 	}
 }
 
+void FBlockMesh::Add(FSection& Section, const ModelVertex& Corner)
+{
+	Section.Places.Add(FUnits::Place(Corner.position));
+	Section.Normals.Add(FUnits::Direction(Corner.normal));
+	Section.Pictures.Add(NoPicture);
+	Section.Looks.Add(FVector2D(Corner.surface.roughness, Corner.surface.metallic));
+	Section.Grains.Add(FVector2D(0, 0));
+	Section.Colors.Add(FUnits::Color(Corner.color));
+}
+
 void FBlockMesh::Add(const std::vector<ModelVertex>& Triangles)
 {
-	for (const ModelVertex& Corner : Triangles)
-	{
-		FSection& Section = Sections.FindOrAdd(FSurfaceKey::Of(Corner.surface));
-		Section.Places.Add(FUnits::Place(Corner.position));
-		Section.Normals.Add(FUnits::Direction(Corner.normal));
-		Section.Pictures.Add(NoPicture);
-		Section.Looks.Add(FVector2D(Corner.surface.roughness, Corner.surface.metallic));
-		Section.Grains.Add(FVector2D(0, 0));
-		Section.Colors.Add(FUnits::Color(Corner.color));
-	}
+	for (const ModelVertex& Corner : Triangles) Add(Sections.FindOrAdd(FSurfaceKey::Of(Corner.surface)), Corner);
+}
+
+void FBlockMesh::AddShards(const std::vector<ModelVertex>& Triangles)
+{
+	FSurfaceKey Key;
+	Key.bGlass = Key.bShard = true;
+	for (const ModelVertex& Corner : Triangles) Add(Sections.FindOrAdd(Key), Corner);
 }
 
 void FBlockMesh::Show(UProceduralMeshComponent& Component, USurfaceLibrary& Surfaces) const

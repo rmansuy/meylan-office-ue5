@@ -15,12 +15,16 @@ class FBlockMesh
 public:
 	void Add(const Box& Block, bool bFace = false);
 	void Add(const std::vector<ModelVertex>& Triangles);
+	void AddShards(const std::vector<ModelVertex>& Triangles);  // of broken glass
 	void Show(UProceduralMeshComponent& Component, USurfaceLibrary& Surfaces) const;  // replaces what it showed
 
 	// The axis of the grain of the wood, in the space of the rules: the longest one of the block.
 	static int32 Grain(const Box& Block);
 
 private:
+	struct FSection;
+	static void Add(FSection& Section, const ModelVertex& Corner);
+
 	struct FSection
 	{
 		TArray<FVector> Places, Normals;

@@ -98,5 +98,22 @@ def main():
     Sound(0.60).motor(0.60, 70, 420, 0.6).noise(rng, 0, 0.3, 0.3, 2500, 500).save("barrels_start", 1, 0.55)
     Sound(1.30).motor(1.30, 420, 50, 0.6).noise(rng, 0, 0.5, 0.3, 2000, 400).save("barrels_stop", 1, 0.55)
 
+    for take in range(1, 4):
+        # A window: the blow, then many pieces that ring as they fall.
+        glass = Sound(1.3).noise(rng, 0, 0.03, 1.6, 12000, 2500).noise(rng, 0.01, 0.16, 0.9, 11000, 3500)
+        for _ in range(26):
+            start = min(abs(rng.gauss(0, 0.38)), 1.15)
+            glass.tone(start, rng.uniform(0.02, 0.07), rng.uniform(0.05, 0.22), rng.uniform(2600, 7800))
+        glass.save("glass", take, 0.85)
+        # A bullet on metal, that leaves with a whistle.
+        r = rng.uniform(0.85, 1.2)
+        metal = Sound(0.45).clack(rng, 0, 1.0, 1300 * r).tone(0.01, 0.16, 0.22, 3400 * r, 1500 * r)
+        metal.tone(0, 0.10, 0.2, 2150 * r).save("metal", take, 0.75)
+        case = Sound(0.40)
+        for start, level in ((0, 1), (0.11, 0.55), (0.18, 0.35), (0.225, 0.2)):
+            pitch = rng.uniform(4300, 5200)
+            case.tone(start, 0.035, 0.5 * level, pitch).tone(start, 0.025, 0.3 * level, pitch * 1.52)
+        case.save("case", take, 0.5)
+
 
 main()

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Stage/ScreenTour.h"
+#include "game/debris.h"
 #include "game/game.h"
 #include "game/sound_director.h"
 
@@ -12,7 +13,7 @@
 
 class AOfficeActor;
 class UCharacterView;
-class UInstancedStaticMeshComponent;
+class UDebrisView;
 class UPartsView;
 class USoundBox;
 
@@ -35,7 +36,6 @@ public:
 private:
 	void ShowPeople(float Seconds);
 	void ShowVehicles();
-	void ShowImpacts();
 	void PlaySounds(float Seconds);
 
 	UPROPERTY(Transient)
@@ -51,12 +51,12 @@ private:
 	UPROPERTY()
 	TObjectPtr<UPartsView> Parachute;
 	UPROPERTY()
-	TObjectPtr<UInstancedStaticMeshComponent> Impacts;
+	TObjectPtr<UDebrisView> DebrisMeshes;
 	UPROPERTY(Transient)
 	TObjectPtr<USoundBox> Sounds;
 
 	std::unique_ptr<Game> Rules;
 	SoundDirector Director;
+	Debris Flying;
 	FScreenTour Tour;
-	FVector LastImpact = FVector::ZeroVector;
 };
