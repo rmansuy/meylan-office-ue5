@@ -3,6 +3,7 @@
 Run it with tools/make_assets.sh. It replaces what it made before, and leaves the rest alone.
 """
 import os
+import shutil
 import sys
 
 import unreal
@@ -252,22 +253,25 @@ def make_model_material():
     graph.finish()
 
 
-def import_furniture():
-    """Import/furniture/<name>: model.glb or model.fbx, and for each of its materials the pictures
-    <material>_color, _normal, and _look (roughness and metal together) or _rough and _metal."""
-    make_model_material()
-    source = os.path.join(IMPORT, "furniture")
+LEAVES = {"fir": (0.62, 1.15, 0.6), "leafy": (0.85, 1.1, 0.75)}  # greener than their pictures
+
+
+def import_models(kind_of_models):
+    """Import/<kind>/<name>: model.glb or model.fbx, or one file for each of its shapes, and for each of
+    their materials the pictures <material>_color, _normal, _look (roughness and metal together) or
+    _rough and _metal, and _alpha for the leaves."""
+    source = os.path.join(IMPORT, kind_of_models.lower())
     for name in sorted(os.listdir(source)):
-        folder, target = os.path.join(source, name), "/Game/Furniture/" + name
+        folder, target = os.path.join(source, name), "/Game/%s/%s" % (kind_of_models, name)
         if not os.path.isdir(folder) or os.environ.get("MEYLAN_ONLY", name) not in name:
             continue
         if unreal.EditorAssetLibrary.does_directory_exist(target):
             unreal.EditorAssetLibrary.delete_directory(target)
-        materials, model = {}, None
+        materials, models = {}, []
         for file in sorted(os.listdir(folder)):
             base, kind = os.path.splitext(file)
             if kind in (".glb", ".fbx"):
-                model = file
+                models.append(file)
                 continue
             if kind not in (".jpg", ".png"):
                 continue
@@ -293,39 +297,123 @@ def import_furniture():
         pipeline.mesh_pipeline.set_editor_property("combine_static_meshes_behavior", unreal.InterchangeCombineStaticMeshesBehavior.ALL)
         pipeline.mesh_pipeline.set_editor_property("build_nanite", True)
         pipeline.mesh_pipeline.set_editor_property("generate_lightmap_u_vs", False)
-        choice = unreal.InterchangePipelineStackOverride()
-        choice.add_pipeline(pipeline)
-        task = unreal.AssetImportTask()
-        task.filename, task.destination_path = os.path.join(folder, model), target
-        task.automated = task.replace_existing = True
-        task.options = choice
-        ASSETS.import_asset_tasks([task])
-        meshes = [unreal.load_asset(path) for path in unreal.EditorAssetLibrary.list_assets(target)]
-        meshes = [mesh for mesh in meshes if isinstance(mesh, unreal.StaticMesh)]
-        if len(meshes) != 1:
-            raise RuntimeError("%s: %d meshes instead of one" % (name, len(meshes)))
-        mesh = meshes[0]
+        for model in models:
+            base = os.path.splitext(model)[0]
+            import_model(os.path.join(folder, model), target, name if base == "model" else base, materials, pipeline)
 
-        slots = [str(slot.material_slot_name) for slot in mesh.static_materials]
-        for index, slot in enumerate(slots):
-            pictures = materials.get(slot) or (list(materials.values())[0] if len(materials) == 1 else None)
-            if not pictures:
-                raise RuntimeError("%s: no picture for the material %s" % (name, slot))
-            made = fresh("%s/MI_%d" % (target, index), unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-            made.set_editor_property("parent", unreal.load_asset("/Game/Materials/M_Model"))
-            for parameter, texture in {"Color": pictures.get("color"), "Normal": pictures.get("normal"),
-                                       "Rough": pictures.get("look") or pictures.get("rough"),
-                                       "Metal": pictures.get("look") or pictures.get("metal")}.items():
-                if texture:
-                    LIBRARY.set_material_instance_texture_parameter_value(made, parameter, texture)
-            LIBRARY.update_material_instance(made)
-            unreal.EditorAssetLibrary.save_loaded_asset(made)
-            mesh.set_material(index, made)
-        path = target + "/SM_" + name
-        unreal.EditorAssetLibrary.rename_asset(mesh.get_path_name().split(".")[0], path)
-        unreal.EditorAssetLibrary.save_asset(path)
-        size = mesh.get_bounding_box()
-        unreal.log_warning("MADE furniture %s: from %s to %s, materials %s" % (name, size.min.to_tuple(), size.max.to_tuple(), slots))
+
+def import_model(file, target, name, materials, pipeline):
+    choice = unreal.InterchangePipelineStackOverride()
+    choice.add_pipeline(pipeline)
+    task = unreal.AssetImportTask()
+    task.filename, task.destination_path = file, target
+    task.automated = task.replace_existing = True
+    task.options = choice
+    before = set(unreal.EditorAssetLibrary.list_assets(target))
+    ASSETS.import_asset_tasks([task])
+    meshes = [unreal.load_asset(path) for path in unreal.EditorAssetLibrary.list_assets(target) if path not in before]
+    meshes = [mesh for mesh in meshes if isinstance(mesh, unreal.StaticMesh)]
+    if len(meshes) != 1:
+        raise RuntimeError("%s: %d meshes instead of one" % (name, len(meshes)))
+    mesh = meshes[0]
+    if any("alpha" in pictures for pictures in materials.values()):
+        settings = mesh.get_editor_property("nanite_settings")  # far leaves get larger, not fewer
+        settings.set_editor_property("shape_preservation", unreal.NaniteShapePreservation.PRESERVE_AREA)
+        unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_nanite_settings(mesh, settings, True)
+
+    folder = target.rsplit("/", 1)[1]
+    slots = [str(slot.material_slot_name) for slot in mesh.static_materials]
+    for index, slot in enumerate(slots):
+        pictures = materials.get(slot) or (list(materials.values())[0] if len(materials) == 1 else None)
+        if not pictures:
+            raise RuntimeError("%s: no picture for the material %s" % (name, slot))
+        made = fresh("%s/MI_%s_%d" % (target, name, index), unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        made.set_editor_property("parent", unreal.load_asset("/Game/Materials/" + ("M_Foliage" if "alpha" in pictures else "M_Model")))
+        for parameter, texture in {"Color": pictures.get("color"), "Normal": pictures.get("normal"), "Alpha": pictures.get("alpha"),
+                                   "Rough": pictures.get("look") or pictures.get("rough"),
+                                   "Metal": pictures.get("look") or pictures.get("metal")}.items():
+            if texture:
+                LIBRARY.set_material_instance_texture_parameter_value(made, parameter, texture)
+        if "alpha" in pictures and folder in LEAVES:
+            LIBRARY.set_material_instance_vector_parameter_value(made, "Tint", unreal.LinearColor(*LEAVES[folder]))
+        LIBRARY.update_material_instance(made)
+        unreal.EditorAssetLibrary.save_loaded_asset(made)
+        mesh.set_material(index, made)
+    path = target + "/SM_" + name
+    unreal.EditorAssetLibrary.rename_asset(mesh.get_path_name().split(".")[0], path)
+    unreal.EditorAssetLibrary.save_asset(path)
+    size = mesh.get_bounding_box()
+    unreal.log_warning("MADE model %s: from %s to %s, materials %s" % (name, size.min.to_tuple(), size.max.to_tuple(), slots))
+
+
+def import_furniture():
+    make_model_material()
+    import_models("Furniture")
+
+
+def make_foliage_material():
+    """As M_Model, for leaves: cut out of their picture, the sun shines through them, no two trees have the same green."""
+    graph = Graph("/Game/Materials/M_Foliage")
+    graph.material.set_editor_property("two_sided", True)
+    graph.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    graph.material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    graph.material.set_editor_property("used_with_instanced_static_meshes", True)
+    graph.material.set_editor_property("used_with_nanite", True)
+    kinds = unreal.MaterialSamplerType
+    white, flat = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"), unreal.load_asset("/Engine/EngineMaterials/FlatNormal")
+
+    def picture(name, texture, kind):
+        return graph.node(unreal.MaterialExpressionTextureSampleParameter2D, parameter_name=name, texture=texture, sampler_type=kind)
+
+    def times(a, output, b):
+        product = graph.node(unreal.MaterialExpressionMultiply)
+        graph.link(a, output, product, "A")
+        graph.link(b, "", product, "B")
+        return product
+
+    shade = graph.node(unreal.MaterialExpressionLinearInterpolate, const_a=0.75, const_b=1.35)
+    graph.link(graph.node(unreal.MaterialExpressionPerInstanceRandom), "", shade, "Alpha")
+    color = times(picture("Color", white, kinds.SAMPLERTYPE_COLOR), "RGB", shade)
+    color = times(color, "", graph.node(unreal.MaterialExpressionVectorParameter, parameter_name="Tint", default_value=unreal.LinearColor(1, 1, 1)))
+    through = times(color, "", graph.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(0.7, 0.8, 0.3)))
+    graph.result(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    graph.result(through, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    graph.result(picture("Normal", flat, kinds.SAMPLERTYPE_NORMAL), "RGB", unreal.MaterialProperty.MP_NORMAL)
+    graph.result(picture("Rough", white, kinds.SAMPLERTYPE_COLOR), "G", unreal.MaterialProperty.MP_ROUGHNESS)
+    graph.result(picture("Alpha", white, kinds.SAMPLERTYPE_COLOR), "R", unreal.MaterialProperty.MP_OPACITY_MASK)
+    graph.finish()
+
+
+def import_trees():
+    make_model_material()
+    make_foliage_material()
+    import_models("Trees")
+
+
+def import_vehicles():
+    """The car that comes with the templates of Unreal."""
+    library = unreal.EditorAssetLibrary
+    source = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.root_dir()), "Templates", "TemplateResources", "Standard", "Vehicles", "Content")
+    target = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir()), "Vehicles")
+    for car, meshes in {"SportsCar": ("SM_SportsCar", "SM_SportsCar_Glass", "SM_SportsCar_Wheel")}.items():
+        if not os.path.isdir(os.path.join(target, car)):
+            shutil.copytree(os.path.join(source, car, "Materials"), os.path.join(target, car, "Materials"))
+            for mesh in meshes:
+                shutil.copy(os.path.join(source, car, mesh + ".uasset"), os.path.join(target, car))
+    unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(["/Game/Vehicles"], True)
+    for path in library.list_assets("/Game/Vehicles"):
+        asset = unreal.load_asset(path)
+        if isinstance(asset, unreal.Material):
+            asset.set_editor_property("used_with_instanced_static_meshes", True)
+            if asset.get_editor_property("blend_mode") == unreal.BlendMode.BLEND_OPAQUE:
+                asset.set_editor_property("used_with_nanite", True)
+            LIBRARY.recompile_material(asset)
+            library.save_loaded_asset(asset)
+        elif isinstance(asset, unreal.StaticMesh) and "Glass" not in path:
+            settings = asset.get_editor_property("nanite_settings")
+            settings.set_editor_property("enabled", True)
+            unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_nanite_settings(asset, settings, True)
+            library.save_loaded_asset(asset)
 
 
 def make_level():
@@ -374,7 +462,7 @@ def make_level():
     levels.save_current_level()
 
 
-STEPS = {"import": import_all, "furniture": import_furniture, "materials": lambda: (make_surface("M_Surface", False), make_surface("M_SurfaceInstanced", True), make_glass(), make_block()),
+STEPS = {"import": import_all, "furniture": import_furniture, "trees": import_trees, "vehicles": import_vehicles, "materials": lambda: (make_surface("M_Surface", False), make_surface("M_SurfaceInstanced", True), make_glass(), make_block()),
          "level": make_level}
 for step in (sys.argv[1:] or STEPS):
     STEPS[step]()

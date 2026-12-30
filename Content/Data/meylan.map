@@ -36996,6 +36996,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( -1404 936 -6 ) ( -1404 937 -6 ) ( -1404 936 -5 ) office/car_grey 0 0 0 1 1
@@ -37118,6 +37120,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( -1244 936 -6 ) ( -1244 937 -6 ) ( -1244 936 -5 ) office/car_red 0 0 0 1 1
@@ -37240,6 +37244,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( -924 936 -6 ) ( -924 937 -6 ) ( -924 936 -5 ) office/white 0 0 0 1 1
@@ -37362,6 +37368,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( -764 936 -6 ) ( -764 937 -6 ) ( -764 936 -5 ) office/dark 0 0 0 1 1
@@ -37484,6 +37492,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( -444 936 -6 ) ( -444 937 -6 ) ( -444 936 -5 ) office/white 0 0 0 1 1
@@ -37606,6 +37616,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( -284 936 -6 ) ( -284 937 -6 ) ( -284 936 -5 ) office/car_grey 0 0 0 1 1
@@ -37728,6 +37740,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( 36 936 -6 ) ( 36 937 -6 ) ( 36 936 -5 ) office/white 0 0 0 1 1
@@ -37850,6 +37864,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( 516 936 -6 ) ( 516 937 -6 ) ( 516 936 -5 ) office/white 0 0 0 1 1
@@ -37972,6 +37988,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( 676 936 -6 ) ( 676 937 -6 ) ( 676 936 -5 ) office/white 0 0 0 1 1
@@ -38094,6 +38112,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( 836 936 -6 ) ( 836 937 -6 ) ( 836 936 -5 ) office/dark 0 0 0 1 1
@@ -38216,6 +38236,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( 996 936 -6 ) ( 996 937 -6 ) ( 996 936 -5 ) office/dark 0 0 0 1 1
@@ -38338,6 +38360,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "270"
 // brush 0
 {
 ( 1156 936 -6 ) ( 1156 937 -6 ) ( 1156 936 -5 ) office/car_grey 0 0 0 1 1
@@ -38627,6 +38651,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( -1404 1536 -6 ) ( -1404 1537 -6 ) ( -1404 1536 -5 ) office/car_grey 0 0 0 1 1
@@ -38749,6 +38775,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( -1084 1536 -6 ) ( -1084 1537 -6 ) ( -1084 1536 -5 ) office/car_grey 0 0 0 1 1
@@ -38871,6 +38899,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( -924 1536 -6 ) ( -924 1537 -6 ) ( -924 1536 -5 ) office/car_blue 0 0 0 1 1
@@ -38993,6 +39023,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( -764 1536 -6 ) ( -764 1537 -6 ) ( -764 1536 -5 ) office/car_red 0 0 0 1 1
@@ -39115,6 +39147,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( -604 1536 -6 ) ( -604 1537 -6 ) ( -604 1536 -5 ) office/white 0 0 0 1 1
@@ -39237,6 +39271,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( -444 1536 -6 ) ( -444 1537 -6 ) ( -444 1536 -5 ) office/car_grey 0 0 0 1 1
@@ -39359,6 +39395,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( 196 1536 -6 ) ( 196 1537 -6 ) ( 196 1536 -5 ) office/dark 0 0 0 1 1
@@ -39481,6 +39519,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( 356 1536 -6 ) ( 356 1537 -6 ) ( 356 1536 -5 ) office/car_blue 0 0 0 1 1
@@ -39603,6 +39643,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( 516 1536 -6 ) ( 516 1537 -6 ) ( 516 1536 -5 ) office/car_grey 0 0 0 1 1
@@ -39725,6 +39767,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( 676 1536 -6 ) ( 676 1537 -6 ) ( 676 1536 -5 ) office/car_red 0 0 0 1 1
@@ -39847,6 +39891,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( 836 1536 -6 ) ( 836 1537 -6 ) ( 836 1536 -5 ) office/car_grey 0 0 0 1 1
@@ -39969,6 +40015,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "car"
+"angle" "90"
 // brush 0
 {
 ( 996 1536 -6 ) ( 996 1537 -6 ) ( 996 1536 -5 ) office/car_grey 0 0 0 1 1
@@ -44690,6 +44738,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "259"
 // brush 0
 {
 ( -1352 861 -20 ) ( -1352 862 -20 ) ( -1352 861 -19 ) office/bark 0 0 0 1 1
@@ -44722,6 +44772,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "259"
 // brush 0
 {
 ( -930 861 -20 ) ( -930 862 -20 ) ( -930 861 -19 ) office/bark 0 0 0 1 1
@@ -44754,6 +44806,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "259"
 // brush 0
 {
 ( -458 861 -20 ) ( -458 862 -20 ) ( -458 861 -19 ) office/bark 0 0 0 1 1
@@ -44786,6 +44840,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "259"
 // brush 0
 {
 ( 418 861 -20 ) ( 418 862 -20 ) ( 418 861 -19 ) office/bark 0 0 0 1 1
@@ -44818,6 +44874,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "259"
 // brush 0
 {
 ( 924 861 -20 ) ( 924 862 -20 ) ( 924 861 -19 ) office/bark 0 0 0 1 1
@@ -44850,6 +44908,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "259"
 // brush 0
 {
 ( 1382 861 -20 ) ( 1382 862 -20 ) ( 1382 861 -19 ) office/bark 0 0 0 1 1
@@ -44881,6 +44941,7 @@
 // entity 876
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -44931,6 +44992,7 @@
 // entity 877
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -44981,6 +45043,7 @@
 // entity 878
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45031,6 +45094,7 @@
 // entity 879
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45082,6 +45146,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "326"
 // brush 0
 {
 ( 2164 -1096 -20 ) ( 2164 -1095 -20 ) ( 2164 -1096 -19 ) office/bark 0 0 0 1 1
@@ -45095,6 +45161,7 @@
 // entity 881
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45146,6 +45213,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "369"
 // brush 0
 {
 ( -572 -1302 -20 ) ( -572 -1301 -20 ) ( -572 -1302 -19 ) office/bark 0 0 0 1 1
@@ -45177,6 +45246,7 @@
 // entity 883
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45227,6 +45297,7 @@
 // entity 884
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45277,6 +45348,7 @@
 // entity 885
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45328,6 +45400,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "418"
 // brush 0
 {
 ( 291 -1439 -20 ) ( 291 -1438 -20 ) ( 291 -1439 -19 ) office/bark 0 0 0 1 1
@@ -45341,6 +45415,7 @@
 // entity 887
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45392,6 +45467,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "327"
 // brush 0
 {
 ( -1419 -1292 -20 ) ( -1419 -1291 -20 ) ( -1419 -1292 -19 ) office/bark 0 0 0 1 1
@@ -45405,6 +45482,7 @@
 // entity 889
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45455,6 +45533,7 @@
 // entity 890
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45505,6 +45584,7 @@
 // entity 891
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45555,6 +45635,7 @@
 // entity 892
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45605,6 +45686,7 @@
 // entity 893
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45656,6 +45738,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "410"
 // brush 0
 {
 ( 2225 -1462 -20 ) ( 2225 -1461 -20 ) ( 2225 -1462 -19 ) office/bark 0 0 0 1 1
@@ -45687,6 +45771,7 @@
 // entity 895
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45737,6 +45822,7 @@
 // entity 896
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45788,6 +45874,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "357"
 // brush 0
 {
 ( 1594 -1499 -20 ) ( 1594 -1498 -20 ) ( 1594 -1499 -19 ) office/bark 0 0 0 1 1
@@ -45820,6 +45908,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "474"
 // brush 0
 {
 ( 942 -1056 -20 ) ( 942 -1055 -20 ) ( 942 -1056 -19 ) office/bark 0 0 0 1 1
@@ -45834,6 +45924,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "303"
 // brush 0
 {
 ( -1919 -1033 -20 ) ( -1919 -1032 -20 ) ( -1919 -1033 -19 ) office/bark 0 0 0 1 1
@@ -45865,6 +45957,7 @@
 // entity 900
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45915,6 +46008,7 @@
 // entity 901
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -45966,6 +46060,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "443"
 // brush 0
 {
 ( -2098 -501 -20 ) ( -2098 -500 -20 ) ( -2098 -501 -19 ) office/bark 0 0 0 1 1
@@ -45997,6 +46093,7 @@
 // entity 903
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46048,6 +46145,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "490"
 // brush 0
 {
 ( -2083 710 -20 ) ( -2083 711 -20 ) ( -2083 710 -19 ) office/bark 0 0 0 1 1
@@ -46062,6 +46161,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "480"
 // brush 0
 {
 ( -2335 1248 -20 ) ( -2335 1249 -20 ) ( -2335 1248 -19 ) office/bark 0 0 0 1 1
@@ -46094,6 +46195,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "489"
 // brush 0
 {
 ( -2054 159 -20 ) ( -2054 160 -20 ) ( -2054 159 -19 ) office/bark 0 0 0 1 1
@@ -46108,6 +46211,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "456"
 // brush 0
 {
 ( -2376 1574 -20 ) ( -2376 1575 -20 ) ( -2376 1574 -19 ) office/bark 0 0 0 1 1
@@ -46122,6 +46227,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "345"
 // brush 0
 {
 ( -1829 510 -20 ) ( -1829 511 -20 ) ( -1829 510 -19 ) office/bark 0 0 0 1 1
@@ -46136,6 +46243,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "460"
 // brush 0
 {
 ( -1689 -563 -20 ) ( -1689 -562 -20 ) ( -1689 -563 -19 ) office/bark 0 0 0 1 1
@@ -46150,6 +46259,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "368"
 // brush 0
 {
 ( -2138 999 -20 ) ( -2138 1000 -20 ) ( -2138 999 -19 ) office/bark 0 0 0 1 1
@@ -46163,6 +46274,7 @@
 // entity 911
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46214,6 +46326,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "369"
 // brush 0
 {
 ( 1954 -498 -20 ) ( 1954 -497 -20 ) ( 1954 -498 -19 ) office/bark 0 0 0 1 1
@@ -46246,6 +46360,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "358"
 // brush 0
 {
 ( 2152 20 -20 ) ( 2152 21 -20 ) ( 2152 20 -19 ) office/bark 0 0 0 1 1
@@ -46260,6 +46376,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "373"
 // brush 0
 {
 ( 1913 847 -20 ) ( 1913 848 -20 ) ( 1913 847 -19 ) office/bark 0 0 0 1 1
@@ -46292,6 +46410,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "372"
 // brush 0
 {
 ( 1840 1753 -20 ) ( 1840 1754 -20 ) ( 1840 1753 -19 ) office/bark 0 0 0 1 1
@@ -46306,6 +46426,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "400"
 // brush 0
 {
 ( 2286 383 -20 ) ( 2286 384 -20 ) ( 2286 383 -19 ) office/bark 0 0 0 1 1
@@ -46338,6 +46460,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "315"
 // brush 0
 {
 ( 2244 -197 -20 ) ( 2244 -196 -20 ) ( 2244 -197 -19 ) office/bark 0 0 0 1 1
@@ -46351,6 +46475,7 @@
 // entity 918
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46401,6 +46526,7 @@
 // entity 919
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46452,6 +46578,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "435"
 // brush 0
 {
 ( 1806 1211 -20 ) ( 1806 1212 -20 ) ( 1806 1211 -19 ) office/bark 0 0 0 1 1
@@ -46466,6 +46594,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "332"
 // brush 0
 {
 ( 2111 1787 -20 ) ( 2111 1788 -20 ) ( 2111 1787 -19 ) office/bark 0 0 0 1 1
@@ -46479,6 +46609,7 @@
 // entity 922
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46529,6 +46660,7 @@
 // entity 923
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46579,6 +46711,7 @@
 // entity 924
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46630,6 +46763,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "fir"
+"height" "435"
 // brush 0
 {
 ( 1120 2039 -20 ) ( 1120 2040 -20 ) ( 1120 2039 -19 ) office/bark 0 0 0 1 1
@@ -46643,6 +46778,7 @@
 // entity 926
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46693,6 +46829,7 @@
 // entity 927
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46743,6 +46880,7 @@
 // entity 928
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46794,6 +46932,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "458"
 // brush 0
 {
 ( -1951 1964 -20 ) ( -1951 1965 -20 ) ( -1951 1964 -19 ) office/bark 0 0 0 1 1
@@ -46825,6 +46965,7 @@
 // entity 930
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46876,6 +47017,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "355"
 // brush 0
 {
 ( -2212 2130 -20 ) ( -2212 2131 -20 ) ( -2212 2130 -19 ) office/bark 0 0 0 1 1
@@ -46907,6 +47050,7 @@
 // entity 932
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -46957,6 +47101,7 @@
 // entity 933
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47007,6 +47152,7 @@
 // entity 934
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47057,6 +47203,7 @@
 // entity 935
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47107,6 +47254,7 @@
 // entity 936
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47157,6 +47305,7 @@
 // entity 937
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47207,6 +47356,7 @@
 // entity 938
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47257,6 +47407,7 @@
 // entity 939
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47308,6 +47459,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "379"
 // brush 0
 {
 ( -763 2069 -20 ) ( -763 2070 -20 ) ( -763 2069 -19 ) office/bark 0 0 0 1 1
@@ -47340,6 +47493,8 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "tree"
+"height" "378"
 // brush 0
 {
 ( 2044 2091 -20 ) ( 2044 2092 -20 ) ( 2044 2091 -19 ) office/bark 0 0 0 1 1
@@ -47371,6 +47526,7 @@
 // entity 942
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47421,6 +47577,7 @@
 // entity 943
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47471,6 +47628,7 @@
 // entity 944
 {
 "classname" "scenery"
+"looks" "tree"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47521,6 +47679,7 @@
 // entity 945
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47571,6 +47730,7 @@
 // entity 946
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47621,6 +47781,7 @@
 // entity 947
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47671,6 +47832,7 @@
 // entity 948
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47721,6 +47883,7 @@
 // entity 949
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47771,6 +47934,7 @@
 // entity 950
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47821,6 +47985,7 @@
 // entity 951
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47871,6 +48036,7 @@
 // entity 952
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47921,6 +48087,7 @@
 // entity 953
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -47971,6 +48138,7 @@
 // entity 954
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48021,6 +48189,7 @@
 // entity 955
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48071,6 +48240,7 @@
 // entity 956
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48121,6 +48291,7 @@
 // entity 957
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48171,6 +48342,7 @@
 // entity 958
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48221,6 +48393,7 @@
 // entity 959
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48271,6 +48444,7 @@
 // entity 960
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48321,6 +48495,7 @@
 // entity 961
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48371,6 +48546,7 @@
 // entity 962
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48421,6 +48597,7 @@
 // entity 963
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48471,6 +48648,7 @@
 // entity 964
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48521,6 +48699,7 @@
 // entity 965
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48571,6 +48750,7 @@
 // entity 966
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48621,6 +48801,7 @@
 // entity 967
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48671,6 +48852,7 @@
 // entity 968
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48721,6 +48903,7 @@
 // entity 969
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48771,6 +48954,7 @@
 // entity 970
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48821,6 +49005,7 @@
 // entity 971
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48871,6 +49056,7 @@
 // entity 972
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48921,6 +49107,7 @@
 // entity 973
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -48971,6 +49158,7 @@
 // entity 974
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49021,6 +49209,7 @@
 // entity 975
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49071,6 +49260,7 @@
 // entity 976
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49121,6 +49311,7 @@
 // entity 977
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49171,6 +49362,7 @@
 // entity 978
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49221,6 +49413,7 @@
 // entity 979
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49271,6 +49464,7 @@
 // entity 980
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49321,6 +49515,7 @@
 // entity 981
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49371,6 +49566,7 @@
 // entity 982
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49421,6 +49617,7 @@
 // entity 983
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49471,6 +49668,7 @@
 // entity 984
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49521,6 +49719,7 @@
 // entity 985
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49571,6 +49770,7 @@
 // entity 986
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49621,6 +49821,7 @@
 // entity 987
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49671,6 +49872,7 @@
 // entity 988
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49721,6 +49923,7 @@
 // entity 989
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49771,6 +49974,7 @@
 // entity 990
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49821,6 +50025,7 @@
 // entity 991
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49871,6 +50076,7 @@
 // entity 992
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49921,6 +50127,7 @@
 // entity 993
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -49971,6 +50178,7 @@
 // entity 994
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50021,6 +50229,7 @@
 // entity 995
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50071,6 +50280,7 @@
 // entity 996
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50121,6 +50331,7 @@
 // entity 997
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50171,6 +50382,7 @@
 // entity 998
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50221,6 +50433,7 @@
 // entity 999
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50271,6 +50484,7 @@
 // entity 1000
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50321,6 +50535,7 @@
 // entity 1001
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50371,6 +50586,7 @@
 // entity 1002
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50421,6 +50637,7 @@
 // entity 1003
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50471,6 +50688,7 @@
 // entity 1004
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50521,6 +50739,7 @@
 // entity 1005
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50571,6 +50790,7 @@
 // entity 1006
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50621,6 +50841,7 @@
 // entity 1007
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50671,6 +50892,7 @@
 // entity 1008
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50721,6 +50943,7 @@
 // entity 1009
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50771,6 +50994,7 @@
 // entity 1010
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50821,6 +51045,7 @@
 // entity 1011
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50871,6 +51096,7 @@
 // entity 1012
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50921,6 +51147,7 @@
 // entity 1013
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -50971,6 +51198,7 @@
 // entity 1014
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51021,6 +51249,7 @@
 // entity 1015
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51071,6 +51300,7 @@
 // entity 1016
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51121,6 +51351,7 @@
 // entity 1017
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51171,6 +51402,7 @@
 // entity 1018
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51221,6 +51453,7 @@
 // entity 1019
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51271,6 +51504,7 @@
 // entity 1020
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51321,6 +51555,7 @@
 // entity 1021
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51371,6 +51606,7 @@
 // entity 1022
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51421,6 +51657,7 @@
 // entity 1023
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51471,6 +51708,7 @@
 // entity 1024
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51521,6 +51759,7 @@
 // entity 1025
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51571,6 +51810,7 @@
 // entity 1026
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51621,6 +51861,7 @@
 // entity 1027
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51671,6 +51912,7 @@
 // entity 1028
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51721,6 +51963,7 @@
 // entity 1029
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51771,6 +52014,7 @@
 // entity 1030
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51821,6 +52065,7 @@
 // entity 1031
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51871,6 +52116,7 @@
 // entity 1032
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51921,6 +52167,7 @@
 // entity 1033
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -51971,6 +52218,7 @@
 // entity 1034
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52021,6 +52269,7 @@
 // entity 1035
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52071,6 +52320,7 @@
 // entity 1036
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52121,6 +52371,7 @@
 // entity 1037
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52171,6 +52422,7 @@
 // entity 1038
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52221,6 +52473,7 @@
 // entity 1039
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52271,6 +52524,7 @@
 // entity 1040
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52321,6 +52575,7 @@
 // entity 1041
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52371,6 +52626,7 @@
 // entity 1042
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52421,6 +52677,7 @@
 // entity 1043
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52471,6 +52728,7 @@
 // entity 1044
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52521,6 +52779,7 @@
 // entity 1045
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52571,6 +52830,7 @@
 // entity 1046
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52621,6 +52881,7 @@
 // entity 1047
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52671,6 +52932,7 @@
 // entity 1048
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52721,6 +52983,7 @@
 // entity 1049
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52771,6 +53034,7 @@
 // entity 1050
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52821,6 +53085,7 @@
 // entity 1051
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52871,6 +53136,7 @@
 // entity 1052
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52921,6 +53187,7 @@
 // entity 1053
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -52971,6 +53238,7 @@
 // entity 1054
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53021,6 +53289,7 @@
 // entity 1055
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53071,6 +53340,7 @@
 // entity 1056
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53121,6 +53391,7 @@
 // entity 1057
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53171,6 +53442,7 @@
 // entity 1058
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53221,6 +53493,7 @@
 // entity 1059
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53271,6 +53544,7 @@
 // entity 1060
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53321,6 +53595,7 @@
 // entity 1061
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53371,6 +53646,7 @@
 // entity 1062
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53421,6 +53697,7 @@
 // entity 1063
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53471,6 +53748,7 @@
 // entity 1064
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53521,6 +53799,7 @@
 // entity 1065
 {
 "classname" "scenery"
+"looks" "fir"
 "_tb_layer" "68"
 // brush 0
 {
@@ -53764,6 +54043,7 @@
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "hedge"
 // brush 0
 {
 ( -1500 1872 -20 ) ( -1500 1873 -20 ) ( -1500 1872 -19 ) office/hedge 0 0 0 1 1
@@ -53773,7 +54053,13 @@
 ( -200 1912 40 ) ( -199 1912 40 ) ( -200 1912 41 ) office/hedge 0 0 0 1 1
 ( -200 1912 40 ) ( -200 1912 41 ) ( -200 1913 40 ) office/hedge 0 0 0 1 1
 }
-// brush 1
+}
+// entity 1073
+{
+"_tb_layer" "68"
+"classname" "outside"
+"looks" "hedge"
+// brush 0
 {
 ( 200 1872 -20 ) ( 200 1873 -20 ) ( 200 1872 -19 ) office/hedge 0 0 0 1 1
 ( 200 1872 -20 ) ( 200 1872 -19 ) ( 201 1872 -20 ) office/hedge 0 0 0 1 1
@@ -53783,10 +54069,11 @@
 ( 1500 1912 40 ) ( 1500 1912 41 ) ( 1500 1913 40 ) office/hedge 0 0 0 1 1
 }
 }
-// entity 1073
+// entity 1074
 {
 "_tb_layer" "68"
 "classname" "outside"
+"looks" "hedge"
 // brush 0
 {
 ( -1300 -900 -20 ) ( -1300 -899 -20 ) ( -1300 -900 -19 ) office/hedge 0 0 0 1 1
@@ -53796,7 +54083,13 @@
 ( -1080 -864 34 ) ( -1079 -864 34 ) ( -1080 -864 35 ) office/hedge 0 0 0 1 1
 ( -1080 -864 34 ) ( -1080 -864 35 ) ( -1080 -863 34 ) office/hedge 0 0 0 1 1
 }
-// brush 1
+}
+// entity 1075
+{
+"_tb_layer" "68"
+"classname" "outside"
+"looks" "hedge"
+// brush 0
 {
 ( -700 -900 -20 ) ( -700 -899 -20 ) ( -700 -900 -19 ) office/hedge 0 0 0 1 1
 ( -700 -900 -20 ) ( -700 -900 -19 ) ( -699 -900 -20 ) office/hedge 0 0 0 1 1
@@ -53805,7 +54098,13 @@
 ( -480 -864 34 ) ( -479 -864 34 ) ( -480 -864 35 ) office/hedge 0 0 0 1 1
 ( -480 -864 34 ) ( -480 -864 35 ) ( -480 -863 34 ) office/hedge 0 0 0 1 1
 }
-// brush 2
+}
+// entity 1076
+{
+"_tb_layer" "68"
+"classname" "outside"
+"looks" "hedge"
+// brush 0
 {
 ( 400 -900 -20 ) ( 400 -899 -20 ) ( 400 -900 -19 ) office/hedge 0 0 0 1 1
 ( 400 -900 -20 ) ( 400 -900 -19 ) ( 401 -900 -20 ) office/hedge 0 0 0 1 1
@@ -53814,7 +54113,13 @@
 ( 620 -864 34 ) ( 621 -864 34 ) ( 620 -864 35 ) office/hedge 0 0 0 1 1
 ( 620 -864 34 ) ( 620 -864 35 ) ( 620 -863 34 ) office/hedge 0 0 0 1 1
 }
-// brush 3
+}
+// entity 1077
+{
+"_tb_layer" "68"
+"classname" "outside"
+"looks" "hedge"
+// brush 0
 {
 ( 1000 -900 -20 ) ( 1000 -899 -20 ) ( 1000 -900 -19 ) office/hedge 0 0 0 1 1
 ( 1000 -900 -20 ) ( 1000 -900 -19 ) ( 1001 -900 -20 ) office/hedge 0 0 0 1 1
@@ -53824,7 +54129,7 @@
 ( 1220 -864 34 ) ( 1220 -864 35 ) ( 1220 -863 34 ) office/hedge 0 0 0 1 1
 }
 }
-// entity 1074
+// entity 1078
 {
 "_tb_layer" "68"
 "classname" "outside"
@@ -53865,7 +54170,7 @@
 ( -798 -950 -4 ) ( -798 -950 -3 ) ( -798 -949 -4 ) office/metal 0 0 0 1 1
 }
 }
-// entity 1075
+// entity 1079
 {
 "_tb_layer" "68"
 "classname" "outside"
@@ -53906,7 +54211,7 @@
 ( 202 -950 -4 ) ( 202 -950 -3 ) ( 202 -949 -4 ) office/metal 0 0 0 1 1
 }
 }
-// entity 1076
+// entity 1080
 {
 "_tb_layer" "68"
 "classname" "outside"
@@ -53947,7 +54252,7 @@
 ( 902 -950 -4 ) ( 902 -950 -3 ) ( 902 -949 -4 ) office/metal 0 0 0 1 1
 }
 }
-// entity 1077
+// entity 1081
 {
 "classname" "func_group"
 "_tb_type" "_tb_layer"
@@ -53955,7 +54260,7 @@
 "_tb_id" "769"
 "_tb_layer_sort_index" "8"
 }
-// entity 1078
+// entity 1082
 {
 "classname" "func_group"
 "_tb_type" "_tb_group"
@@ -54818,7 +55123,7 @@
 ( 272 -56 192 ) ( 272 -56 193 ) ( 272 -55 192 ) office/lamp 0 0 0 1 1
 }
 }
-// entity 1079
+// entity 1083
 {
 "classname" "func_group"
 "_tb_type" "_tb_group"
@@ -55699,7 +56004,7 @@
 ( -736 80 400 ) ( -736 80 401 ) ( -736 81 400 ) office/lamp 0 0 0 1 1
 }
 }
-// entity 1080
+// entity 1084
 {
 "classname" "furniture"
 "_tb_layer" "66"
@@ -55733,7 +56038,7 @@
 ( -180 546 254 ) ( -180 546 255 ) ( -180 547 254 ) office/metal 0 0 0 1 1
 }
 }
-// entity 1081
+// entity 1085
 {
 "classname" "furniture"
 "_tb_layer" "66"
@@ -55774,7 +56079,7 @@
 ( -211 528 288 ) ( -211 528 289 ) ( -211 529 288 ) office/screen_code 0 0 0 1 1
 }
 }
-// entity 1082
+// entity 1086
 {
 "classname" "func_group"
 "_tb_type" "_tb_layer"
@@ -55782,7 +56087,7 @@
 "_tb_id" "772"
 "_tb_layer_sort_index" "7"
 }
-// entity 1083
+// entity 1087
 {
 "classname" "func_group"
 "_tb_type" "_tb_layer"
@@ -55790,7 +56095,7 @@
 "_tb_id" "773"
 "_tb_layer_sort_index" "8"
 }
-// entity 1084
+// entity 1088
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -59296,7 +59601,7 @@
 ( 420 149 6 ) ( 420 149 7 ) ( 420 150 6 ) office/skirting 0 0 0 1 1
 }
 }
-// entity 1085
+// entity 1089
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -62964,7 +63269,7 @@
 ( 420 149 214 ) ( 420 149 215 ) ( 420 150 214 ) office/skirting 0 0 0 1 1
 }
 }
-// entity 1086
+// entity 1090
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -62987,7 +63292,7 @@
 ( -139 262 126 ) ( -139 262 127 ) ( -139 263 126 ) office/poster_alps 0 0 0 1 1
 }
 }
-// entity 1087
+// entity 1091
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63010,7 +63315,7 @@
 ( -257 -413 334 ) ( -257 -413 335 ) ( -257 -412 334 ) office/poster_phishing 0 0 0 1 1
 }
 }
-// entity 1088
+// entity 1092
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63033,7 +63338,7 @@
 ( -327 262 126 ) ( -327 262 127 ) ( -327 263 126 ) office/poster_password 0 0 0 1 1
 }
 }
-// entity 1089
+// entity 1093
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63056,7 +63361,7 @@
 ( -931 94 126 ) ( -931 94 127 ) ( -931 95 126 ) office/poster_lock 0 0 0 1 1
 }
 }
-// entity 1090
+// entity 1094
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63079,7 +63384,7 @@
 ( -189 143 334 ) ( -189 143 335 ) ( -189 144 334 ) office/poster_coffee 0 0 0 1 1
 }
 }
-// entity 1091
+// entity 1095
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63102,7 +63407,7 @@
 ( -814 129 126 ) ( -814 129 127 ) ( -814 130 126 ) office/poster_alps 0 0 0 1 1
 }
 }
-// entity 1092
+// entity 1096
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63125,7 +63430,7 @@
 ( 199 -31 126 ) ( 199 -31 127 ) ( 199 -30 126 ) office/poster_phishing 0 0 0 1 1
 }
 }
-// entity 1093
+// entity 1097
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63148,7 +63453,7 @@
 ( -23 -141 126 ) ( -23 -141 127 ) ( -23 -140 126 ) office/poster_password 0 0 0 1 1
 }
 }
-// entity 1094
+// entity 1098
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63171,7 +63476,7 @@
 ( -245 251 334 ) ( -245 251 335 ) ( -245 252 334 ) office/poster_lock 0 0 0 1 1
 }
 }
-// entity 1095
+// entity 1099
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63194,7 +63499,7 @@
 ( -338 -49 334 ) ( -338 -49 335 ) ( -338 -48 334 ) office/poster_alps 0 0 0 1 1
 }
 }
-// entity 1096
+// entity 1100
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63217,7 +63522,7 @@
 ( -263 3 126 ) ( -263 3 127 ) ( -263 4 126 ) office/poster_coffee 0 0 0 1 1
 }
 }
-// entity 1097
+// entity 1101
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63240,7 +63545,7 @@
 ( 699 251 126 ) ( 699 251 127 ) ( 699 252 126 ) office/poster_phishing 0 0 0 1 1
 }
 }
-// entity 1098
+// entity 1102
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63263,7 +63568,7 @@
 ( 539 130 334 ) ( 539 130 335 ) ( 539 131 334 ) office/poster_password 0 0 0 1 1
 }
 }
-// entity 1099
+// entity 1103
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63286,7 +63591,7 @@
 ( 13 251 334 ) ( 13 251 335 ) ( 13 252 334 ) office/poster_alps 0 0 0 1 1
 }
 }
-// entity 1100
+// entity 1104
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63309,7 +63614,7 @@
 ( 778 38 126 ) ( 778 38 127 ) ( 778 39 126 ) office/poster_lock 0 0 0 1 1
 }
 }
-// entity 1101
+// entity 1105
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63332,7 +63637,7 @@
 ( -595 -141 126 ) ( -595 -141 127 ) ( -595 -140 126 ) office/poster_coffee 0 0 0 1 1
 }
 }
-// entity 1102
+// entity 1106
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63355,7 +63660,7 @@
 ( -497 572 126 ) ( -497 572 127 ) ( -497 573 126 ) office/poster_phishing 0 0 0 1 1
 }
 }
-// entity 1103
+// entity 1107
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63378,7 +63683,7 @@
 ( -383 -265 334 ) ( -383 -265 335 ) ( -383 -264 334 ) office/poster_password 0 0 0 1 1
 }
 }
-// entity 1104
+// entity 1108
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63401,7 +63706,7 @@
 ( -427 386 334 ) ( -427 386 335 ) ( -427 387 334 ) office/poster_coffee 0 0 0 1 1
 }
 }
-// entity 1105
+// entity 1109
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63424,7 +63729,7 @@
 ( -1210 262 126 ) ( -1210 262 127 ) ( -1210 263 126 ) office/poster_lock 0 0 0 1 1
 }
 }
-// entity 1106
+// entity 1110
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63447,7 +63752,7 @@
 ( 858 439 126 ) ( 858 439 127 ) ( 858 440 126 ) office/poster_alps 0 0 0 1 1
 }
 }
-// entity 1107
+// entity 1111
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63470,7 +63775,7 @@
 ( -765 25 126 ) ( -765 25 127 ) ( -765 26 126 ) office/poster_phishing 0 0 0 1 1
 }
 }
-// entity 1108
+// entity 1112
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63493,7 +63798,7 @@
 ( -267 -254 126 ) ( -267 -254 127 ) ( -267 -253 126 ) office/poster_lock 0 0 0 1 1
 }
 }
-// entity 1109
+// entity 1113
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63516,7 +63821,7 @@
 ( 841 -130 334 ) ( 841 -130 335 ) ( 841 -129 334 ) office/poster_password 0 0 0 1 1
 }
 }
-// entity 1110
+// entity 1114
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63539,7 +63844,7 @@
 ( -246 -411 126 ) ( -246 -411 127 ) ( -246 -410 126 ) office/poster_coffee 0 0 0 1 1
 }
 }
-// entity 1111
+// entity 1115
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63562,7 +63867,7 @@
 ( 87 21 126 ) ( 87 21 127 ) ( 87 22 126 ) office/poster_alps 0 0 0 1 1
 }
 }
-// entity 1112
+// entity 1116
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63585,7 +63890,7 @@
 ( -933 94 334 ) ( -933 94 335 ) ( -933 95 334 ) office/poster_phishing 0 0 0 1 1
 }
 }
-// entity 1113
+// entity 1117
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63608,7 +63913,7 @@
 ( 829 262 334 ) ( 829 262 335 ) ( 829 263 334 ) office/poster_lock 0 0 0 1 1
 }
 }
-// entity 1114
+// entity 1118
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63631,7 +63936,7 @@
 ( 1252 38 126 ) ( 1252 38 127 ) ( 1252 39 126 ) office/poster_password 0 0 0 1 1
 }
 }
-// entity 1115
+// entity 1119
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63654,7 +63959,7 @@
 ( 1015 38 126 ) ( 1015 38 127 ) ( 1015 39 126 ) office/poster_coffee 0 0 0 1 1
 }
 }
-// entity 1116
+// entity 1120
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63677,7 +63982,7 @@
 ( 1023 251 126 ) ( 1023 251 127 ) ( 1023 252 126 ) office/poster_password 0 0 0 1 1
 }
 }
-// entity 1117
+// entity 1121
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63700,7 +64005,7 @@
 ( -637 -545 334 ) ( -637 -545 335 ) ( -637 -544 334 ) office/poster_alps 0 0 0 1 1
 }
 }
-// entity 1118
+// entity 1122
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63723,7 +64028,7 @@
 ( 1263 -141 334 ) ( 1263 -141 335 ) ( 1263 -140 334 ) office/poster_phishing 0 0 0 1 1
 }
 }
-// entity 1119
+// entity 1123
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63746,7 +64051,7 @@
 ( -313 439 126 ) ( -313 439 127 ) ( -313 440 126 ) office/poster_lock 0 0 0 1 1
 }
 }
-// entity 1120
+// entity 1124
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63769,7 +64074,7 @@
 ( -581 -254 334 ) ( -581 -254 335 ) ( -581 -253 334 ) office/poster_coffee 0 0 0 1 1
 }
 }
-// entity 1121
+// entity 1125
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63792,7 +64097,7 @@
 ( 951 154 334 ) ( 951 154 335 ) ( 951 155 334 ) office/poster_alps 0 0 0 1 1
 }
 }
-// entity 1122
+// entity 1126
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63815,7 +64120,7 @@
 ( -883 -130 334 ) ( -883 -130 335 ) ( -883 -129 334 ) office/poster_password 0 0 0 1 1
 }
 }
-// entity 1123
+// entity 1127
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63838,7 +64143,7 @@
 ( 379 262 334 ) ( 379 262 335 ) ( 379 263 334 ) office/poster_phishing 0 0 0 1 1
 }
 }
-// entity 1124
+// entity 1128
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63861,7 +64166,7 @@
 ( -311 -130 126 ) ( -311 -130 127 ) ( -311 -129 126 ) office/poster_alps 0 0 0 1 1
 }
 }
-// entity 1125
+// entity 1129
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63884,7 +64189,7 @@
 ( -1045 543 126 ) ( -1045 543 127 ) ( -1045 544 126 ) office/poster_lock 0 0 0 1 1
 }
 }
-// entity 1126
+// entity 1130
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -63907,7 +64212,7 @@
 ( -201 154 126 ) ( -201 154 127 ) ( -201 155 126 ) office/poster_phishing 0 0 0 1 1
 }
 }
-// entity 1127
+// entity 1131
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63930,7 +64235,7 @@
 ( 847 439 334 ) ( 847 439 335 ) ( 847 440 334 ) office/poster_coffee 0 0 0 1 1
 }
 }
-// entity 1128
+// entity 1132
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63953,7 +64258,7 @@
 ( -718 -30 334 ) ( -718 -30 335 ) ( -718 -29 334 ) office/poster_lock 0 0 0 1 1
 }
 }
-// entity 1129
+// entity 1133
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -63976,7 +64281,7 @@
 ( -422 -409 334 ) ( -422 -409 335 ) ( -422 -408 334 ) office/poster_lock 0 0 0 1 1
 }
 }
-// entity 1130
+// entity 1134
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64035,7 +64340,7 @@
 ( -23 410 50 ) ( -23 410 51 ) ( -23 411 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1131
+// entity 1135
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64094,7 +64399,7 @@
 ( -23 456 50 ) ( -23 456 51 ) ( -23 457 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1132
+// entity 1136
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64153,7 +64458,7 @@
 ( 75 410 50 ) ( 75 410 51 ) ( 75 411 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1133
+// entity 1137
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64212,7 +64517,7 @@
 ( 75 456 50 ) ( 75 456 51 ) ( 75 457 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1134
+// entity 1138
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64271,7 +64576,7 @@
 ( 527 410 50 ) ( 527 410 51 ) ( 527 411 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1135
+// entity 1139
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64330,7 +64635,7 @@
 ( 527 456 50 ) ( 527 456 51 ) ( 527 457 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1136
+// entity 1140
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64389,7 +64694,7 @@
 ( -1263 -357 50 ) ( -1263 -357 51 ) ( -1263 -356 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1137
+// entity 1141
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64448,7 +64753,7 @@
 ( -1263 -311 50 ) ( -1263 -311 51 ) ( -1263 -310 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1138
+// entity 1142
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64507,7 +64812,7 @@
 ( -1165 -357 50 ) ( -1165 -357 51 ) ( -1165 -356 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1139
+// entity 1143
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64566,7 +64871,7 @@
 ( -1165 -311 50 ) ( -1165 -311 51 ) ( -1165 -310 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1140
+// entity 1144
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64625,7 +64930,7 @@
 ( -1067 -357 50 ) ( -1067 -357 51 ) ( -1067 -356 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1141
+// entity 1145
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64684,7 +64989,7 @@
 ( -1067 -311 50 ) ( -1067 -311 51 ) ( -1067 -310 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1142
+// entity 1146
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64725,7 +65030,7 @@
 ( -969 -311 50 ) ( -969 -311 51 ) ( -969 -310 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1143
+// entity 1147
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64784,7 +65089,7 @@
 ( -744 -499 50 ) ( -744 -499 51 ) ( -744 -498 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1144
+// entity 1148
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64843,7 +65148,7 @@
 ( -698 -499 50 ) ( -698 -499 51 ) ( -698 -498 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1145
+// entity 1149
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64884,7 +65189,7 @@
 ( -698 -401 50 ) ( -698 -401 51 ) ( -698 -400 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1146
+// entity 1150
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -64943,7 +65248,7 @@
 ( 781 -431 50 ) ( 781 -431 51 ) ( 781 -430 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1147
+// entity 1151
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65002,7 +65307,7 @@
 ( 781 -385 50 ) ( 781 -385 51 ) ( 781 -384 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1148
+// entity 1152
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65061,7 +65366,7 @@
 ( 879 -431 50 ) ( 879 -431 51 ) ( 879 -430 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1149
+// entity 1153
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65120,7 +65425,7 @@
 ( 879 -385 50 ) ( 879 -385 51 ) ( 879 -384 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1150
+// entity 1154
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65161,7 +65466,7 @@
 ( 977 -431 50 ) ( 977 -431 51 ) ( 977 -430 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1151
+// entity 1155
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65202,7 +65507,7 @@
 ( 1075 -431 50 ) ( 1075 -431 51 ) ( 1075 -430 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1152
+// entity 1156
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65243,7 +65548,7 @@
 ( 1233 -385 50 ) ( 1233 -385 51 ) ( 1233 -384 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1153
+// entity 1157
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65302,7 +65607,7 @@
 ( 781 -166 50 ) ( 781 -166 51 ) ( 781 -165 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1154
+// entity 1158
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65361,7 +65666,7 @@
 ( 781 -120 50 ) ( 781 -120 51 ) ( 781 -119 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1155
+// entity 1159
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65420,7 +65725,7 @@
 ( 879 -166 50 ) ( 879 -166 51 ) ( 879 -165 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1156
+// entity 1160
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65479,7 +65784,7 @@
 ( 879 -120 50 ) ( 879 -120 51 ) ( 879 -119 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1157
+// entity 1161
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65520,7 +65825,7 @@
 ( 977 -120 50 ) ( 977 -120 51 ) ( 977 -119 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1158
+// entity 1162
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65561,7 +65866,7 @@
 ( 1075 -120 50 ) ( 1075 -120 51 ) ( 1075 -119 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1159
+// entity 1163
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65620,7 +65925,7 @@
 ( 1233 -166 50 ) ( 1233 -166 51 ) ( 1233 -165 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1160
+// entity 1164
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -65679,7 +65984,7 @@
 ( 1233 -120 50 ) ( 1233 -120 51 ) ( 1233 -119 50 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1161
+// entity 1165
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -65738,7 +66043,7 @@
 ( -1234 -499 258 ) ( -1234 -499 259 ) ( -1234 -498 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1162
+// entity 1166
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -65797,7 +66102,7 @@
 ( -1188 -499 258 ) ( -1188 -499 259 ) ( -1188 -498 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1163
+// entity 1167
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -65856,7 +66161,7 @@
 ( -1234 -401 258 ) ( -1234 -401 259 ) ( -1234 -400 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1164
+// entity 1168
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -65915,7 +66220,7 @@
 ( -1188 -401 258 ) ( -1188 -401 259 ) ( -1188 -400 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1165
+// entity 1169
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -65974,7 +66279,7 @@
 ( -1234 -303 258 ) ( -1234 -303 259 ) ( -1234 -302 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1166
+// entity 1170
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66033,7 +66338,7 @@
 ( -1188 -303 258 ) ( -1188 -303 259 ) ( -1188 -302 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1167
+// entity 1171
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66092,7 +66397,7 @@
 ( -1234 -205 258 ) ( -1234 -205 259 ) ( -1234 -204 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1168
+// entity 1172
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66151,7 +66456,7 @@
 ( -1188 -205 258 ) ( -1188 -205 259 ) ( -1188 -204 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1169
+// entity 1173
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66210,7 +66515,7 @@
 ( -1234 149 258 ) ( -1234 149 259 ) ( -1234 150 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1170
+// entity 1174
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66269,7 +66574,7 @@
 ( -1188 149 258 ) ( -1188 149 259 ) ( -1188 150 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1171
+// entity 1175
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66328,7 +66633,7 @@
 ( -1234 247 258 ) ( -1234 247 259 ) ( -1234 248 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1172
+// entity 1176
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66387,7 +66692,7 @@
 ( -1188 247 258 ) ( -1188 247 259 ) ( -1188 248 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1173
+// entity 1177
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66446,7 +66751,7 @@
 ( -1234 405 258 ) ( -1234 405 259 ) ( -1234 406 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1174
+// entity 1178
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66505,7 +66810,7 @@
 ( -1188 405 258 ) ( -1188 405 259 ) ( -1188 406 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1175
+// entity 1179
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66564,7 +66869,7 @@
 ( -1234 503 258 ) ( -1234 503 259 ) ( -1234 504 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1176
+// entity 1180
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66623,7 +66928,7 @@
 ( -1188 503 258 ) ( -1188 503 259 ) ( -1188 504 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1177
+// entity 1181
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66682,7 +66987,7 @@
 ( -987 -412 258 ) ( -987 -412 259 ) ( -987 -411 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1178
+// entity 1182
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66741,7 +67046,7 @@
 ( -987 -366 258 ) ( -987 -366 259 ) ( -987 -365 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1179
+// entity 1183
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66800,7 +67105,7 @@
 ( -889 -412 258 ) ( -889 -412 259 ) ( -889 -411 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1180
+// entity 1184
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66859,7 +67164,7 @@
 ( -889 -366 258 ) ( -889 -366 259 ) ( -889 -365 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1181
+// entity 1185
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66918,7 +67223,7 @@
 ( -791 -412 258 ) ( -791 -412 259 ) ( -791 -411 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1182
+// entity 1186
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -66977,7 +67282,7 @@
 ( -791 -366 258 ) ( -791 -366 259 ) ( -791 -365 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1183
+// entity 1187
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67036,7 +67341,7 @@
 ( -987 382 258 ) ( -987 382 259 ) ( -987 383 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1184
+// entity 1188
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67095,7 +67400,7 @@
 ( -987 428 258 ) ( -987 428 259 ) ( -987 429 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1185
+// entity 1189
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67154,7 +67459,7 @@
 ( -889 382 258 ) ( -889 382 259 ) ( -889 383 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1186
+// entity 1190
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67213,7 +67518,7 @@
 ( -889 428 258 ) ( -889 428 259 ) ( -889 429 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1187
+// entity 1191
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67272,7 +67577,7 @@
 ( -791 382 258 ) ( -791 382 259 ) ( -791 383 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1188
+// entity 1192
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67331,7 +67636,7 @@
 ( -791 428 258 ) ( -791 428 259 ) ( -791 429 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1189
+// entity 1193
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67390,7 +67695,7 @@
 ( -693 382 258 ) ( -693 382 259 ) ( -693 383 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1190
+// entity 1194
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67449,7 +67754,7 @@
 ( -693 428 258 ) ( -693 428 259 ) ( -693 429 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1191
+// entity 1195
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67490,7 +67795,7 @@
 ( -306 349 258 ) ( -306 349 259 ) ( -306 350 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1192
+// entity 1196
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67549,7 +67854,7 @@
 ( 1175 -442 258 ) ( 1175 -442 259 ) ( 1175 -441 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1193
+// entity 1197
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67608,7 +67913,7 @@
 ( 1175 -396 258 ) ( 1175 -396 259 ) ( 1175 -395 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1194
+// entity 1198
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67649,7 +67954,7 @@
 ( -229 528 258 ) ( -229 528 259 ) ( -229 529 258 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1195
+// entity 1199
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67663,7 +67968,7 @@
 ( -1044 310 63 ) ( -1044 310 64 ) ( -1044 311 63 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1196
+// entity 1200
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67677,7 +67982,7 @@
 ( -1210 13 63 ) ( -1210 13 64 ) ( -1210 14 63 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1197
+// entity 1201
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67691,7 +67996,7 @@
 ( -354 385 63 ) ( -354 385 64 ) ( -354 386 63 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1198
+// entity 1202
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67705,7 +68010,7 @@
 ( -312 298 63 ) ( -312 298 64 ) ( -312 299 63 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1199
+// entity 1203
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67719,7 +68024,7 @@
 ( -303 454 63 ) ( -303 454 64 ) ( -303 455 63 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1200
+// entity 1204
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67733,7 +68038,7 @@
 ( 848 506 63 ) ( 848 506 64 ) ( 848 507 63 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1201
+// entity 1205
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67747,7 +68052,7 @@
 ( 726 376 63 ) ( 726 376 64 ) ( 726 377 63 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1202
+// entity 1206
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67761,7 +68066,7 @@
 ( 1040 334 63 ) ( 1040 334 64 ) ( 1040 335 63 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1203
+// entity 1207
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67775,7 +68080,7 @@
 ( 1146 37 63 ) ( 1146 37 64 ) ( 1146 38 63 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1204
+// entity 1208
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67789,7 +68094,7 @@
 ( -374 -383 63 ) ( -374 -383 64 ) ( -374 -382 63 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1205
+// entity 1209
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67803,7 +68108,7 @@
 ( -338 -392 63 ) ( -338 -392 64 ) ( -338 -391 63 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1206
+// entity 1210
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67817,7 +68122,7 @@
 ( -348 434 271 ) ( -348 434 272 ) ( -348 435 271 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1207
+// entity 1211
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67831,7 +68136,7 @@
 ( -418 376 271 ) ( -418 376 272 ) ( -418 377 271 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1208
+// entity 1212
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67845,7 +68150,7 @@
 ( 786 385 271 ) ( 786 385 272 ) ( 786 386 271 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1209
+// entity 1213
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67859,7 +68164,7 @@
 ( 774 376 271 ) ( 774 376 272 ) ( 774 377 271 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1210
+// entity 1214
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67873,7 +68178,7 @@
 ( 1101 322 271 ) ( 1101 322 272 ) ( 1101 323 271 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1211
+// entity 1215
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67887,7 +68192,7 @@
 ( 1246 -131 271 ) ( 1246 -131 272 ) ( 1246 -130 271 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1212
+// entity 1216
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67901,7 +68206,7 @@
 ( 1000 50 271 ) ( 1000 50 272 ) ( 1000 51 271 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1213
+// entity 1217
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67915,7 +68220,7 @@
 ( -39 62 271 ) ( -39 62 272 ) ( -39 63 271 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1214
+// entity 1218
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67929,7 +68234,7 @@
 ( -432 -298 271 ) ( -432 -298 272 ) ( -432 -297 271 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1215
+// entity 1219
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67943,7 +68248,7 @@
 ( -432 -482 271 ) ( -432 -482 272 ) ( -432 -481 271 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1216
+// entity 1220
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -67957,7 +68262,7 @@
 ( -256 -326 271 ) ( -256 -326 272 ) ( -256 -325 271 ) office/cable 0 0 0 1 1
 }
 }
-// entity 1217
+// entity 1221
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -67989,7 +68294,7 @@
 ( -1189 389 53 ) ( -1189 389 54 ) ( -1189 390 53 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1218
+// entity 1222
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68021,7 +68326,7 @@
 ( -1193 479 53 ) ( -1193 479 54 ) ( -1193 480 53 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1219
+// entity 1223
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68053,7 +68358,7 @@
 ( -1242 130 53 ) ( -1242 130 54 ) ( -1242 131 53 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1220
+// entity 1224
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68085,7 +68390,7 @@
 ( -1199 109 53 ) ( -1199 109 54 ) ( -1199 110 53 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1221
+// entity 1225
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68117,7 +68422,7 @@
 ( -1180 153 53 ) ( -1180 153 54 ) ( -1180 154 53 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1222
+// entity 1226
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68149,7 +68454,7 @@
 ( -394 516 53 ) ( -394 516 54 ) ( -394 517 53 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1223
+// entity 1227
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68181,7 +68486,7 @@
 ( -222 376 53 ) ( -222 376 54 ) ( -222 377 53 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1224
+// entity 1228
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68213,7 +68518,7 @@
 ( -27 451 53 ) ( -27 451 54 ) ( -27 452 53 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1225
+// entity 1229
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68245,7 +68550,7 @@
 ( 47 451 53 ) ( 47 451 54 ) ( 47 452 53 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1226
+// entity 1230
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68277,7 +68582,7 @@
 ( 567 400 53 ) ( 567 400 54 ) ( 567 401 53 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1227
+// entity 1231
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68309,7 +68614,7 @@
 ( 491 455 53 ) ( 491 455 54 ) ( 491 456 53 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1228
+// entity 1232
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68341,7 +68646,7 @@
 ( 942 359 53 ) ( 942 359 54 ) ( 942 360 53 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1229
+// entity 1233
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68373,7 +68678,7 @@
 ( 1247 287 53 ) ( 1247 287 54 ) ( 1247 288 53 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1230
+// entity 1234
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68405,7 +68710,7 @@
 ( -1298 -365 53 ) ( -1298 -365 54 ) ( -1298 -364 53 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1231
+// entity 1235
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68437,7 +68742,7 @@
 ( -1236 -321 53 ) ( -1236 -321 54 ) ( -1236 -320 53 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1232
+// entity 1236
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68469,7 +68774,7 @@
 ( -1133 -356 53 ) ( -1133 -356 54 ) ( -1133 -355 53 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1233
+// entity 1237
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68501,7 +68806,7 @@
 ( -1196 -325 53 ) ( -1196 -325 54 ) ( -1196 -324 53 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1234
+// entity 1238
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68533,7 +68838,7 @@
 ( -1084 -378 53 ) ( -1084 -378 54 ) ( -1084 -377 53 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1235
+// entity 1239
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68565,7 +68870,7 @@
 ( -1028 -318 53 ) ( -1028 -318 54 ) ( -1028 -317 53 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1236
+// entity 1240
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68597,7 +68902,7 @@
 ( -1006 -317 53 ) ( -1006 -317 54 ) ( -1006 -316 53 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1237
+// entity 1241
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68629,7 +68934,7 @@
 ( -701 -438 53 ) ( -701 -438 54 ) ( -701 -437 53 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1238
+// entity 1242
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68661,7 +68966,7 @@
 ( -605 -578 53 ) ( -605 -578 54 ) ( -605 -577 53 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1239
+// entity 1243
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68693,7 +68998,7 @@
 ( -375 -504 53 ) ( -375 -504 54 ) ( -375 -503 53 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1240
+// entity 1244
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68725,7 +69030,7 @@
 ( 428 -567 53 ) ( 428 -567 54 ) ( 428 -566 53 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1241
+// entity 1245
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68757,7 +69062,7 @@
 ( 819 -405 53 ) ( 819 -405 54 ) ( 819 -404 53 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1242
+// entity 1246
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68789,7 +69094,7 @@
 ( 852 -446 53 ) ( 852 -446 54 ) ( 852 -445 53 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1243
+// entity 1247
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68821,7 +69126,7 @@
 ( 1043 -428 53 ) ( 1043 -428 54 ) ( 1043 -427 53 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1244
+// entity 1248
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68853,7 +69158,7 @@
 ( 746 -128 53 ) ( 746 -128 54 ) ( 746 -127 53 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1245
+// entity 1249
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68885,7 +69190,7 @@
 ( 855 -166 53 ) ( 855 -166 54 ) ( 855 -165 53 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1246
+// entity 1250
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68917,7 +69222,7 @@
 ( 844 -127 53 ) ( 844 -127 54 ) ( 844 -126 53 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1247
+// entity 1251
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68949,7 +69254,7 @@
 ( 1007 -138 53 ) ( 1007 -138 54 ) ( 1007 -137 53 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1248
+// entity 1252
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -68981,7 +69286,7 @@
 ( 1047 -126 53 ) ( 1047 -126 54 ) ( 1047 -125 53 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1249
+// entity 1253
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -69013,7 +69318,7 @@
 ( 1257 -124 53 ) ( 1257 -124 54 ) ( 1257 -123 53 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1250
+// entity 1254
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69045,7 +69350,7 @@
 ( -1242 -531 261 ) ( -1242 -531 262 ) ( -1242 -530 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1251
+// entity 1255
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69077,7 +69382,7 @@
 ( -1187 -461 261 ) ( -1187 -461 262 ) ( -1187 -460 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1252
+// entity 1256
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69109,7 +69414,7 @@
 ( -1251 -380 261 ) ( -1251 -380 262 ) ( -1251 -379 261 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1253
+// entity 1257
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69141,7 +69446,7 @@
 ( -1241 -282 261 ) ( -1241 -282 262 ) ( -1241 -281 261 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1254
+// entity 1258
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69173,7 +69478,7 @@
 ( -1247 -176 261 ) ( -1247 -176 262 ) ( -1247 -175 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1255
+// entity 1259
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69205,7 +69510,7 @@
 ( -1177 -237 261 ) ( -1177 -237 262 ) ( -1177 -236 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1256
+// entity 1260
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69237,7 +69542,7 @@
 ( -1193 117 261 ) ( -1193 117 262 ) ( -1193 118 261 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1257
+// entity 1261
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69269,7 +69574,7 @@
 ( -1246 283 261 ) ( -1246 283 262 ) ( -1246 284 261 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1258
+// entity 1262
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69301,7 +69606,7 @@
 ( -1187 382 261 ) ( -1187 382 262 ) ( -1187 383 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1259
+// entity 1263
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69333,7 +69638,7 @@
 ( -1234 477 261 ) ( -1234 477 262 ) ( -1234 478 261 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1260
+// entity 1264
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69365,7 +69670,7 @@
 ( -1190 509 261 ) ( -1190 509 262 ) ( -1190 510 261 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1261
+// entity 1265
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69397,7 +69702,7 @@
 ( -949 -432 261 ) ( -949 -432 262 ) ( -949 -431 261 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1262
+// entity 1266
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69429,7 +69734,7 @@
 ( -822 -418 261 ) ( -822 -418 262 ) ( -822 -417 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1263
+// entity 1267
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69461,7 +69766,7 @@
 ( -763 -368 261 ) ( -763 -368 262 ) ( -763 -367 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1264
+// entity 1268
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69493,7 +69798,7 @@
 ( -923 383 261 ) ( -923 383 262 ) ( -923 384 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1265
+// entity 1269
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69525,7 +69830,7 @@
 ( -750 366 261 ) ( -750 366 262 ) ( -750 367 261 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1266
+// entity 1270
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69557,7 +69862,7 @@
 ( -758 414 261 ) ( -758 414 262 ) ( -758 415 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1267
+// entity 1271
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69589,7 +69894,7 @@
 ( -700 377 261 ) ( -700 377 262 ) ( -700 378 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1268
+// entity 1272
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69621,7 +69926,7 @@
 ( -721 419 261 ) ( -721 419 262 ) ( -721 420 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1269
+// entity 1273
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69653,7 +69958,7 @@
 ( -434 479 261 ) ( -434 479 262 ) ( -434 480 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1270
+// entity 1274
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69685,7 +69990,7 @@
 ( 4 577 261 ) ( 4 577 262 ) ( 4 578 261 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1271
+// entity 1275
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69717,7 +70022,7 @@
 ( -312 310 261 ) ( -312 310 262 ) ( -312 311 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1272
+// entity 1276
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69749,7 +70054,7 @@
 ( 243 564 273 ) ( 243 564 274 ) ( 243 565 273 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1273
+// entity 1277
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69781,7 +70086,7 @@
 ( 750 533 261 ) ( 750 533 262 ) ( 750 534 261 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1274
+// entity 1278
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69813,7 +70118,7 @@
 ( 891 398 261 ) ( 891 398 262 ) ( 891 399 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1275
+// entity 1279
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69845,7 +70150,7 @@
 ( 883 539 261 ) ( 883 539 262 ) ( 883 540 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1276
+// entity 1280
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69877,7 +70182,7 @@
 ( 1086 457 261 ) ( 1086 457 262 ) ( 1086 458 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1277
+// entity 1281
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69909,7 +70214,7 @@
 ( 1081 557 261 ) ( 1081 557 262 ) ( 1081 558 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1278
+// entity 1282
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69941,7 +70246,7 @@
 ( 1245 -17 261 ) ( 1245 -17 262 ) ( 1245 -16 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1279
+// entity 1283
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -69973,7 +70278,7 @@
 ( 777 28 261 ) ( 777 28 262 ) ( 777 29 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1280
+// entity 1284
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70005,7 +70310,7 @@
 ( 760 -18 261 ) ( 760 -18 262 ) ( 760 -17 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1281
+// entity 1285
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70037,7 +70342,7 @@
 ( 759 23 261 ) ( 759 23 262 ) ( 759 24 261 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1282
+// entity 1286
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70069,7 +70374,7 @@
 ( -334 -397 261 ) ( -334 -397 262 ) ( -334 -396 261 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1283
+// entity 1287
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70101,7 +70406,7 @@
 ( 764 -518 271 ) ( 764 -518 272 ) ( 764 -517 271 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1284
+// entity 1288
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70133,7 +70438,7 @@
 ( -124 -349 261 ) ( -124 -349 262 ) ( -124 -348 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1285
+// entity 1289
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70165,7 +70470,7 @@
 ( 12 -499 261 ) ( 12 -499 262 ) ( 12 -498 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1286
+// entity 1290
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70197,7 +70502,7 @@
 ( 27 -353 261 ) ( 27 -353 262 ) ( 27 -352 261 ) office/mug_red 0 0 0 1 1
 }
 }
-// entity 1287
+// entity 1291
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70229,7 +70534,7 @@
 ( 443 -502 261 ) ( 443 -502 262 ) ( 443 -501 261 ) office/mug_white 0 0 0 1 1
 }
 }
-// entity 1288
+// entity 1292
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70261,7 +70566,7 @@
 ( 597 -352 261 ) ( 597 -352 262 ) ( 597 -351 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1289
+// entity 1293
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70293,7 +70598,7 @@
 ( 1163 -447 261 ) ( 1163 -447 262 ) ( 1163 -446 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1290
+// entity 1294
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70325,7 +70630,7 @@
 ( 1166 -402 261 ) ( 1166 -402 262 ) ( 1166 -401 261 ) office/mug_yellow 0 0 0 1 1
 }
 }
-// entity 1291
+// entity 1295
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70357,7 +70662,7 @@
 ( -189 539 261 ) ( -189 539 262 ) ( -189 540 261 ) office/mug_blue 0 0 0 1 1
 }
 }
-// entity 1292
+// entity 1296
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -70398,7 +70703,7 @@
 ( -711 -94 192 ) ( -711 -94 193 ) ( -711 -93 192 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1293
+// entity 1297
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -70439,7 +70744,7 @@
 ( -671 -94 192 ) ( -671 -94 193 ) ( -671 -93 192 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1294
+// entity 1298
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -70480,7 +70785,7 @@
 ( -631 -94 192 ) ( -631 -94 193 ) ( -631 -93 192 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1295
+// entity 1299
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -70521,7 +70826,7 @@
 ( -591 -94 192 ) ( -591 -94 193 ) ( -591 -93 192 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1296
+// entity 1300
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -70562,7 +70867,7 @@
 ( -551 -94 192 ) ( -551 -94 193 ) ( -551 -93 192 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1297
+// entity 1301
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -70603,7 +70908,7 @@
 ( -711 118 192 ) ( -711 118 193 ) ( -711 119 192 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1298
+// entity 1302
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -70644,7 +70949,7 @@
 ( -551 118 192 ) ( -551 118 193 ) ( -551 119 192 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1299
+// entity 1303
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -70685,7 +70990,7 @@
 ( -509 118 192 ) ( -509 118 193 ) ( -509 119 192 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1300
+// entity 1304
 {
 "classname" "scenery"
 "_tb_layer" "772"
@@ -70726,7 +71031,7 @@
 ( -509 -98 192 ) ( -509 -98 193 ) ( -509 -97 192 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1301
+// entity 1305
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70767,7 +71072,7 @@
 ( 56 487 400 ) ( 56 487 401 ) ( 56 488 400 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1302
+// entity 1306
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70808,7 +71113,7 @@
 ( -304 475 400 ) ( -304 475 401 ) ( -304 476 400 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1303
+// entity 1307
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70849,7 +71154,7 @@
 ( -592 -73 400 ) ( -592 -73 401 ) ( -592 -72 400 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1304
+// entity 1308
 {
 "classname" "scenery"
 "_tb_layer" "773"
@@ -70890,16 +71195,17 @@
 ( -504 -109 400 ) ( -504 -109 401 ) ( -504 -108 400 ) office/cable_blue 0 0 0 1 1
 }
 }
-// entity 1305
+// entity 1309
 {
 "classname" "landscape"
 "origin" "0 0 -20"
 "flat" "8000"
 "_tb_layer" "68"
 }
-// entity 1306
+// entity 1310
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -70920,9 +71226,10 @@
 ( -1294 911 238 ) ( -1294 911 239 ) ( -1294 912 238 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1307
+// entity 1311
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -70943,9 +71250,10 @@
 ( -872 911 238 ) ( -872 911 239 ) ( -872 912 238 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1308
+// entity 1312
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -70966,9 +71274,10 @@
 ( -400 911 238 ) ( -400 911 239 ) ( -400 912 238 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1309
+// entity 1313
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -70989,9 +71298,10 @@
 ( 475 911 238 ) ( 475 911 239 ) ( 475 912 238 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1310
+// entity 1314
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71012,9 +71322,10 @@
 ( 981 911 238 ) ( 981 911 239 ) ( 981 912 238 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1311
+// entity 1315
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71035,9 +71346,10 @@
 ( 1439 911 238 ) ( 1439 911 239 ) ( 1439 912 238 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1312
+// entity 1316
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71076,9 +71388,10 @@
 ( 2199 -1061 305 ) ( 2199 -1061 306 ) ( 2199 -1060 305 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1313
+// entity 1317
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71099,9 +71412,10 @@
 ( -490 -1231 348 ) ( -490 -1231 349 ) ( -490 -1230 348 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1314
+// entity 1318
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71140,9 +71454,10 @@
 ( 335 -1395 397 ) ( 335 -1395 398 ) ( 335 -1394 397 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1315
+// entity 1319
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71181,9 +71496,10 @@
 ( -1384 -1257 306 ) ( -1384 -1257 307 ) ( -1384 -1256 306 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1316
+// entity 1320
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71204,9 +71520,10 @@
 ( 2317 -1382 389 ) ( 2317 -1382 390 ) ( 2317 -1381 389 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1317
+// entity 1321
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71227,9 +71544,10 @@
 ( 1674 -1429 336 ) ( 1674 -1429 337 ) ( 1674 -1428 336 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1318
+// entity 1322
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71268,9 +71586,10 @@
 ( 992 -1006 453 ) ( 992 -1006 454 ) ( 992 -1005 453 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1319
+// entity 1323
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71291,9 +71610,10 @@
 ( -1851 -974 282 ) ( -1851 -974 283 ) ( -1851 -973 282 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1320
+// entity 1324
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71314,9 +71634,10 @@
 ( -1999 -415 422 ) ( -1999 -415 423 ) ( -1999 -414 422 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1321
+// entity 1325
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71355,9 +71676,10 @@
 ( -2031 762 469 ) ( -2031 762 470 ) ( -2031 763 469 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1322
+// entity 1326
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71378,9 +71700,10 @@
 ( -2228 1341 459 ) ( -2228 1341 460 ) ( -2228 1342 459 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1323
+// entity 1327
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71419,9 +71742,10 @@
 ( -2003 210 468 ) ( -2003 210 469 ) ( -2003 211 468 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1324
+// entity 1328
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71460,9 +71784,10 @@
 ( -2328 1622 435 ) ( -2328 1622 436 ) ( -2328 1623 435 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1325
+// entity 1329
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71501,9 +71826,10 @@
 ( -1793 546 324 ) ( -1793 546 325 ) ( -1793 547 324 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1326
+// entity 1330
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71542,9 +71868,10 @@
 ( -1641 -515 439 ) ( -1641 -515 440 ) ( -1641 -514 439 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1327
+// entity 1331
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71583,9 +71910,10 @@
 ( -2099 1038 347 ) ( -2099 1038 348 ) ( -2099 1039 347 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1328
+// entity 1332
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71606,9 +71934,10 @@
 ( 2036 -427 348 ) ( 2036 -427 349 ) ( 2036 -426 348 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1329
+// entity 1333
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71647,9 +71976,10 @@
 ( 2189 57 337 ) ( 2189 57 338 ) ( 2189 58 337 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1330
+// entity 1334
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71670,9 +72000,10 @@
 ( 1996 919 352 ) ( 1996 919 353 ) ( 1996 920 352 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1331
+// entity 1335
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71711,9 +72042,10 @@
 ( 1879 1792 351 ) ( 1879 1792 352 ) ( 1879 1793 351 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1332
+// entity 1336
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71734,9 +72066,10 @@
 ( 2375 460 379 ) ( 2375 460 380 ) ( 2375 461 379 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1333
+// entity 1337
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71775,9 +72108,10 @@
 ( 2277 -164 294 ) ( 2277 -164 295 ) ( 2277 -163 294 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1334
+// entity 1338
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71816,9 +72150,10 @@
 ( 1852 1257 414 ) ( 1852 1257 415 ) ( 1852 1258 414 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1335
+// entity 1339
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71857,9 +72192,10 @@
 ( 2146 1822 311 ) ( 2146 1822 312 ) ( 2146 1823 311 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1336
+// entity 1340
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71898,9 +72234,10 @@
 ( 1166 2085 414 ) ( 1166 2085 415 ) ( 1166 2086 414 ) office/fir 0 0 0 1 1
 }
 }
-// entity 1337
+// entity 1341
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71921,9 +72258,10 @@
 ( -1849 2053 437 ) ( -1849 2053 438 ) ( -1849 2054 437 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1338
+// entity 1342
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71944,9 +72282,10 @@
 ( -2133 2199 334 ) ( -2133 2199 335 ) ( -2133 2200 334 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1339
+// entity 1343
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71967,9 +72306,10 @@
 ( -678 2143 358 ) ( -678 2143 359 ) ( -678 2144 358 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1340
+// entity 1344
 {
 "classname" "scenery"
+"looks" "none"
 "_tb_layer" "68"
 // brush 0
 {
@@ -71990,7 +72330,7 @@
 ( 2129 2165 357 ) ( 2129 2165 358 ) ( 2129 2166 357 ) office/leaves_round 0 0 0 1 1
 }
 }
-// entity 1341
+// entity 1345
 {
 "classname" "outside"
 "_tb_layer" "68"
@@ -72031,7 +72371,7 @@
 ( 326 752 168 ) ( 326 752 169 ) ( 326 753 168 ) office/metal_round 0 0 0 1 1
 }
 }
-// entity 1342
+// entity 1346
 {
 "classname" "scenery"
 "_tb_layer" "68"
@@ -72045,7 +72385,7 @@
 ( 330 761 175 ) ( 330 761 176 ) ( 330 762 175 ) office/led 0 0 0 1 1
 }
 }
-// entity 1343
+// entity 1347
 {
 "classname" "floor_text"
 "origin" "208 786 -15"
@@ -72055,7 +72395,7 @@
 "color" "1 1 1"
 "_tb_layer" "68"
 }
-// entity 1344
+// entity 1348
 {
 "classname" "walk_area"
 "_tb_layer" "68"
@@ -72069,7 +72409,7 @@
 ( 1420 660 420 ) ( 1420 660 421 ) ( 1420 661 420 ) office/area 0 0 0 1 1
 }
 }
-// entity 1345
+// entity 1349
 {
 "classname" "walk_area"
 "_tb_layer" "68"
@@ -72083,104 +72423,114 @@
 ( 1500 1860 200 ) ( 1500 1860 201 ) ( 1500 1861 200 ) office/area 0 0 0 1 1
 }
 }
-// entity 1346
+// entity 1350
 {
 "classname" "truck_path"
 "origin" "-5500 2420 -16"
 "step" "1"
 "_tb_layer" "68"
 }
-// entity 1347
+// entity 1351
 {
 "classname" "truck_path"
 "origin" "-76 2420 -16"
 "step" "2"
 "_tb_layer" "68"
 }
-// entity 1348
+// entity 1352
 {
 "classname" "truck_path"
 "origin" "-76 1640 -16"
 "step" "3"
 "_tb_layer" "68"
 }
-// entity 1349
+// entity 1353
 {
 "classname" "truck_path"
 "origin" "244 1400 -16"
 "step" "4"
 "_tb_layer" "68"
 }
-// entity 1350
+// entity 1354
 {
 "classname" "truck_path"
 "origin" "244 1110 -16"
 "step" "5"
 "_tb_layer" "68"
 }
-// entity 1351
+// entity 1355
 {
 "classname" "hiding_place"
 "origin" "-1312 288 209"
 "_tb_layer" "3"
 }
-// entity 1352
+// entity 1356
 {
 "classname" "hiding_place"
 "origin" "-416 0 209"
 "_tb_layer" "3"
 }
-// entity 1353
+// entity 1357
 {
 "classname" "hiding_place"
 "origin" "752 576 209"
 "_tb_layer" "3"
 }
-// entity 1354
+// entity 1358
 {
 "classname" "hiding_place"
 "origin" "1024 576 209"
 "_tb_layer" "3"
 }
-// entity 1355
+// entity 1359
 {
 "classname" "hiding_place"
 "origin" "1152 576 209"
 "_tb_layer" "3"
 }
-// entity 1356
+// entity 1360
 {
 "classname" "hiding_place"
 "origin" "1184 -112 209"
 "_tb_layer" "3"
 }
-// entity 1357
+// entity 1361
 {
 "classname" "hiding_place"
 "origin" "1040 352 209"
 "_tb_layer" "3"
 }
-// entity 1358
+// entity 1362
 {
 "classname" "hiding_place"
 "origin" "-400 -112 209"
 "_tb_layer" "3"
 }
-// entity 1359
+// entity 1363
 {
 "classname" "hiding_place"
 "origin" "-608 -160 208"
 "_tb_layer" "3"
 }
-// entity 1360
+// entity 1364
 {
 "classname" "hiding_place"
 "origin" "560 -304 209"
 "_tb_layer" "3"
 }
-// entity 1361
+// entity 1365
 {
 "classname" "hiding_place"
 "origin" "800 -160 208"
 "_tb_layer" "3"
+}
+// entity 1366
+{
+"classname" "floor_text"
+"origin" "0 0 422"
+"angle" "270"
+"text" "Kayentis"
+"size" "590"
+"color" "0 0.07 0.5"
+"_tb_layer" "68"
 }

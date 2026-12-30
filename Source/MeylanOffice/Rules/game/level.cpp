@@ -39,24 +39,39 @@ Label label_from(const MapEntity& entity) {
     return label;
 }
 
-// Draws a model in place of the blocks of a piece of furniture: stretched to fill the box around
-// them, its front turned to "angle" (0, 90, 180 or 270: east, north, west or south).
-void add_model(Level& level, const Model& model, const MapEntity& entity, const Materials& materials) {
+// Around the blocks of the entity, its front turned to "angle" (0, 90, 180 or 270: east, north, west or
+// south). A "height" replaces the one of the blocks.
+ModelPlace place_of(const std::string& name, const MapEntity& entity, const Materials& materials) {
+    if (entity.blocks.empty()) throw std::runtime_error("\"" + name + "\" needs blocks: they are what is solid");
     Vec3 low = entity.blocks[0].min, high = entity.blocks[0].max;
     for (const MapBlock& block : entity.blocks)
         for (int axis = 0; axis < 3; ++axis) {
             low[axis] = std::min(low[axis], block.min[axis]);
             high[axis] = std::max(high[axis], block.max[axis]);
         }
-    float degrees = 0;
+    float degrees = 0, height = 0;
     std::istringstream(entity.property("angle")) >> degrees;
+    std::istringstream(entity.property("height")) >> height;
     const int quarters = ((static_cast<int>(std::lround(degrees / 90)) % 4) + 4) % 4;
     if (std::abs(degrees - 90 * std::round(degrees / 90)) > 0.5f) throw std::runtime_error("the angle of a model is 0, 90, 180 or 270");
+    Vec3 room = high - low;
+    if (height > 0) room.y = MapLoader::metres(height);
+    ModelPlace place;
+    place.name = name;
+    place.base = {(low.x + high.x) / 2, low.y, (low.z + high.z) / 2};
+    place.size = quarters % 2 == 1 ? Vec3{room.z, room.y, room.x} : room;
+    place.yaw = static_cast<float>(quarters) * 1.5707963f;
+    place.color = materials.find(entity.blocks[0].material).color;
+    return place;
+}
+
+// Draws a model in place of the blocks of a piece of furniture: stretched to fill the box around them.
+void add_model(Level& level, const Model& model, const MapEntity& entity, const Materials& materials) {
+    ModelPlace place = place_of(entity.property("model"), entity, materials);
+    const int quarters = static_cast<int>(std::lround(place.yaw / 1.5707963f));
     constexpr float kCos[] = {1, 0, -1, 0}, kSin[] = {0, 1, 0, -1};
     const float c = kCos[quarters], s = kSin[quarters];
-    const Vec3 room = high - low;
-    const bool sideways = quarters % 2 == 1;
-    const Vec3 scale{(sideways ? room.z : room.x) / model.size.x, room.y / model.size.y, (sideways ? room.x : room.z) / model.size.z};
+    const Vec3 scale{place.size.x / model.size.x, place.size.y / model.size.y, place.size.z / model.size.z};
     // North is -z: a quarter turn to the left takes +x there.
     const auto turned = [&](Vec3 v) { return Vec3{v.x * c + v.z * s, v.y, v.z * c - v.x * s}; };
 
@@ -65,9 +80,10 @@ void add_model(Level& level, const Model& model, const MapEntity& entity, const 
         const std::string other = entity.property("material." + name);  // another color for this one
         paints.push_back(materials.find(other.empty() ? "model_" + name : other));
     }
-    const Vec3 base{(low.x + high.x) / 2, low.y, (low.z + high.z) / 2};
-    level.furniture.push_back({entity.property("model"), base, sideways ? Vec3{room.z, room.y, room.x} : room,
-                               static_cast<float>(quarters) * 1.5707963f, level.models.size(), model.corners.size()});
+    const Vec3 base = place.base;
+    place.first = level.models.size();
+    place.count = model.corners.size();
+    level.furniture.push_back(place);
     for (const Model::Corner& corner : model.corners) {
         const Vec3 p = corner.position, n = corner.normal;
         const Material& paint = paints[corner.material];
@@ -105,9 +121,11 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
         const std::string model = kind == "furniture" ? entity.property("model") : "";
         if (!model.empty()) {
             if (!models) throw std::runtime_error("no folder to find the model \"" + model + "\" in");
-            if (entity.blocks.empty()) throw std::runtime_error("a furniture with a model needs blocks: they are what is solid");
             add_model(level, models->find(model), entity, materials);
         }
+        // "looks": what to draw in place of these blocks; "none" when it is drawn with others.
+        const std::string looks = kind == "outside" || kind == "scenery" ? entity.property("looks") : "";
+        if (!looks.empty() && looks != "none") level.outdoors.push_back(place_of(looks, entity, materials));
         for (const MapBlock& block : entity.blocks) {
             const Material material = materials.find(block.material);
             const Vec3 size = block.max - block.min;
@@ -116,7 +134,7 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             if (material.shape == Shape::Round) bevel = Box{block.min, block.max, material.color}.rounded(material.round).bevel;
             else if (material.shape == Shape::Box && kind == "furniture") bevel = std::min(kBevel, thinnest / 4);
             boxes.push_back({block.min, block.max, material.color, material.tiled, material.surface, material.glass,
-                             material.panels, bevel, material.shape, !model.empty()});
+                             material.panels, bevel, material.shape, !model.empty() || !looks.empty()});
         }
         if (kind == "info_player_start") {
             level.player_start = MapLoader::position(entity.property("origin"));

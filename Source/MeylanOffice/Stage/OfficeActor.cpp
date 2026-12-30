@@ -11,6 +11,7 @@
 #include "ProceduralMeshComponent.h"
 #include "Stage/BlockMesh.h"
 #include "Stage/FurnitureLibrary.h"
+#include "Stage/OutdoorLibrary.h"
 #include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
 
@@ -60,6 +61,7 @@ void AOfficeActor::Build()
 
 	AddCubes();
 	AddFurniture();
+	AddOutdoors();
 	AddFurnitureWalls();
 	AddShapes();
 	AddLabels();
@@ -145,14 +147,37 @@ void AOfficeActor::AddFurniture()
 	for (const auto& [Place, Group] : Groups) Group->RegisterComponent();
 }
 
+void AOfficeActor::AddOutdoors()
+{
+	TMap<TTuple<UStaticMesh*, FIntPoint, FLinearColor>, UInstancedStaticMeshComponent*> Groups;
+	TMap<FString, int32> Numbers;
+	for (const ModelPlace& Where : Map.outdoors)
+		for (const FOutdoorLibrary::FPiece& Piece : FOutdoorLibrary::Pieces(Where, Numbers.FindOrAdd(UTF8_TO_TCHAR(Where.name.c_str()))++))
+		{
+			const FLinearColor Color = Piece.bPainted ? FLinearColor(FUnits::Color(Where.color)) : FLinearColor::White;
+			UInstancedStaticMeshComponent*& Group = Groups.FindOrAdd({Piece.Mesh, Square(Where.base), Color});
+			if (!Group)
+			{
+				Group = AddGroup(Piece.Mesh, false);
+				for (int32 Slot = 0; Piece.bPainted && Slot < Piece.Mesh->GetStaticMaterials().Num(); ++Slot)
+					if (UMaterialInterface* Paint = FOutdoorLibrary::Paint(*Piece.Mesh, Slot, Color, this)) Group->SetMaterial(Slot, Paint);
+			}
+			// The light that bounces on leaves costs a lot and is hardly seen.
+			if (Where.name != "car") Group->bAffectDynamicIndirectLighting = Group->bAffectDistanceFieldLighting = false;
+			Group->AddInstance(Piece.Place);
+		}
+	for (const auto& [Key, Group] : Groups) Group->RegisterComponent();
+}
+
 // The blocks that a model hides stop the bodies that fall.
 void AOfficeActor::AddFurnitureWalls()
 {
 	UInstancedStaticMeshComponent* Group = AddGroup(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/SM_Block.SM_Block")), true);
 	Group->SetVisibility(false);
-	for (const Box& Block : Map.boxes)
-		if (Block.hidden)
-			Group->AddInstance(FTransform(FQuat::Identity, FUnits::Place((Block.min + Block.max) * 0.5f), FUnits::Size(Block.max - Block.min) / 100.0));
+	for (const auto* Blocks : {&Map.boxes, &Map.outside})
+		for (const Box& Block : *Blocks)
+			if (Block.hidden)
+				Group->AddInstance(FTransform(FQuat::Identity, FUnits::Place((Block.min + Block.max) * 0.5f), FUnits::Size(Block.max - Block.min) / 100.0));
 	Group->RegisterComponent();
 }
 

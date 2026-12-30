@@ -428,7 +428,7 @@ void rooms_are_lit() {
     const LightFinder finder(level, normalize({0.35f, 0.8f, -0.5f}));
     for (const Label& label : level.labels) {
         const Vec3 p = label.position;
-        if (label.text == "ENTRANCE") continue;  // outside
+        if (label.text == "ENTRANCE" || p.y > 6) continue;  // outside, or on the roof
         CHECK(std::any_of(finder.lights().begin(), finder.lights().end(), [&](const RoomLight& light) {
             return light.kind == RoomLight::Kind::Panel && p.x > light.min.x && p.x < light.max.x && p.y > light.min.y &&
                    p.y < light.max.y && p.z > light.min.z && p.z < light.max.z;
@@ -850,6 +850,32 @@ void voices_have_words() {
     CHECK(words.text("shot", 1).empty());
 }
 
+// The cars and the plants have finer models; their blocks still stop the player, without being drawn.
+void outdoors_have_models() {
+    const Level& level = meylan();
+    std::map<std::string, int> count;
+    for (const ModelPlace& place : level.outdoors) {
+        ++count[place.name];
+        CHECK(place.size.x > 0 && place.size.y > 0.5f && place.size.z > 0 && place.base.y < 0);
+        if (place.name == "car") CHECK(place.size.x > 4 && place.size.z < 2 && std::abs(std::cos(place.yaw)) < 0.01f);
+        if (place.name == "tree" || place.name == "fir") CHECK(place.size.y > 3 && place.size.y < 15);
+    }
+    CHECK(count["car"] == 24 && count["fir"] == 159 && count["tree"] == 37 && count["hedge"] == 6 && count.size() == 4);
+    const auto hidden = [](const Box& box) { return box.hidden; };
+    CHECK(std::count_if(level.outside.begin(), level.outside.end(), hidden) > 24 * 13);
+    const Label& roof = level.labels.back();
+    CHECK(roof.text == "Kayentis" && roof.position.y > 6.52f && roof.position.y < 6.7f && roof.color.z > roof.color.x);
+
+    std::istringstream wrong(R"({ "classname" "outside" "looks" "car" })");
+    bool refused = false;
+    try {
+        Level::build(MapLoader(wrong, "test").load(), Materials());
+    } catch (const std::runtime_error&) {
+        refused = true;
+    }
+    CHECK(refused);  // nothing would stop the player there
+}
+
 void looks_follow_the_game() {
     Game game(office());
     game.update({}, kStep);
@@ -877,6 +903,7 @@ int main() {
     names_go_both_ways();
     looks_follow_the_game();
     voices_have_words();
+    outdoors_have_models();
     dice_are_fair();
     routes_turn_aside();
     stories_are_different();

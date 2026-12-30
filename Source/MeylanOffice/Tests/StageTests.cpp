@@ -12,6 +12,7 @@
 #include "ProceduralMeshComponent.h"
 #include "Stage/CharacterView.h"
 #include "Stage/FurnitureLibrary.h"
+#include "Stage/OutdoorLibrary.h"
 #include "Stage/OfficeActor.h"
 #include "Stage/PartsView.h"
 #include "Stage/SurfaceLibrary.h"
@@ -122,6 +123,29 @@ bool FFurnitureTest::RunTest(const FString&)
 		const FVector Room = FVector(bSideways ? Where.size.x : Where.size.z, bSideways ? Where.size.z : Where.size.x, Where.size.y) * 100;
 		TestEqual(Name + TEXT(" fills its room"), Whole.GetSize(), Room, 0.5f);
 		TestEqual(Name + TEXT(" is in its place"), Whole.GetCenter(), Base + FVector(0, 0, Room.Z / 2), 0.5f);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOutdoorTest, "Meylan.Stage.Outdoors", Flags)
+bool FOutdoorTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	int32 Number = 0;
+	for (const ModelPlace& Where : Office->GetLevel().outdoors)
+	{
+		const FString Name = UTF8_TO_TCHAR(Where.name.c_str());
+		const TArray<FOutdoorLibrary::FPiece> Pieces = FOutdoorLibrary::Pieces(Where, Number++);
+		if (!TestFalse(Name + TEXT(" has a mesh"), Pieces.IsEmpty())) continue;
+		FBox Whole(ForceInit);
+		for (const FOutdoorLibrary::FPiece& Piece : Pieces) Whole += Piece.Mesh->GetBoundingBox().TransformBy(Piece.Place);
+		const FVector Base = FUnits::Place(Where.base);
+		TestTrue(Name + TEXT(" stands on the ground"), FMath::Abs(Whole.Min.Z - Base.Z) < 30);  // some branches go into the grass
+		if (Name != TEXT("car")) continue;
+		TestTrue(TEXT("the car is between its lines"), FMath::Abs(Whole.GetCenter().X - Base.X) < 15 && FMath::Abs(Whole.GetCenter().Y - Base.Y) < 15 && Whole.GetSize().Y < 220);
+		TestTrue(TEXT("and painted"), FOutdoorLibrary::Paint(*Pieces[0].Mesh, 1, FLinearColor::Red, Office) != nullptr);
+		TestTrue(TEXT("on four wheels"), Pieces.Num() == 6);
 	}
 	return true;
 }

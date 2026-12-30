@@ -33,6 +33,7 @@ private:
 	void Build();
 	void AddCubes();
 	void AddFurniture();
+	void AddOutdoors();
 	void AddFurnitureWalls();
 	UInstancedStaticMeshComponent* AddGroup(class UStaticMesh* Mesh, bool bStops);
 	void AddShapes();
