@@ -1,4 +1,4 @@
-# What Lolo and the player say. The game shows these lines, tools/make_voices.py records them:
+# What Lolo, the player and the boss of the hackers say. The game shows these lines, tools/make_voices.py records them:
 # run it again after a change here, then tools/make_assets.sh import
 
 # The player jumps from the helicopter.
@@ -77,3 +77,21 @@ We did it! The passwords are safe! Coffee for everyone! Except the hackers!
 
 [lolo_lost]
 Nooo! Change all the passwords! All of them! Even the one for the coffee machine!
+
+# The boss of the hackers gets out of the last truck.
+[boss_here]
+I am the root. And tonight, I want full access.
+Enough! Must I do everything myself? Bring me the little one!
+Good evening. I am here to uninstall your head of I.T.
+You have beaten my interns. Now meet the management.
+
+# While the boss is there.
+[boss_taunt]
+Your firewall is a picket fence!
+I eat bullets for breakfast! With a little oat milk.
+I read all your emails! They are so boring!
+Come out, little Lolo! I only have one question. It has twelve characters.
+Nice gun! Did it come with a warranty?
+I have been in your printer for years! It was me! The paper jam was me!
+My mother is very proud of my certificates!
+Resistance is futile! And also a bit rude!

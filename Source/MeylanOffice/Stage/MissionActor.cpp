@@ -104,7 +104,7 @@ void AMissionActor::ShowPeople(float Seconds)
 			View = NewObject<UCharacterView>(this);
 			View->SetupAttachment(RootComponent);
 			View->RegisterComponent();
-			View->DressHacker(Office->GetSurfaces());
+			View->DressHacker(Who.kind, Office->GetSurfaces());
 		}
 		View->Show(Who, Seconds);
 	}
@@ -144,5 +144,8 @@ void AMissionActor::PlaySounds(float Seconds)
 {
 	if (Tour.IsFrozen()) return;
 	for (const SoundCue& Cue : Director.listen(*Rules, Seconds, Sounds->IsTalking())) Sounds->Play(Cue);
-	if (Rules->mission()) Sounds->MoveLolo(SoundDirector::mouth(*Rules->mission()));
+	if (!Rules->mission()) return;
+	Sounds->MoveLolo(SoundDirector::mouth(*Rules->mission()));
+	const Hacker* Boss = Rules->mission()->boss();
+	Sounds->MoveBoss(Boss ? std::optional(SoundDirector::mouth(*Boss)) : std::nullopt);
 }

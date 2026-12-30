@@ -33,12 +33,14 @@ UCharacterView::UCharacterView()
 	bCastDynamicShadow = true;
 }
 
-void UCharacterView::DressHacker(USurfaceLibrary& Surfaces)
+void UCharacterView::DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces)
 {
 	SetSkeletalMesh(Load<USkeletalMesh>(TEXT("Meshes/SKM_Manny_Simple")));
 	Walking = Load<UBlendSpace>(TEXT("Anims/Unarmed/BS_Idle_Walk_Run"));
-	Paint(FLinearColor(0.02f, 0.023f, 0.03f), 0.75f);
-	WearHead(CharacterModel::hacker(), Surfaces);
+	const CharacterModel Drawn = CharacterModel::hacker(Kind);
+	Paint(FLinearColor(Drawn.clothes().x, Drawn.clothes().y, Drawn.clothes().z), 0.75f);
+	Wear(Drawn, Surfaces);
+	SetRelativeScale3D(FVector(HackerSpec::of(Kind).size));
 }
 
 void UCharacterView::DressLolo(USurfaceLibrary& Surfaces)
@@ -49,27 +51,37 @@ void UCharacterView::DressLolo(USurfaceLibrary& Surfaces)
 	for (const TCHAR* Name : {TEXT("01"), TEXT("02")}) Punches.Add(Load<UAnimSequence>(FString(TEXT("Anims/Unarmed/Attack/MM_Attack_")) + Name));
 	Crouching = Load<UAnimSequence>(TEXT("Anims/Unarmed/Jump/MM_Land"));
 	Paint(FLinearColor(0.35f, 0.52f, 0.85f), 0.7f);
-	WearHead(CharacterModel::lolo(), Surfaces);
+	Wear(CharacterModel::lolo(), Surfaces);
 }
 
-void UCharacterView::WearHead(const CharacterModel& Drawn, USurfaceLibrary& Surfaces)
+void UCharacterView::Wear(const CharacterModel& Drawn, USurfaceLibrary& Surfaces)
 {
-	FBlockMesh Triangles;
-	if (Drawn.face()) Triangles.Add(*Drawn.face(), true);
-	for (const Box& Block : Drawn.boxes()) Triangles.Add(Block);
-	Head = NewObject<UProceduralMeshComponent>(GetOwner(), NAME_None, RF_Transient);
-	Head->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Triangles.Show(*Head, Surfaces);
-	const FName Neck = TEXT("neck_02");
-	const FReferenceSkeleton& Bones = GetSkeletalMeshAsset()->GetRefSkeleton();
-	FTransform InBody = FTransform::Identity;
-	for (int32 Bone = Bones.FindBoneIndex(Neck); Bone != INDEX_NONE; Bone = Bones.GetParentIndex(Bone)) InBody *= Bones.GetRefBonePose()[Bone];
-	// The space of the head looks along +X, the one of the mannequin along +Y.
-	const FTransform Drawing(Ahead.Inverse(), FVector(0, 0, InBody.GetLocation().Z - 144));
-	Head->SetupAttachment(this, Neck);
-	Head->SetRelativeTransform(Drawing.GetRelativeTransform(InBody));
-	Head->RegisterComponent();
+	FBlockMesh OnNeck, OnChest;
+	if (Drawn.face()) OnNeck.Add(*Drawn.face(), true);
+	for (const Box& Block : Drawn.boxes()) OnNeck.Add(Block);
+	Attach(OnNeck, TEXT("neck_02"), Surfaces);
 	HideBoneByName(TEXT("head"), PBO_None);
+	if (Drawn.chest().empty()) return;
+	for (const Box& Block : Drawn.chest()) OnChest.Add(Block);
+	Attach(OnChest, TEXT("spine_04"), Surfaces);
+}
+
+void UCharacterView::Attach(const FBlockMesh& Triangles, FName Bone, USurfaceLibrary& Surfaces)
+{
+	const FReferenceSkeleton& Bones = GetSkeletalMeshAsset()->GetRefSkeleton();
+	const auto PlaceOf = [&](FName Name) {
+		FTransform InBody = FTransform::Identity;
+		for (int32 I = Bones.FindBoneIndex(Name); I != INDEX_NONE; I = Bones.GetParentIndex(I)) InBody *= Bones.GetRefBonePose()[I];
+		return InBody;
+	};
+	UProceduralMeshComponent* Worn = NewObject<UProceduralMeshComponent>(GetOwner(), NAME_None, RF_Transient);
+	Worn->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Triangles.Show(*Worn, Surfaces);
+	// The space of the drawing looks along +X, the one of the mannequin along +Y; its neck is 144 cm high.
+	const FTransform Drawing(Ahead.Inverse(), FVector(0, 0, PlaceOf(TEXT("neck_02")).GetLocation().Z - 144));
+	Worn->SetupAttachment(this, Bone);
+	Worn->SetRelativeTransform(Drawing.GetRelativeTransform(PlaceOf(Bone)));
+	Worn->RegisterComponent();
 }
 
 void UCharacterView::Paint(FLinearColor Color, float Roughness)
@@ -139,7 +151,7 @@ void UCharacterView::Walk(const Character& Body, float Seconds)
 		SetPlayRate(1);
 		PlayAnimation(Walking, true);
 	}
-	if (UAnimSingleNodeInstance* Node = GetSingleNodeInstance()) Node->SetBlendSpacePosition(FVector(0, Speed, 0));  // direction, then speed
+	if (UAnimSingleNodeInstance* Node = GetSingleNodeInstance()) Node->SetBlendSpacePosition(FVector(0, Speed / GetComponentScale().X, 0));  // direction, then speed: long legs make fewer steps
 }
 
 void UCharacterView::Play(UAnimSequence* Animation)

@@ -104,6 +104,63 @@ void hackers_are_hit() {
     CHECK(!mission.shoot(at_body, {0, 0, -1}, 9, kBullet));  // already down
 }
 
+// Each wave brings new kinds of hackers, and the boss comes last.
+void hackers_are_different() {
+    Mission mission(meylan());
+    std::map<int, std::vector<HackerKind>> waves;
+    int seen = 0;
+    for (int i = 0; i < 9000 && mission.state() == Mission::State::Playing; ++i) {
+        mission.update(1.0f / 30);
+        for (const Hacker& hacker : mission.hackers())
+            if (hacker.number == seen) {
+                CHECK(hacker.health == hacker.spec().health);
+                waves[mission.wave()].push_back(hacker.kind);
+                ++seen;
+            }
+        CHECK((mission.boss() != nullptr) == std::any_of(mission.hackers().begin(), mission.hackers().end(), [](const Hacker& h) { return h.kind == HackerKind::Boss && h.alive(); }));
+        shoot_everybody(mission);
+    }
+    const auto count = [&](int wave, HackerKind kind) { return std::count(waves[wave].begin(), waves[wave].end(), kind); };
+    CHECK(waves[1].size() == 3 && waves[2].size() == 5 && waves[3].size() == 7 && waves[4].size() == 9);
+    CHECK(count(1, HackerKind::Regular) == 3);
+    CHECK(count(2, HackerKind::Runner) > 0 && count(2, HackerKind::Brute) == 0);
+    CHECK(count(3, HackerKind::Brute) > 0 && count(3, HackerKind::Boss) == 0);
+    CHECK(count(4, HackerKind::Boss) == 1 && waves[4].back() == HackerKind::Boss);
+
+    const auto& of = HackerSpec::of;
+    CHECK(of(HackerKind::Runner).speed > 1 && of(HackerKind::Runner).health < 100);
+    CHECK(of(HackerKind::Brute).speed < 1 && of(HackerKind::Brute).health > 200 && of(HackerKind::Boss).health > 1000);
+}
+
+// The boss drops Lolo before being down, and does not take them again at once.
+void boss_lets_go() {
+    Mission mission(meylan());
+    for (int i = 0; i < 15000 && mission.state() == Mission::State::Playing; ++i) {
+        mission.update(1.0f / 30);
+        const Hacker* boss = mission.boss();
+        if (boss && boss->carries_lolo) break;
+        for (const Hacker& hacker : mission.hackers())
+            if (hacker.kind != HackerKind::Boss && hacker.alive()) mission.shoot(hacker.body.feet() + Vec3{0, 1, 1}, {0, 0, -1}, 2, {999, 999});
+    }
+    const Hacker* boss = mission.boss();
+    CHECK(boss && boss == mission.kidnapper());
+    if (!boss) return;
+    const auto hit = [&](float height) { return mission.shoot(boss->body.feet() + Vec3{0, height, 1}, {0, 0, -1}, 2, kBullet); };
+    const int health = boss->health;  // Lolo has punched a little
+    CHECK(!hit(2.3f) && hit(1.9f));  // taller than the others
+    CHECK(boss->health == health - 100 && mission.kidnapper() == boss);
+    hit(1);
+    hit(1);
+    CHECK(mission.kidnapper() == boss);
+    hit(1);
+    hit(1);
+    CHECK(!mission.kidnapper() && boss->alive());
+    const Vec3 before = boss->body.feet();
+    for (int i = 0; i < 30; ++i) mission.update(1.0f / 30);
+    const Vec3 after = mission.boss()->body.feet();
+    CHECK(before.x == after.x && before.z == after.z && !mission.kidnapper());
+}
+
 // The truck follows its path, parks in the last place, and nobody can stand in it.
 void truck_comes_and_goes() {
     Truck truck({{0, 0, 0}, {0, 0, -40}, {30, 0, -40}});
@@ -219,6 +276,8 @@ void mission_tests() {
     lolo_is_set_free_and_goes_home();
     lolo_is_saved_after_all_the_waves();
     hackers_are_hit();
+    hackers_are_different();
+    boss_lets_go();
     truck_comes_and_goes();
     lolo_hides_and_punches();
     dice_are_fair();

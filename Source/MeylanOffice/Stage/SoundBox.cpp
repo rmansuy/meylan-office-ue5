@@ -14,7 +14,7 @@ void USoundBox::Play(const SoundCue& Cue)
 	int32 Number = 0;
 	USoundWave* Sound = Pick(UTF8_TO_TCHAR(Cue.name.c_str()), Number);
 	if (!Sound) return;
-	if (Cue.voice()) (Cue.hero ? HeroWords : LoloWords) = UTF8_TO_TCHAR(Lines.text(Cue.name, Number).c_str());
+	if (Cue.voice()) (Cue.hero ? HeroWords : Cue.boss ? BossWords : LoloWords) = UTF8_TO_TCHAR(Lines.text(Cue.name, Number).c_str());
 	if (!Cue.place)
 	{
 		if (Cue.hero) HeroVoice = UGameplayStatics::SpawnSound2D(this, Sound, Cue.volume);
@@ -22,8 +22,9 @@ void USoundBox::Play(const SoundCue& Cue)
 		return;
 	}
 	if (Cue.lolo && LoloVoice) LoloVoice->Stop();
-	UAudioComponent* Voice = UGameplayStatics::SpawnSoundAtLocation(this, Sound, FUnits::Place(*Cue.place), FRotator::ZeroRotator, Cue.volume, 1, 0, GetFading(Cue.lolo));
+	UAudioComponent* Voice = UGameplayStatics::SpawnSoundAtLocation(this, Sound, FUnits::Place(*Cue.place), FRotator::ZeroRotator, Cue.volume, 1, 0, GetFading(Cue.voice()));
 	if (Cue.lolo) LoloVoice = Voice;
+	if (Cue.boss) BossVoice = Voice;
 }
 
 void USoundBox::MoveLolo(Vec3 Mouth)
@@ -31,14 +32,22 @@ void USoundBox::MoveLolo(Vec3 Mouth)
 	if (IsValid(LoloVoice) && LoloVoice->IsPlaying()) LoloVoice->SetWorldLocation(FUnits::Place(Mouth));
 }
 
+void USoundBox::MoveBoss(std::optional<Vec3> Mouth)
+{
+	if (!IsValid(BossVoice) || !BossVoice->IsPlaying()) return;
+	if (Mouth) BossVoice->SetWorldLocation(FUnits::Place(*Mouth));
+	else BossVoice->Stop();
+}
+
 bool USoundBox::IsTalking() const
 {
-	return (IsValid(LoloVoice) && LoloVoice->IsPlaying()) || (IsValid(HeroVoice) && HeroVoice->IsPlaying());
+	return (IsValid(LoloVoice) && LoloVoice->IsPlaying()) || (IsValid(HeroVoice) && HeroVoice->IsPlaying()) || (IsValid(BossVoice) && BossVoice->IsPlaying());
 }
 
 FString USoundBox::GetWords() const
 {
 	if (IsValid(HeroVoice) && HeroVoice->IsPlaying() && !HeroWords.IsEmpty()) return TEXT("YOU: ") + HeroWords;
+	if (IsValid(BossVoice) && BossVoice->IsPlaying() && !BossWords.IsEmpty()) return TEXT("THE ROOT: ") + BossWords;
 	if (IsValid(LoloVoice) && LoloVoice->IsPlaying() && !LoloWords.IsEmpty()) return TEXT("LOLO: ") + LoloWords;
 	return FString();
 }

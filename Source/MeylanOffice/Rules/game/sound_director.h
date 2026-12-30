@@ -14,8 +14,9 @@ struct SoundCue {
     float volume = 1;
     bool lolo = false;  // said by Lolo: stops what Lolo was saying
     bool hero = false;  // said by the player
+    bool boss = false;  // said by the boss of the hackers
 
-    bool voice() const { return lolo || hero; }
+    bool voice() const { return lolo || hero || boss; }
 };
 
 // Decides what is heard, by comparing the game with what it was one frame before.
@@ -26,6 +27,7 @@ public:
     std::vector<SoundCue> listen(const Game& game, float dt, bool talking);
 
     static Vec3 mouth(const Mission& mission);  // where Lolo talks from
+    static Vec3 mouth(const Hacker& hacker);
 
 private:
     void remember(const Game& game);
@@ -54,6 +56,8 @@ private:
     Arrival::Phase phase_ = Arrival::Phase::Landed;
     Mission::State state_ = Mission::State::Playing;
 
+    bool boss_known_ = false;       // they have said who they are
+    bool boss_talks_next_ = false;  // Lolo and the boss take turns
     float stride_ = 0;   // metres walked by the player since the last step
     float silence_ = 0;  // seconds before Lolo talks again
     float rotor_ = 0, engine_ = 0;  // seconds before they are heard again: short sounds, one after the other

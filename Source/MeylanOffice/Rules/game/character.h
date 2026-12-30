@@ -16,9 +16,10 @@ public:
     void look_at(Vec3 place);
     void look_to(float yaw) { yaw_ = yaw; }
 
-    // Distance along the ray to the head or to the body, if the ray hits them.
-    std::optional<float> head_hit(Vec3 origin, Vec3 direction) const;
-    std::optional<float> body_hit(Vec3 origin, Vec3 direction) const;
+    // Distance along the ray to the head or to the body, if the ray hits them. size: 1 for somebody
+    // of 1.85 m.
+    std::optional<float> head_hit(Vec3 origin, Vec3 direction, float size = 1) const;
+    std::optional<float> body_hit(Vec3 origin, Vec3 direction, float size = 1) const;
 
     Vec3 feet() const { return feet_; }
     int point() const { return point_; }        // of the grid, where they are or are going to

@@ -21,7 +21,8 @@ public:
 	void LoadWords(const FString& File);
 	void Play(const SoundCue& Cue);
 	void MoveLolo(Vec3 Mouth);
-	bool IsTalking() const;  // Lolo or the player
+	void MoveBoss(std::optional<Vec3> Mouth);  // none: they do not talk any more
+	bool IsTalking() const;  // Lolo, the player or the boss
 	FString GetWords() const;  // what is being said, and by whom; empty when nobody talks
 
 private:
@@ -36,8 +37,10 @@ private:
 	TObjectPtr<UAudioComponent> LoloVoice;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> HeroVoice;
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> BossVoice;
 
 	TMap<FString, TArray<int32>> ByName;
 	VoiceLines Lines;
-	FString LoloWords, HeroWords;
+	FString LoloWords, HeroWords, BossWords;
 };

@@ -106,7 +106,7 @@ void Lolo::fight(std::vector<Hacker>& hackers, float dt) {
     body_.look_at(closest->body.feet());
     closest->health = std::max(0, closest->health - kPunch);
     closest->hurt = 1;
-    closest->stunned = kStun;
+    closest->stunned = std::max(closest->stunned, kStun * closest->spec().stun);
     punch_ = 1;
     ++punches_;
     rest_ = kBetweenPunches;

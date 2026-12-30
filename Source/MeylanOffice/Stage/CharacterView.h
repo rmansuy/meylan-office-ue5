@@ -22,7 +22,7 @@ class UCharacterView : public USkeletalMeshComponent
 public:
 	UCharacterView();
 
-	void DressHacker(USurfaceLibrary& Surfaces);
+	void DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces);
 	void DressLolo(USurfaceLibrary& Surfaces);  // with the picture of the face
 
 	void Show(const Hacker& Who, float Seconds);
@@ -33,8 +33,9 @@ private:
 	void Fall();  // the physics of Unreal move the body from there
 	void Play(UAnimSequence* Animation);
 	void Paint(FLinearColor Color, float Roughness);
-	// The head of the first game, on the neck of the mannequin.
-	void WearHead(const CharacterModel& Drawn, USurfaceLibrary& Surfaces);
+	// A head in place of the one of the mannequin, and what is worn on the chest.
+	void Wear(const CharacterModel& Drawn, USurfaceLibrary& Surfaces);
+	void Attach(const class FBlockMesh& Triangles, FName Bone, USurfaceLibrary& Surfaces);
 
 	UPROPERTY(Transient)
 	TObjectPtr<UBlendSpace> Walking;
@@ -46,8 +47,6 @@ private:
 	TObjectPtr<UAnimSequence> Crouching;
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimationAsset> Playing;
-	UPROPERTY(Transient)
-	TObjectPtr<UProceduralMeshComponent> Head;
 
 	FVector LastPlace = FVector::ZeroVector;
 	float Speed = 0;

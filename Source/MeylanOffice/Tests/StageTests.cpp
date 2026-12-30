@@ -250,7 +250,7 @@ bool FHackerFallsTest::RunTest(const FString&)
 	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
 	const Mission Story(Office->GetLevel());
 	UCharacterView* View = AddTo<UCharacterView>(*Office);
-	View->DressHacker(Office->GetSurfaces());
+	View->DressHacker(HackerKind::Regular, Office->GetSurfaces());
 
 	// Where Lolo works: there is a floor there.
 	Hacker Who;
@@ -275,6 +275,32 @@ bool FHackerFallsTest::RunTest(const FString&)
 	// Straight from the physics: without a screen, Unreal does not move the bones after them.
 	const double Lying = View->GetBodyInstance(TEXT("pelvis"))->GetUnrealWorldTransform().GetLocation().Z - Feet.Z;
 	TestTrue(FString::Printf(TEXT("it lies on the floor, not under it: %.0f cm"), Lying), Lying > 0 && Lying < 45);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHackerKindsTest, "Meylan.Stage.HackerKinds", Flags)
+bool FHackerKindsTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	const Mission Story(Office->GetLevel());
+	for (int32 I = 0; I < static_cast<int32>(HackerKind::Count); ++I)
+	{
+		Hacker Who;
+		Who.kind = static_cast<HackerKind>(I);
+		Who.body = Story.lolo().body();
+		Who.health = Who.spec().health;
+		UCharacterView* View = AddTo<UCharacterView>(*Office);
+		View->DressHacker(Who.kind, Office->GetSurfaces());
+		View->Show(Who, 1.0f / 60);
+		TArray<USceneComponent*> Worn;
+		View->GetChildrenComponents(true, Worn);
+		const FString Name = UTF8_TO_TCHAR(Who.spec().name);
+		TestEqual(Name + TEXT(" wears a head, and the strong ones something on the chest"), Worn.Num(), I < static_cast<int32>(HackerKind::Brute) ? 1 : 2);
+		const FBox Head = Worn[0]->Bounds.GetBox();
+		const double Eyes = FUnits::Place(Who.body.feet()).Z + 165 * Who.spec().size;
+		TestTrue(Name + TEXT(" is as tall as the shots expect"), Head.Min.Z < Eyes && Head.Max.Z > Eyes);
+	}
 	return true;
 }
 

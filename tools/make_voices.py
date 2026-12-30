@@ -1,4 +1,4 @@
-"""Makes the lines of Lolo and of the player: Import/sounds/<name>_<n>.wav.
+"""Makes the lines of Lolo, of the player and of the boss: Import/sounds/<name>_<n>.wav.
 
 Said by a voice of macOS, then made higher or deeper, and clearer: they must be understood over the
 helicopter and the shots. Usage: tools/make_voices.py [name ...], then tools/make_assets.sh import
@@ -31,7 +31,10 @@ TONES = {
     "lolo_relieved": (148, 1.08),
     "lolo_won": (150, 1.10),
     "lolo_lost": (155, 1.12),
+    "boss_here": (140, 0.88),
+    "boss_taunt": (150, 0.88),
 }
+VOICES = {"boss_here": "Ralph", "boss_taunt": "Ralph"}  # the others have VOICE
 
 
 def read_lines():
@@ -72,7 +75,7 @@ def record(name, take, speed, higher, line):
     with tempfile.TemporaryDirectory() as folder:
         said = Path(folder) / "said.wav"
         # The same samples played faster or slower: higher or deeper. The speed of the speech makes up for it.
-        subprocess.run(["say", "-v", VOICE, "-r", str(round(speed / higher)), "-o", said, "--file-format=WAVE",
+        subprocess.run(["say", "-v", VOICES.get(name, VOICE), "-r", str(round(speed / higher)), "-o", said, "--file-format=WAVE",
                         f"--data-format=LEI16@{round(RATE / higher)}", re.sub(r"(?<=[a-z][.!?]) ", PAUSE, line)], check=True)
         with wave.open(str(said)) as f:
             samples = array.array("h", f.readframes(f.getnframes()))

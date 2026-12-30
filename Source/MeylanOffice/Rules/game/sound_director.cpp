@@ -22,6 +22,8 @@ constexpr float kClose = 12.0f;        // Lolo sees the hackers and stands up to
 
 }  // namespace
 
+Vec3 SoundDirector::mouth(const Hacker& hacker) { return hacker.body.feet() + Vec3{0, 1.6f * hacker.spec().size, 0}; }
+
 Vec3 SoundDirector::mouth(const Mission& mission) { return mission.lolo().body().feet() + Vec3{0, kMouth, 0}; }
 
 std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool talking) {
@@ -112,7 +114,7 @@ void SoundDirector::hear_steps(const Game& game, std::vector<SoundCue>& cues) {
     for (std::size_t i = 0; i < walked_.size(); ++i)
         if (std::floor(hackers[i].body.walked() / kHackerStride) > std::floor(walked_[i] / kHackerStride)) {
             const Vec3 way = hackers[i].body.feet() - game.feet();
-            if (std::sqrt(dot(way, way)) < kStepsHeard) cues.push_back({"step", hackers[i].body.feet(), 0.35f});
+            if (std::sqrt(dot(way, way)) < kStepsHeard) cues.push_back({"step", hackers[i].body.feet(), hackers[i].spec().steps});
         }
 }
 
@@ -165,9 +167,22 @@ void SoundDirector::hear_mission(const Mission& mission, float dt, bool talking,
         return say("lolo_relieved", kBetweenLines);
 
     if (talking) return;
+    const Hacker* boss = mission.boss();
+    const auto boss_says = [&](const char* line) {
+        cues.push_back({line, mouth(*boss), 1, false, false, true});
+        boss_talks_next_ = false;
+        silence_ = kBetweenLines / 2;
+    };
+    if (boss && !boss_known_) {
+        boss_known_ = true;
+        return boss_says("boss_here");
+    }
+    boss_known_ = boss != nullptr;
     if (punched && silence_ < kBetweenLines / 2) return say("lolo_punch", kBetweenLines);
     silence_ -= dt;
     if (silence_ > 0) return;
+    if (boss && boss_talks_next_) return boss_says("boss_taunt");
+    boss_talks_next_ = true;
     if (kidnapped) return say("lolo_kidnapped", kBetweenCries);
     if (mission.wave() > 0 && mission.hackers_left() == 0) return;  // calm between two waves
 

@@ -1,25 +1,31 @@
 #include "game/mission.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 
 namespace {
 
-constexpr std::array kWaves{3, 5, 7, 9};  // hackers in each truck
+constexpr HackerKind kOne = HackerKind::Regular, kFast = HackerKind::Runner, kBig = HackerKind::Brute;
+
+// Who is in each truck, in the order they get out.
+const std::vector<HackerKind> kWaves[] = {
+    {kOne, kOne, kOne},
+    {kOne, kFast, kOne, kFast, kOne},
+    {kFast, kOne, kBig, kOne, kFast, kOne, kBig},
+    {kFast, kFast, kOne, kBig, kOne, kFast, kBig, kOne, HackerKind::Boss},
+};
 constexpr float kBeforeFirstWave = 1.0f;
 constexpr float kBetweenWaves = 3.0f;     // once the last truck is gone
 constexpr float kBetweenHackers = 1.2f;
 
-constexpr int kHealth = 100;
 constexpr float kHackerSpeed = 2.4f;
 constexpr float kFasterPerWave = 0.2f;
-constexpr float kCarryingSpeed = 1.7f;
 
 constexpr float kReach = 0.9f;          // to hold Lolo
-constexpr float kStruggle = 1.2f;       // seconds to hold Lolo before carrying them
+constexpr float kDropped = 1.5f;        // seconds before moving again, after dropping Lolo
 constexpr float kEscort = 1.4f;         // the others keep this distance from the kidnapper
 constexpr float kFieldLifetime = 0.4f;  // seconds between two searches of the way to Lolo
 constexpr float kBodyLifetime = 4.0f;
@@ -58,7 +64,7 @@ std::vector<Place> find_corners(const NavGrid& grid, const std::vector<Box>& roo
 
 }  // namespace
 
-int Mission::waves() { return static_cast<int>(kWaves.size()); }
+int Mission::waves() { return static_cast<int>(std::size(kWaves)); }
 
 Mission::Mission(const Level& level, std::uint32_t seed) : dice_(seed) {
     if (!level.lolo || level.truck_path.empty()) throw std::runtime_error("the mission needs lolo and a truck_path");
@@ -104,6 +110,11 @@ void Mission::restart() {
 
 const Hacker* Mission::kidnapper() const {
     const auto found = std::find_if(hackers_.begin(), hackers_.end(), [](const Hacker& h) { return h.carries_lolo; });
+    return found != hackers_.end() ? &*found : nullptr;
+}
+
+const Hacker* Mission::boss() const {
+    const auto found = std::find_if(hackers_.begin(), hackers_.end(), [](const Hacker& h) { return h.kind == HackerKind::Boss && h.alive(); });
     return found != hackers_.end() ? &*found : nullptr;
 }
 
@@ -158,7 +169,7 @@ void Mission::send_hackers(float dt) {
         if (truck_.state() != Truck::State::Away) return;
         wait_ -= dt;
         if (wait_ > 0) return;
-        to_send_ = kWaves[static_cast<std::size_t>(wave_++)];
+        to_send_ = static_cast<int>(kWaves[wave_++].size());
         truck_.come();
         return;
     }
@@ -166,12 +177,14 @@ void Mission::send_hackers(float dt) {
     wait_ -= dt;
     if (wait_ > 0) return;
 
+    const std::vector<HackerKind>& wave = kWaves[wave_ - 1];
     Hacker hacker;
+    hacker.kind = wave[wave.size() - static_cast<std::size_t>(to_send_)];
     hacker.body = Character(ground_->grid, ground_->truck.point);
     hacker.number = sent_;
     // Not all at the same speed, so that they do not walk in step.
-    hacker.speed = kHackerSpeed + kFasterPerWave * static_cast<float>(wave_ - 1) + dice_.between(0, 0.45f);
-    hacker.health = kHealth;
+    hacker.speed = (kHackerSpeed + kFasterPerWave * static_cast<float>(wave_ - 1) + dice_.between(0, 0.45f)) * hacker.spec().speed;
+    hacker.health = hacker.spec().health;
     // Many look at the desk first: everybody knows that Lolo works there.
     look_into(hacker, dice_.chance(0.4f) ? 0 : dice_.below(ground_->places.size()));
     hackers_.push_back(hacker);
@@ -196,7 +209,7 @@ void Mission::look_for_lolo(float dt) {
 }
 
 bool Mission::sees_lolo(const Hacker& hacker) const {
-    const Vec3 eyes = hacker.body.feet() + Vec3{0, kEyes, 0};
+    const Vec3 eyes = hacker.body.feet() + Vec3{0, kEyes * hacker.spec().size, 0};
     const Vec3 way = lolo_.chest() - eyes;
     const float away = length(way);
     if (to_lolo_[static_cast<std::size_t>(hacker.body.point())] < kHearing) return true;
@@ -211,7 +224,7 @@ bool Mission::sees_lolo(const Hacker& hacker) const {
 void Mission::move_hacker(Hacker& hacker, float dt) {
     const NavGrid& grid = ground_->grid;
     if (hacker.carries_lolo) {
-        const bool inside = hacker.body.walk(grid, ground_->truck.distances, kCarryingSpeed * dt);
+        const bool inside = hacker.body.walk(grid, ground_->truck.distances, hacker.spec().carrying * dt);
         lolo_.be_carried(hacker.body);
         if (inside) state_ = State::Lost;
         return;
@@ -233,8 +246,9 @@ void Mission::move_hacker(Hacker& hacker, float dt) {
     attacked_ = true;
     hacker.body.look_at(lolo_.body().feet());
     hacker.grabbing += dt;
-    if (hacker.grabbing < kStruggle) return;
+    if (hacker.grabbing < hacker.spec().struggle) return;
     hacker.carries_lolo = true;
+    hacker.shaken = 0;
     lolo_.be_carried(hacker.body);
 }
 
@@ -290,8 +304,8 @@ std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_dista
     float nearest = max_distance;
     for (Hacker& hacker : hackers_) {
         if (!hacker.alive()) continue;
-        const auto head = hacker.body.head_hit(origin, direction);
-        const auto body = hacker.body.body_hit(origin, direction);
+        const auto head = hacker.body.head_hit(origin, direction, hacker.spec().size);
+        const auto body = hacker.body.body_hit(origin, direction, hacker.spec().size);
         if (head && *head < nearest) {
             nearest = *head;
             hit = &hacker;
@@ -305,7 +319,13 @@ std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_dista
     }
     if (!hit) return std::nullopt;
     hit->hurt = 1;
-    hit->health = std::max(0, hit->health - damage.at(nearest, in_head));
-    if (!hit->alive()) hit->carries_lolo = false;  // Lolo is where the kidnapper was
+    const int taken = damage.at(nearest, in_head);
+    hit->health = std::max(0, hit->health - taken);
+    if (hit->carries_lolo) hit->shaken += taken;
+    if (hit->carries_lolo && (!hit->alive() || hit->shaken >= hit->spec().grip)) {
+        hit->carries_lolo = false;  // Lolo is where the kidnapper was
+        hit->grabbing = 0;
+        hit->stunned = kDropped;
+    }
     return nearest;
 }

@@ -131,7 +131,7 @@ void looks_follow_the_game() {
 
     CHECK(CharacterModel::lolo().face() && !CharacterModel::lolo().boxes().empty());
     CHECK(CharacterModel::place(Lolo(), true).m[13] > CharacterModel::place(Lolo(), false).m[13] + 1);  // on a shoulder
-    CHECK(!CharacterModel::hacker().face() && !CharacterModel::hacker().boxes().empty());
+    CHECK(!CharacterModel::hacker(HackerKind::Regular).face() && !CharacterModel::hacker(HackerKind::Regular).boxes().empty());
 
     const Mission mission(meylan());
     truck_stays_in_its_room(mission.truck());

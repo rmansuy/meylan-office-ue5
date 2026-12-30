@@ -49,6 +49,14 @@ void AMissionHud::DrawHUD()
 	DrawMessages(*Now, *Story);
 }
 
+void AMissionHud::DrawBoss(const Hacker& Boss)
+{
+	const double Half = Canvas->ClipY / 2, Width = Half * 0.9, Height = FMath::Max(4.0, Half * 0.022), Y = Half * 0.165, X = Canvas->ClipX / 2 - Width * 0.36;
+	DrawTextAt(UTF8_TO_TCHAR(Boss.spec().name), FVector2D(X - Half * 0.16, Y + Height / 2), 0.034f, Red);
+	DrawRect(FLinearColor(0, 0, 0, 0.6f), X, Y, Width, Height);
+	DrawRect(Red, X, Y, Width * Boss.health / Boss.spec().health, Height);
+}
+
 void AMissionHud::DrawWeapon(const Arsenal& Weapons)
 {
 	const WeaponSpec& Spec = Weapons.spec();
@@ -112,13 +120,14 @@ void AMissionHud::DrawMessages(const Game& Now, const Mission& Story)
 		return;
 	}
 	DrawLine(FString::Printf(TEXT("WAVE %d / %d   -   HACKERS: %d"), Story.wave(), Mission::waves(), Story.hackers_left()), 0.90f, 0.04f, White);
+	if (const Hacker* Boss = Story.boss()) DrawBoss(*Boss);
 	if (Story.kidnapper())
 	{
 		DrawLine(TEXT("LOLO IS BEING KIDNAPPED!"), 0.76f, 0.07f, Red);
 		DrawLine(TEXT("Stop them before the truck"), 0.64f, 0.035f, White);
 	}
 	else if (Story.attacked()) DrawLine(TEXT("LOLO IS UNDER ATTACK!"), 0.77f, 0.055f, Orange);
-	else if (Story.truck().state() == Truck::State::Arriving) DrawLine(TEXT("A truck is coming"), 0.78f, 0.045f, Orange);
+	else if (Story.truck().state() == Truck::State::Arriving) DrawLine(Story.wave() == Mission::waves() ? TEXT("The last truck is coming, with their boss") : TEXT("A truck is coming"), 0.78f, 0.045f, Orange);
 	else if (Story.hackers_left() == 0) DrawLine(TEXT("Wave beaten"), 0.78f, 0.045f, Green);
 }
 

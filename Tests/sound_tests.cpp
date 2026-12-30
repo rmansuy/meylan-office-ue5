@@ -40,6 +40,7 @@ void sounds_follow_the_story() {
                 CHECK(cue.volume > 0 && cue.volume <= 1);
                 CHECK(cue.lolo == cue.name.starts_with("lolo_") && (!cue.lolo || cue.place));
                 CHECK(cue.hero == cue.name.starts_with("hero_"));
+                CHECK(cue.boss == cue.name.starts_with("boss_") && (!cue.boss || cue.place));
                 if (!cue.voice()) continue;
                 CHECK(talking <= 0 || (cue.name != "lolo_help" && cue.name != "lolo_brave"));
                 talking = 3;
@@ -75,12 +76,36 @@ void sounds_follow_the_story() {
         CHECK(has_sound(name));
 }
 
+// They say who they are when they get out, then take turns with Lolo.
+void boss_talks() {
+    Game game(meylan());
+    SoundDirector director;
+    std::map<std::string, int> heard;
+    float talking = 0, seconds = 0;
+    for (; seconds < 400 && game.mission()->state() == Mission::State::Playing && heard["boss_taunt"] < 2; seconds += 1.0f / 30) {
+        game.update({}, 1.0f / 30);
+        for (const Hacker& hacker : game.mission()->hackers())  // all but the boss are down at once
+            if (hacker.kind != HackerKind::Boss && hacker.alive())
+                const_cast<Mission*>(game.mission())->shoot(hacker.body.feet() + Vec3{0, 1, 1}, {0, 0, -1}, 2, {999, 999});
+        talking -= 1.0f / 30;
+        for (const SoundCue& cue : director.listen(game, 1.0f / 30, talking > 0)) {
+            if (cue.boss) {
+                CHECK(talking <= 0 && game.mission()->boss() && has_sound(cue.name));
+                CHECK(cue.name == "boss_here" || heard["boss_here"] == 1);
+            }
+            ++heard[cue.name];
+            if (cue.voice()) talking = 2;
+        }
+    }
+    CHECK(heard["boss_here"] == 1 && heard["boss_taunt"] == 2);
+}
+
 // Each recording has its words, to show them on the screen.
 void voices_have_words() {
     const VoiceLines words = VoiceLines::load("Content/Data/voices.txt");
-    CHECK(words.all().size() == 9);
+    CHECK(words.all().size() == 11);
     for (const auto& [sound, lines] : words.all()) {
-        CHECK(sound.starts_with("lolo_") || sound.starts_with("hero_"));
+        CHECK(sound.starts_with("lolo_") || sound.starts_with("hero_") || sound.starts_with("boss_"));
         const auto recorded = [&](std::size_t n) { return std::filesystem::exists("Import/sounds/" + sound + "_" + std::to_string(n) + ".wav"); };
         for (std::size_t n = 1; n <= lines.size(); ++n) CHECK(recorded(n) && words.text(sound, n) == lines[n - 1]);
         CHECK(!recorded(lines.size() + 1));
@@ -93,5 +118,6 @@ void voices_have_words() {
 
 void sound_tests() {
     sounds_follow_the_story();
+    boss_talks();
     voices_have_words();
 }

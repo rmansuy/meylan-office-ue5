@@ -15,7 +15,8 @@
 
 // The story: hackers come in waves to kidnap Lolo, the head of IT, one truck for each wave. They
 // look for Lolo, who hides, flees and punches. The one who holds Lolo long enough carries them to
-// the truck. Shooting the kidnapper sets Lolo free.
+// the truck. Shooting the kidnapper enough sets Lolo free. The later the wave, the more kinds of
+// hackers in it: the last one ends with their boss.
 class Mission {
 public:
     enum class State { Playing, Won, Lost };
@@ -34,6 +35,7 @@ public:
     const Lolo& lolo() const { return lolo_; }
     const Truck& truck() const { return truck_; }
     const Hacker* kidnapper() const;  // null if Lolo is free
+    const Hacker* boss() const;  // null when they are not there, or down
     bool seen() const { return known_ > 0; }       // the hackers know where Lolo is
     bool attacked() const { return attacked_; }    // somebody holds Lolo, who struggles
     int wave() const { return wave_; }  // from 1; 0 before the first one

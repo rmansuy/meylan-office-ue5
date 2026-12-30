@@ -41,10 +41,10 @@ void Character::look_at(Vec3 place) {
     if (way.x != 0 || way.z != 0) yaw_ = std::atan2(way.x, -way.z);
 }
 
-std::optional<float> Character::head_hit(Vec3 origin, Vec3 direction) const {
-    return Box{feet_ + Vec3{-0.17f, 1.45f, -0.17f}, feet_ + Vec3{0.17f, 1.85f, 0.17f}, {}}.hit_by_ray(origin, direction);
+std::optional<float> Character::head_hit(Vec3 origin, Vec3 direction, float size) const {
+    return Box{feet_ + Vec3{-0.17f, 1.45f, -0.17f} * size, feet_ + Vec3{0.17f, 1.85f, 0.17f} * size, {}}.hit_by_ray(origin, direction);
 }
 
-std::optional<float> Character::body_hit(Vec3 origin, Vec3 direction) const {
-    return Box{feet_ + Vec3{-0.3f, 0, -0.3f}, feet_ + Vec3{0.3f, 1.45f, 0.3f}, {}}.hit_by_ray(origin, direction);
+std::optional<float> Character::body_hit(Vec3 origin, Vec3 direction, float size) const {
+    return Box{feet_ + Vec3{-0.3f, 0, -0.3f} * size, feet_ + Vec3{0.3f, 1.45f, 0.3f} * size, {}}.hit_by_ray(origin, direction);
 }
