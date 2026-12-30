@@ -20,6 +20,11 @@ FScreenTour::FScreenTour()
 	FString List;
 	if (FParse::Value(Line, TEXT("MeylanTour="), List, false)) List.ParseIntoArray(Views, TEXT(";"));
 	FParse::Value(Line, TEXT("MeylanAdvance="), Advance);
+	FString Name;
+	FParse::Value(Line, TEXT("MeylanMenu="), Name);
+	if (Name == TEXT("title")) Page = Menu::Page::Title;
+	if (Name == TEXT("pause")) Page = Menu::Page::Pause;
+	if (Name == TEXT("options")) Page = Menu::Page::Options;
 	bFrozen = FParse::Param(Line, TEXT("MeylanFreeze"));
 }
 

@@ -14,10 +14,11 @@
 class AOfficeActor;
 class UCharacterView;
 class UDebrisView;
+class UMenuDesk;
 class UPartsView;
 class USoundBox;
 
-// Runs the rules of the game, then shows and plays what they say.
+// Runs the menu and the rules of the game, then shows and plays what they say.
 UCLASS()
 class AMissionActor : public AActor
 {
@@ -30,10 +31,13 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float Seconds) override;
 
+	const UMenuDesk* GetDesk() const { return Desk; }
 	const Game* GetGame() const { return Rules.get(); }
 	FString GetWords() const;  // what is being said
 
 private:
+	void RunMenu(APlayerController& Player, float Seconds);
+	Camera Look() const;  // where the picture is taken from
 	void ShowPeople(float Seconds);
 	void ShowVehicles();
 	void PlaySounds(float Seconds);
@@ -55,8 +59,12 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<USoundBox> Sounds;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UMenuDesk> Desk;  // none during a tour
+
 	std::unique_ptr<Game> Rules;
 	SoundDirector Director;
 	Debris Flying;
 	FScreenTour Tour;
+	float TitleTime = 0;  // seconds since the first screen came
 };

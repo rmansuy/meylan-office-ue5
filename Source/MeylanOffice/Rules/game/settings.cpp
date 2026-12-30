@@ -1,0 +1,38 @@
+#include "game/settings.h"
+
+#include <algorithm>
+#include <fstream>
+#include <iterator>
+#include <sstream>
+
+Settings Settings::load(const std::string& path) {
+    Settings read;
+    std::ifstream file(path);
+    for (std::string line; std::getline(file, line);) {
+        std::istringstream words(line);
+        std::string name;
+        int value;
+        if (!(words >> name >> value)) continue;
+        if (name == "music") read.music = value;
+        if (name == "voices") read.voices = value;
+        if (name == "noises") read.noises = value;
+        if (name == "mouse") read.mouse = value;
+        if (name == "image") read.image = value;
+        if (name == "full_screen") read.full_screen = value != 0;
+        if (name == "difficulty") read.difficulty = static_cast<Difficulty>(value);
+    }
+    read.repair();
+    return read;
+}
+
+void Settings::save(const std::string& path) const {
+    std::ofstream(path) << "music " << music << "\nvoices " << voices << "\nnoises " << noises << "\nmouse " << mouse << "\nimage " << image
+                        << "\nfull_screen " << full_screen << "\ndifficulty " << static_cast<int>(difficulty) << '\n';
+}
+
+void Settings::repair() {
+    for (int* loud : {&music, &voices, &noises}) *loud = std::clamp(*loud, 0, kLoudest);
+    mouse = std::clamp(mouse, kSlowest, kFastest);
+    image = std::clamp(image, 0, static_cast<int>(std::size(kImages)) - 1);
+    difficulty = static_cast<Difficulty>(std::clamp(static_cast<int>(difficulty), 0, static_cast<int>(Difficulty::Count) - 1));
+}

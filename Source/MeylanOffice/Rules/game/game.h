@@ -10,6 +10,7 @@
 #include "game/arrival.h"
 #include "game/arsenal.h"
 #include "game/dice.h"
+#include "game/difficulty.h"
 #include "game/gunshot.h"
 #include "game/health.h"
 #include "game/hit.h"
@@ -39,6 +40,7 @@ public:
     explicit Game(Level level, std::uint32_t seed = 1);
 
     void update(const Controls& controls, float dt);
+    void set_difficulty(Difficulty difficulty);  // at any time; stays when the game starts again
 
     Camera camera() const;
     const Level& level() const { return level_; }
@@ -89,6 +91,7 @@ private:
     std::vector<Hit> impacts_, hits_, stray_;
     std::vector<Gunshot> gunfire_;
     Health health_;
+    Difficulty difficulty_ = Difficulty::Normal;
     float fallen_ = 0;  // 0 standing, 1 on the floor
     Vec3 feet_;
     float yaw_ = 0;

@@ -8,7 +8,15 @@ the office, moves the characters and plays the sounds.
     tools/test.sh           runs the unit tests; "tools/test.sh rules" only the ones without Unreal
 
 Move with WASD, ZQSD or the arrows, Shift to run, Space to jump, click to shoot, R to reload,
-1, 2, 3 or the wheel to change the weapon, Cmd+Q to quit. R plays again at the end, Backspace at any time.
+1, 2, 3 or the wheel to change the weapon, Escape or P for the pause, Cmd+Q to quit. R plays again at the end, Backspace at any time.
+
+The game begins with a menu. Its options are kept in `Saved/settings.txt`:
+
+- Difficulty: a shot of the hackers hurts half as much (easy) or half more (hard) than in the tables below; they aim
+  longer or less, and walk slower or faster. See `difficulty.cpp`.
+- Music, voices, noises, speed of the mouse.
+- Image: how many lines are drawn, then enlarged to the window. Lower is faster.
+- Full screen.
 
 | Weapon | Shots | Reload | Damage, out of 100 |
 |---|---|---|---|
@@ -39,7 +47,8 @@ See `hacker_gun.cpp` and `health.cpp` in the same folder.
 - `Source/MeylanOffice/Rules`: the rules, that come from the first game. They know nothing about Unreal.
 - `Source/MeylanOffice/Stage`: what shows the rules with Unreal.
 - `Content/Data/voices.txt`: what Lolo and the player say. `tools/make_voices.py` records it, the game shows it.
-- `tools/make_sounds.py`: makes the sounds of the weapons.
+- `tools/make_sounds.py`: makes the sounds of the weapons. `tools/make_music.cpp`: the music of the menu.
+- `Import/menu`: the poster of the first screen.
 - `Import/furniture`, `Import/trees`: the furniture and the trees; where they come from is in their `LICENSE.txt`.
 - `Content/Vehicles`, `Content/Weapons`: the car and the pistol that come with Unreal Engine, under the licence of Epic.
 - `Tests` and `Source/MeylanOffice/Tests`: the unit tests of the rules, and of the stage.
@@ -52,3 +61,4 @@ See `hacker_gun.cpp` and `health.cpp` in the same folder.
 
 `tools/run.sh -MeylanAdvance=24 -MeylanFreeze -MeylanTour="player;lolo;hacker;4 5.2 6.7 100 -8"`
 takes a picture of each view in `Saved/Tour` and writes how long it takes to draw (see `ScreenTour.h`).
+`-MeylanMenu=title`, `pause` or `options` shows that page of the menu.

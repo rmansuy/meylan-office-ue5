@@ -20,6 +20,8 @@ class USoundBox : public UObject
 public:
 	void LoadWords(const FString& File);
 	void Play(const SoundCue& Cue);
+	void SetVolumes(float OfVoices, float OfNoises);  // from 0 to 1, for the sounds to come
+	void StopVoices();
 	void MoveLolo(Vec3 Mouth);
 	void MoveBoss(std::optional<Vec3> Mouth);  // none: they do not talk any more
 	bool IsTalking() const;  // Lolo, the player or the boss
@@ -42,5 +44,6 @@ private:
 
 	TMap<FString, TArray<int32>> ByName;
 	VoiceLines Lines;
+	float VoiceVolume = 1, NoiseVolume = 1;
 	FString LoloWords, HeroWords, BossWords;
 };

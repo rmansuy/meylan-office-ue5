@@ -1,0 +1,111 @@
+#include "game/menu.h"
+
+#include <cmath>
+#include <iterator>
+
+namespace {
+
+using Kind = Menu::Line::Kind;
+
+Menu::Line loudness(Kind kind, const char* name, int value) {
+    return {kind, name, value ? std::to_string(value) : "OFF", static_cast<float>(value) / Settings::kLoudest};
+}
+
+int around(int value, int count) { return ((value % count) + count) % count; }
+
+}  // namespace
+
+void Menu::open(Page page) {
+    page_ = page;
+    chosen_ = 0;
+}
+
+std::vector<Menu::Line> Menu::lines() const {
+    const Line difficulty{Kind::Difficulty, "DIFFICULTY", DifficultySpec::of(settings_.difficulty).name, {}};
+    switch (page_) {
+        case Page::Closed: return {};
+        case Page::Title: return {{Kind::Play, "PLAY", "", {}}, difficulty, {Kind::Options, "OPTIONS", "", {}}, {Kind::Quit, "QUIT", "", {}}};
+        case Page::Pause:
+            return {{Kind::Resume, "RESUME", "", {}}, {Kind::Options, "OPTIONS", "", {}}, {Kind::PlayAgain, "START AGAIN", "", {}},
+                    {Kind::GoToTitle, "TITLE SCREEN", "", {}}, {Kind::Quit, "QUIT", "", {}}};
+        case Page::Options: break;
+    }
+    const int drawn = Settings::kImages[settings_.image];
+    const std::string tenths = std::to_string(settings_.mouse / 10) + "." + std::to_string(settings_.mouse % 10);
+    return {difficulty,
+            loudness(Kind::Music, "MUSIC", settings_.music),
+            loudness(Kind::Voices, "VOICES", settings_.voices),
+            loudness(Kind::Noises, "NOISES", settings_.noises),
+            {Kind::Mouse, "MOUSE SPEED", tenths, static_cast<float>(settings_.mouse - Settings::kSlowest) / (Settings::kFastest - Settings::kSlowest)},
+            {Kind::Image, "IMAGE", drawn ? std::to_string(drawn) + "p" : "FULL", {}},
+            {Kind::FullScreen, "FULL SCREEN", settings_.full_screen ? "ON" : "OFF", {}},
+            {Kind::Back, "BACK", "", {}}};
+}
+
+void Menu::choose(int line) {
+    if (line >= 0 && line < static_cast<int>(lines().size())) chosen_ = line;
+}
+
+void Menu::move(int steps) {
+    if (is_open()) chosen_ = around(chosen_ + steps, static_cast<int>(lines().size()));
+}
+
+void Menu::change(int steps) {
+    if (!is_open()) return;
+    switch (lines()[chosen_].kind) {
+        case Kind::Difficulty: settings_.difficulty = static_cast<Difficulty>(around(static_cast<int>(settings_.difficulty) + steps, static_cast<int>(Difficulty::Count))); break;
+        case Kind::Music: settings_.music += steps; break;
+        case Kind::Voices: settings_.voices += steps; break;
+        case Kind::Noises: settings_.noises += steps; break;
+        case Kind::Mouse: settings_.mouse += steps; break;
+        case Kind::Image: settings_.image = around(settings_.image + steps, static_cast<int>(std::size(Settings::kImages))); break;
+        case Kind::FullScreen: settings_.full_screen = !settings_.full_screen; break;
+        default: break;
+    }
+    settings_.repair();
+}
+
+void Menu::slide_to(float part) {
+    if (!is_open()) return;
+    const Line line = lines()[chosen_];
+    if (!line.part) return;
+    const float range = line.kind == Kind::Mouse ? Settings::kFastest - Settings::kSlowest : Settings::kLoudest;
+    change(static_cast<int>(std::lround((part - *line.part) * range)));
+}
+
+Menu::Action Menu::press() {
+    if (!is_open()) return Action::None;
+    const auto leave = [this](Action action) {
+        open(Page::Closed);
+        return action;
+    };
+    switch (lines()[chosen_].kind) {
+        case Kind::Play: return leave(Action::Play);
+        case Kind::Resume: return leave(Action::Resume);
+        case Kind::PlayAgain: return leave(Action::PlayAgain);
+        case Kind::GoToTitle: open(Page::Title); return Action::GoToTitle;
+        case Kind::Quit: return Action::Quit;
+        case Kind::Back: return back();
+        case Kind::Options:
+            before_ = page_;
+            open(Page::Options);
+            return Action::None;
+        case Kind::Difficulty:
+        case Kind::Image:
+        case Kind::FullScreen: change(1); return Action::None;
+        default: return Action::None;
+    }
+}
+
+Menu::Action Menu::back() {
+    if (page_ == Page::Pause) {
+        open(Page::Closed);
+        return Action::Resume;
+    }
+    if (page_ == Page::Options) {
+        open(before_);
+        for (int i = 0; i < static_cast<int>(lines().size()); ++i)
+            if (lines()[i].kind == Kind::Options) chosen_ = i;
+    }
+    return Action::None;
+}

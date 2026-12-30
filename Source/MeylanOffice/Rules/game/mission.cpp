@@ -203,7 +203,7 @@ void Mission::send_hackers(float dt) {
     hacker.body = Character(ground_->grid, ground_->truck.point);
     hacker.number = sent_;
     // Not all at the same speed, so that they do not walk in step.
-    hacker.speed = (kHackerSpeed + kFasterPerWave * static_cast<float>(wave_ - 1) + dice_.between(0, 0.45f)) * hacker.spec().speed;
+    hacker.speed = (kHackerSpeed + kFasterPerWave * static_cast<float>(wave_ - 1) + dice_.between(0, 0.45f)) * hacker.spec().speed * DifficultySpec::of(difficulty_).speed;
     hacker.health = hacker.spec().health;
     // Many look at the desk first: everybody knows that Lolo works there.
     look_into(hacker, dice_.chance(0.4f) ? 0 : dice_.below(ground_->places.size()));
@@ -268,7 +268,7 @@ bool Mission::aim_at(Vec3 player, Hacker& hacker, float dt) {
     hacker.body.look_at(player);
     if (hacker.bullets == 0) {
         hacker.aiming += dt;
-        if (hacker.aiming < gun.aiming) return true;
+        if (hacker.aiming < gun.aiming * DifficultySpec::of(difficulty_).aiming) return true;
         hacker.bullets = gun.burst;
     }
     if (hacker.ready <= 0) pull_trigger(hacker);

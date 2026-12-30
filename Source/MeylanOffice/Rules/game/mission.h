@@ -6,6 +6,7 @@
 
 #include "game/damage.h"
 #include "game/dice.h"
+#include "game/difficulty.h"
 #include "game/gunshot.h"
 #include "game/hacker.h"
 #include "game/level.h"
@@ -26,6 +27,7 @@ public:
     explicit Mission(const Level& level, std::uint32_t seed = 1);
 
     void restart();  // for another story
+    void set_difficulty(Difficulty difficulty) { difficulty_ = difficulty; }  // for the hackers to come, and how all of them aim
     // player: between the feet; none when nobody can shoot at them.
     void update(float dt, std::optional<Vec3> player = {});
 
@@ -71,6 +73,7 @@ private:
     };
     std::shared_ptr<const Ground> ground_;
     Dice dice_;
+    Difficulty difficulty_ = Difficulty::Normal;
 
     State state_ = State::Playing;
     Lolo lolo_;

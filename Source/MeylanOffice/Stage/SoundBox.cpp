@@ -15,16 +15,29 @@ void USoundBox::Play(const SoundCue& Cue)
 	USoundWave* Sound = Pick(UTF8_TO_TCHAR(Cue.name.c_str()), Number);
 	if (!Sound) return;
 	if (Cue.voice()) (Cue.hero ? HeroWords : Cue.boss ? BossWords : LoloWords) = UTF8_TO_TCHAR(Lines.text(Cue.name, Number).c_str());
+	const float Volume = Cue.volume * (Cue.voice() ? VoiceVolume : NoiseVolume);
 	if (!Cue.place)
 	{
-		if (Cue.hero) HeroVoice = UGameplayStatics::SpawnSound2D(this, Sound, Cue.volume);
-		else UGameplayStatics::PlaySound2D(this, Sound, Cue.volume);
+		if (Cue.hero) HeroVoice = UGameplayStatics::SpawnSound2D(this, Sound, Volume);
+		else UGameplayStatics::PlaySound2D(this, Sound, Volume);
 		return;
 	}
 	if (Cue.lolo && LoloVoice) LoloVoice->Stop();
-	UAudioComponent* Voice = UGameplayStatics::SpawnSoundAtLocation(this, Sound, FUnits::Place(*Cue.place), FRotator::ZeroRotator, Cue.volume, 1, 0, GetFading(Cue.voice()));
+	UAudioComponent* Voice = UGameplayStatics::SpawnSoundAtLocation(this, Sound, FUnits::Place(*Cue.place), FRotator::ZeroRotator, Volume, 1, 0, GetFading(Cue.voice()));
 	if (Cue.lolo) LoloVoice = Voice;
 	if (Cue.boss) BossVoice = Voice;
+}
+
+void USoundBox::SetVolumes(float OfVoices, float OfNoises)
+{
+	VoiceVolume = OfVoices;
+	NoiseVolume = OfNoises;
+}
+
+void USoundBox::StopVoices()
+{
+	for (UAudioComponent* Voice : {LoloVoice.Get(), HeroVoice.Get(), BossVoice.Get()})
+		if (IsValid(Voice)) Voice->Stop();
 }
 
 void USoundBox::MoveLolo(Vec3 Mouth)

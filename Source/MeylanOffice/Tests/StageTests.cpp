@@ -48,7 +48,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAssetsTest, "Meylan.Stage.Assets", Flags)
 bool FAssetsTest::RunTest(const FString&)
 {
 	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Materials/M_Flash"), TEXT("Materials/M_Puff"), TEXT("Materials/M_Mark"), TEXT("Meshes/SM_Block"),
-		TEXT("Maps/Meylan"), TEXT("Textures/characters/lolo")})
+		TEXT("Maps/Meylan"), TEXT("Textures/characters/lolo"), TEXT("Textures/menu/wanted")})
 		TestTrue(FString(Name) + TEXT(" exists"), FPackageName::DoesPackageExist(FString(TEXT("/Game/")) + Name));
 
 	TArray<FString> Files;

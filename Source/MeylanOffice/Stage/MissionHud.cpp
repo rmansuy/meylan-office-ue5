@@ -2,9 +2,11 @@
 
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
-#include "Engine/Font.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "Stage/HudText.h"
+#include "Stage/MenuDesk.h"
+#include "Stage/MenuView.h"
 #include "Stage/MissionActor.h"
 #include "Stage/Units.h"
 
@@ -21,13 +23,20 @@ void AMissionHud::DrawHUD()
 {
 	Super::DrawHUD();
 	const Game* Now = nullptr;
+	const UMenuDesk* Desk = nullptr;
 	FString Words;
 	for (const AMissionActor* Actor : TActorRange<AMissionActor>(GetWorld()))
 	{
 		Now = Actor->GetGame();
 		Words = Actor->GetWords();
+		Desk = Actor->GetDesk();
 	}
 	if (!Now || !Canvas) return;
+	if (Desk && Desk->IsOpen())
+	{
+		FMenuView::Draw(*Canvas, Desk->GetMenu());
+		return;
+	}
 
 	const FVector2D Middle(Canvas->ClipX / 2, Canvas->ClipY / 2);
 	const float Long = Canvas->ClipY * 0.0125f, Thin = FMath::Max(1.0f, Canvas->ClipY * 0.00125f);
@@ -193,14 +202,7 @@ void AMissionHud::DrawLine(const FString& Text, float Height, float Size, FLinea
 
 void AMissionHud::DrawTextAt(const FString& Text, FVector2D Place, float Size, FLinearColor Color)
 {
-	// Size is the one of a capital letter; the font wants the one of the whole line, in points.
-	const float Points = Size * Canvas->ClipY / 2 / 0.95f;
-	const UFont* Font = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/Roboto.Roboto"));
-	FCanvasTextItem Item(Place, FText::FromString(Text), Font, Color);
-	Item.SlateFontInfo = FSlateFontInfo(Font, Points, TEXT("Bold"));
-	Item.bCentreX = Item.bCentreY = true;
-	Item.EnableShadow(FLinearColor(0, 0, 0, 0.7f), FVector2D(1, 1) * FMath::Max(1.0f, Points * 0.07f));
-	Canvas->DrawItem(Item);
+	FHudText::Draw(*Canvas, Text, Place, Size, Color);
 }
 
 void AMissionHud::DrawMarker(const FString& Text, Vec3 Place, float Size, FLinearColor Color)

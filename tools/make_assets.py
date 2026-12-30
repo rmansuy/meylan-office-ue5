@@ -18,7 +18,7 @@ from assets.people import import_people
 
 
 def import_all():
-    for folder in ("surfaces", "posters", "screens", "characters"):
+    for folder in ("surfaces", "posters", "screens", "characters", "menu"):
         for texture in import_files(os.path.join(IMPORT, folder), "/Game/Textures/" + folder):
             if folder == "surfaces":  # slopes and heights, not colors
                 texture.set_editor_property("srgb", False)

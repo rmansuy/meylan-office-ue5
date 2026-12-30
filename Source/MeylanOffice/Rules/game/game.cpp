@@ -42,6 +42,11 @@ Game::Game(Level level, std::uint32_t seed) : level_(std::move(level)), solids_(
     restart();
 }
 
+void Game::set_difficulty(Difficulty difficulty) {
+    difficulty_ = difficulty;
+    if (mission_) mission_->set_difficulty(difficulty);
+}
+
 bool Game::won() const { return !health_.down() && mission_ && mission_->state() == Mission::State::Won; }
 
 bool Game::lost() const { return health_.down() || (mission_ && mission_->state() == Mission::State::Lost); }
@@ -253,7 +258,7 @@ void Game::be_shot(Gunshot& shot) {
         const auto wall = wall_ahead(shot.from, shot.direction);
         if (me && (!wall || *me < wall->distance)) {
             shot.to = shot.from + shot.direction * *me;
-            health_.hurt(shot.damage, shot.from);
+            health_.hurt(static_cast<int>(std::lround(static_cast<float>(shot.damage) * DifficultySpec::of(difficulty_).wounds)), shot.from);
             return;
         }
         shot.to = shot.from + shot.direction * (wall ? wall->distance : kLostBullet);
