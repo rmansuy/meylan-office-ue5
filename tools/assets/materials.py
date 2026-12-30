@@ -4,8 +4,8 @@ import unreal
 from assets.common import Graph
 
 
-# What a surface looks like. World is in the axes of the rules: metres, y up, north is -z.
-SURFACE_CODE = """
+# Soft bumps, and the grass made with them: the same around the office and further, so that they join.
+NOISE_CODE = """
 #define NOISE_HASH(p) frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453)
 struct FNoise {
     float At(float2 p) {
@@ -14,7 +14,15 @@ struct FNoise {
         return lerp(lerp(NOISE_HASH(i), NOISE_HASH(i + float2(1, 0)), f.x),
                     lerp(NOISE_HASH(i + float2(0, 1)), NOISE_HASH(i + float2(1, 1)), f.x), f.y);
     }
+    float3 Meadow(float2 p) {
+        float dry = 0.45 * At(p / 41) + 0.30 * At(p / 9) + 0.25 * lerp(At(p * 0.9), 0.5, saturate(fwidth(p.x) + fwidth(p.y)));
+        return lerp(float3(0.050, 0.098, 0.018), float3(0.120, 0.160, 0.042), smoothstep(0.2, 0.8, dry));
+    }
 } Noise;
+"""
+
+# What a surface looks like. World is in the axes of the rules: metres, y up, north is -z.
+SURFACE_CODE = NOISE_CODE + """
 float3 World = float3(Place.y, Place.z, -Place.x) / 100;
 float3 N = normalize(float3(Facing.y, Facing.z, -Facing.x));
 float3 C = pow(max(Color, 0), 2.2);
@@ -26,7 +34,7 @@ if (Tiles > 0.5) {
     float2 Tile = floor(World.xz);
     C *= fmod(abs(Tile.x + Tile.y), 2) < 1 ? 1 : 0.75;
 }
-if (Grass > 0.5) C *= 0.35 + 0.4 * Noise.At(World.xz * 0.35) + 0.2 * Noise.At(World.xz * 2.1);
+if (Grass > 0.5) C = Noise.Meadow(World.xz);
 
 // The relief seen from the three axes: the same density everywhere, without stretching.
 float4 Bump = float4(0, 0, 0, 0.5);
@@ -57,6 +65,71 @@ if (!OnPicture) C *= 0.96 + 0.08 * Noise.At(float2(World.x + World.y * 0.7, Worl
 float3 Turned = normalize(N + Bump.xyz);
 Bent = float3(-Turned.z, Turned.x, Turned.y);
 Rough = clamp(Look.x + (0.5 - Bump.w) * 0.2, 0.08, 1);
+return C;
+"""
+
+
+# The land, seen from far away: grass, forests, rock and snow, by height and slope. Open and Trees: see Landscape.
+LAND_CODE = NOISE_CODE + """
+#define SEEN(at) Relief.SampleGrad(ReliefSampler, at, ddx(at), ddy(at)).rgb
+#define HASH2(p) frac(sin(float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)))) * 43758.5453)
+float3 World = float3(Place.y, Place.z, -Place.x) / 100;
+float3 N = normalize(float3(Facing.y, Facing.z, -Facing.x));
+float Far = length(Place - Eyes) / 100;
+
+// The same stone at three sizes, on the sides and from above.
+float3 Weights = pow(abs(N), 4);
+Weights /= Weights.x + Weights.y + Weights.z;
+float2 A = World.zy, B = World.xz, D = World.xy;
+float3 Bump = 0;
+float Grain = 0;
+float Sizes[3] = {311, 83, 23}, Parts[3] = {0.40, 0.36, 0.24};
+for (int i = 0; i < 3; ++i) {
+    float2 a = A / Sizes[i] + i * 0.37, b = B / Sizes[i] + i * 0.61, d = D / Sizes[i] + i * 0.13;
+    float3 X = SEEN(a), Y = SEEN(b), Z = SEEN(d);
+    Bump += float3(0, X.g * 2 - 1, X.r * 2 - 1) * Weights.x * Parts[i];
+    Bump += float3(Y.r * 2 - 1, 0, Y.g * 2 - 1) * Weights.y * Parts[i];
+    Bump += float3(Z.r * 2 - 1, Z.g * 2 - 1, 0) * Weights.z * Parts[i];
+    Grain += (X.b * Weights.x + Y.b * Weights.y + Z.b * Weights.z) * Parts[i];
+}
+float Uneven = saturate((Grain - 0.5) * 2.2 + 0.5);
+
+// The tops of the trees: each point belongs to the nearest one.
+float2 At = World.xz / 8.5 + 0.9 * float2(Noise.At(World.xz / 19), Noise.At(World.zx / 23)), Cell = floor(At);
+float Near = 9;
+float2 Away = 0, Tree = 0;
+for (int u = -1; u <= 1; ++u)
+    for (int v = -1; v <= 1; ++v) {
+        float2 c = Cell + float2(u, v), to = c + HASH2(c) - At;
+        if (dot(to, to) < Near) { Near = dot(to, to); Away = to; Tree = HASH2(c + 17); }
+    }
+float Clear = 1 - smoothstep(500, 1500, Far);  // further, the trees are smaller than a pixel
+float Alone = smoothstep(330, 560, length(World.xz));  // nearer, there are real trees: only their shade here
+float Top = Alone * lerp(0.62, saturate(1.15 - 1.25 * sqrt(Near)), Clear);
+
+float High = World.y + 90 * (Uneven - 0.5);
+float Steep = 1 - N.y;
+float Woods = smoothstep(0.70, 0.98, Trees + 0.2 * (Uneven - 0.5)) * (1 - smoothstep(300, 430, High)) * (1 - smoothstep(0.34, 0.50, Steep + 0.10 * (Uneven - 0.5)));
+float Stone = max(smoothstep(0.25, 0.40, Steep + 0.16 * (Uneven - 0.5)) * smoothstep(40, 120, World.y), smoothstep(470, 640, High) * 0.8);
+float Snow = smoothstep(400, 590, High + 130 * (0.5 - Open)) * (1 - smoothstep(0.36, 0.56, Steep + 0.22 * (Uneven - 0.5)));
+
+float3 Grass = lerp(Noise.Meadow(World.xz), float3(0.125, 0.140, 0.062), smoothstep(60, 400, World.y));
+float3 Rock = lerp(float3(0.080, 0.082, 0.088), float3(0.275, 0.275, 0.280), Uneven);
+Rock *= 0.86 + 0.28 * frac(sin(floor((World.y + 14 * Uneven + 0.12 * World.x) / 11) * 12.99) * 43758.5);  // layers
+float3 Forest = lerp(float3(0.010, 0.024, 0.010), float3(0.036, 0.064, 0.020), Top) * lerp(0.95, 0.65 + 0.7 * Tree.x, Clear);
+Forest = lerp(Forest, Forest * float3(1.7, 1.35, 0.9), step(0.72, Tree.y) * 0.6);  // some with leaves
+
+float3 C = lerp(Grass, Rock, Stone);
+C = lerp(C, Forest, Woods * (1 - Stone));
+C = lerp(C, float3(0.80, 0.83, 0.88), Snow);
+C *= lerp(0.50, 1.15, smoothstep(0.15, 0.75, Open));
+C *= lerp(1, 0.55 + 0.5 * Uneven, Stone * (1 - Snow));
+
+float3 Turned = N + Bump * lerp(0.35, 1.5, Stone) * (1 - 0.7 * Snow) * (1 - Woods);
+Turned += float3(-Away.x, 0, -Away.y) * 0.8 * Woods * Clear * Alone * (1 - Stone);
+Turned = normalize(Turned);
+Bent = float3(-Turned.z, Turned.x, Turned.y);
+Rough = lerp(0.95, 0.6, Snow);
 return C;
 """
 
@@ -141,6 +214,24 @@ def make_surface(name, instanced):
     graph.result(code, "Rough", unreal.MaterialProperty.MP_ROUGHNESS)
     graph.result(code, "Glows", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     graph.result(metal, "", unreal.MaterialProperty.MP_METALLIC)
+    graph.finish()
+
+
+def make_land():
+    graph = Graph("/Game/Materials/M_Land")
+    graph.material.set_editor_property("tangent_space_normal", False)
+    relief = graph.node(unreal.MaterialExpressionTextureObject, texture=unreal.load_asset("/Game/Textures/surfaces/concrete"),
+                        sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    opened = graph.node(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
+    trees = graph.node(unreal.MaterialExpressionComponentMask, r=False, g=True, b=False, a=False)
+    for part in (opened, trees):
+        graph.link(graph.node(unreal.MaterialExpressionVertexColor), "", part)
+    code = graph.code("Land", LAND_CODE, {
+        "Place": graph.node(unreal.MaterialExpressionWorldPosition), "Facing": graph.node(unreal.MaterialExpressionVertexNormalWS),
+        "Eyes": graph.node(unreal.MaterialExpressionCameraPositionWS), "Relief": relief, "Open": opened, "Trees": trees}, {"Bent": 3, "Rough": 1})
+    graph.result(code, "return", unreal.MaterialProperty.MP_BASE_COLOR)
+    graph.result(code, "Bent", unreal.MaterialProperty.MP_NORMAL)
+    graph.result(code, "Rough", unreal.MaterialProperty.MP_ROUGHNESS)
     graph.finish()
 
 

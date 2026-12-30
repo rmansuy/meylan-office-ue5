@@ -7,6 +7,7 @@
 #include "core/vec3.h"
 #include "game/box.h"
 #include "game/label.h"
+#include "game/landscape.h"
 #include "game/map_loader.h"
 #include "game/materials.h"
 #include "game/model_library.h"
@@ -41,6 +42,7 @@ public:
     std::vector<Box> outside;  // solid too, but around the building: not a part of its rooms
     std::vector<Box> scenery;  // only drawn: the decoration
     std::vector<ModelPlace> outdoors;  // the cars and the plants that have a finer model: their blocks are hidden
+    std::optional<Landscape> land;     // around all this, if the map has one
     std::vector<Label> labels;
     std::optional<Vec3> lolo;          // the one to protect, if the map tells this story
     float lolo_yaw = 0;

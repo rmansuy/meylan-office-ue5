@@ -4,7 +4,7 @@
 #include "Stage/BlockMesh.h"
 #include "Stage/Units.h"
 
-void UPartsView::ShowPart(int32 Number, const Mat4& Placement, const std::vector<Box>& Blocks, USurfaceLibrary& Surfaces)
+void UPartsView::ShowPart(int32 Number, const Mat4& Placement, const std::vector<Box>& Blocks, const std::vector<ModelVertex>* List, USurfaceLibrary& Surfaces)
 {
 	if (Number == Meshes.Num())
 	{
@@ -15,14 +15,17 @@ void UPartsView::ShowPart(int32 Number, const Mat4& Placement, const std::vector
 		Mesh->RegisterComponent();
 		Meshes.Add(Mesh);
 		Fingerprints.Add(0);
+		Lists.Add(nullptr);
 	}
 	UProceduralMeshComponent& Mesh = *Meshes[Number];
-	if (const uint32 Now = Fingerprint(Blocks); Now != Fingerprints[Number])
+	if (const uint32 Now = Fingerprint(Blocks); Now != Fingerprints[Number] || List != Lists[Number])
 	{
 		FBlockMesh Triangles;
 		for (const Box& Block : Blocks) Triangles.Add(Block);
+		if (List) Triangles.Add(*List);
 		Triangles.Show(Mesh, Surfaces);
 		Fingerprints[Number] = Now;
+		Lists[Number] = List;
 	}
 	Mesh.SetRelativeTransform(FUnits::Transform(Placement));
 	Mesh.SetVisibility(true);

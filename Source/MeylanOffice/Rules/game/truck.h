@@ -26,6 +26,7 @@ public:
     Vec3 place() const;  // the middle, on the ground
     float yaw() const;
     float speed() const { return speed_; }  // metres per second, always positive
+    float rolled() const { return distance_; }  // metres from the beginning of its way
     float doors() const { return doors_; }  // at the back: 0 closed, 1 open
 
     Vec3 way_in() const;                // on the ground behind the doors, once parked

@@ -54,6 +54,26 @@ class Graph:
         if not LIBRARY.connect_material_expressions(node, output, target, name):
             raise RuntimeError("cannot connect " + name)
 
+    def code(self, name, text, inputs, outputs):
+        """Lines of shader that give a color. inputs: name: node. outputs: name: how many numbers."""
+        kinds = {1: unreal.CustomMaterialOutputType.CMOT_FLOAT1, 3: unreal.CustomMaterialOutputType.CMOT_FLOAT3}
+        node = self.node(unreal.MaterialExpressionCustom, code=text, output_type=kinds[3], description=name)
+        pins, more = [], []
+        for pin in inputs:
+            entry = unreal.CustomInput()
+            entry.set_editor_property("input_name", pin)
+            pins.append(entry)
+        for output, size in outputs.items():
+            entry = unreal.CustomOutput()
+            entry.set_editor_property("output_name", output)
+            entry.set_editor_property("output_type", kinds[size])
+            more.append(entry)
+        node.set_editor_property("inputs", pins)
+        node.set_editor_property("additional_outputs", more)
+        for pin, source in inputs.items():
+            self.link(source, "", node, pin)
+        return node
+
     def result(self, node, output, target):
         if not LIBRARY.connect_material_property(node, output, target):
             raise RuntimeError("cannot connect a result")

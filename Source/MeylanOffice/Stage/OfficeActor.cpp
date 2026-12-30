@@ -18,8 +18,6 @@
 namespace
 {
 constexpr float SquareSide = 12;  // metres
-constexpr float NearLand = 100;   // further, the land casts no shadow
-const FIntPoint FarAway(MAX_int32, 0);
 
 // The office is cut in squares: the ones that are not seen cost nothing.
 FIntPoint Square(Vec3 At) { return FIntPoint(FMath::FloorToInt(At.x / SquareSide), FMath::FloorToInt(At.z / SquareSide)); }
@@ -64,6 +62,7 @@ void AOfficeActor::Build()
 	AddOutdoors();
 	AddFurnitureWalls();
 	AddShapes();
+	AddLand();
 	AddLabels();
 	UE_LOG(LogMeylan, Display, TEXT("Office built in %d parts"), Parts.Num());
 }
@@ -71,7 +70,6 @@ void AOfficeActor::Build()
 void AOfficeActor::AddShapes()
 {
 	TMap<FIntPoint, FBlockMesh> Near;
-	FBlockMesh Land;
 	for (const auto* Blocks : {&Map.boxes, &Map.outside, &Map.scenery})
 		for (const Box& Block : *Blocks)
 			if (!Block.hidden && !IsPlain(Block)) Near.FindOrAdd(Square((Block.min + Block.max) * 0.5f)).Add(Block);
@@ -80,17 +78,52 @@ void AOfficeActor::AddShapes()
 	for (std::size_t I = 0; I + 2 < Map.models.size(); I += 3)
 	{
 		if (Replaced[I]) continue;
-		FIntPoint Place = Square(Map.models[I].position);
-		if (FMath::Max(FMath::Abs(Place.X), FMath::Abs(Place.Y)) * SquareSide > NearLand) Place = FarAway;
-		std::vector<ModelVertex>& Group = Models.FindOrAdd(Place);
+		std::vector<ModelVertex>& Group = Models.FindOrAdd(Square(Map.models[I].position));
 		Group.insert(Group.end(), Map.models.begin() + I, Map.models.begin() + I + 3);
 	}
-	for (const auto& [Place, Triangles] : Models) (Place == FarAway ? Land : Near.FindOrAdd(Place)).Add(Triangles);
-	for (const auto& [Place, Mesh] : Near) AddMesh(Mesh, true);
-	AddMesh(Land, false);
+	for (const auto& [Place, Triangles] : Models) Near.FindOrAdd(Place).Add(Triangles);
+	for (const auto& [Place, Mesh] : Near) Mesh.Show(*AddMesh(true), *Surfaces);
 }
 
-void AOfficeActor::AddMesh(const FBlockMesh& Mesh, bool bShadows)
+void AOfficeActor::AddLand()
+{
+	if (!Map.land) return;
+	const Landscape::Mesh Land = Map.land->mesh();
+	TArray<FVector> Places, Normals;
+	TArray<FColor> Colors;
+	for (std::size_t I = 0; I < Land.places.size(); ++I)
+	{
+		Places.Add(FUnits::Place(Land.places[I]));
+		Normals.Add(FUnits::Direction(Land.normals[I]));
+		Colors.Add(FColor(static_cast<uint8>(Land.open[I] * 255), static_cast<uint8>(Land.woods[I] * 255), 0));
+	}
+	UProceduralMeshComponent* Component = AddMesh(false);
+	Component->CreateMeshSection(0, Places, TArray<int32>(Land.triangles.data(), static_cast<int32>(Land.triangles.size())), Normals, {}, Colors, {}, false);
+	Component->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Land.M_Land")));
+
+	TMap<UStaticMesh*, UInstancedStaticMeshComponent*> Woods;
+	int32 Number = 0;
+	for (const Landscape::Tree& Tree : Map.land->trees())
+	{
+		ModelPlace Where{Number % 5 == 0 ? "tree" : "fir", Tree.foot, {1, Tree.tall, 1}};
+		for (const FOutdoorLibrary::FPiece& Piece : FOutdoorLibrary::Pieces(Where, Number))
+		{
+			UInstancedStaticMeshComponent*& Group = Woods.FindOrAdd(Piece.Mesh);
+			if (!Group)
+			{
+				Group = AddGroup(Piece.Mesh, false);
+				Group->bAffectDynamicIndirectLighting = Group->bAffectDistanceFieldLighting = false;
+				Group->SetCastShadow(false);  // too far for them to be worth their cost
+			}
+			Group->AddInstance(Piece.Place);
+		}
+		++Number;
+	}
+	for (const auto& [Mesh, Group] : Woods) Group->RegisterComponent();
+	UE_LOG(LogMeylan, Display, TEXT("%d trees around"), Number);
+}
+
+UProceduralMeshComponent* AOfficeActor::AddMesh(bool bShadows)
 {
 	UProceduralMeshComponent* Component = NewObject<UProceduralMeshComponent>(this, NAME_None, RF_Transient);
 	Component->SetMobility(EComponentMobility::Static);
@@ -98,8 +131,8 @@ void AOfficeActor::AddMesh(const FBlockMesh& Mesh, bool bShadows)
 	Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Component->SetCastShadow(bShadows);
 	Component->RegisterComponent();
-	Mesh.Show(*Component, *Surfaces);
 	Parts.Add(Component);
+	return Component;
 }
 
 void AOfficeActor::AddCubes()

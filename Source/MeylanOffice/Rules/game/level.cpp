@@ -1,6 +1,5 @@
 #include "game/level.h"
 
-#include "game/landscape.h"
 
 #include <algorithm>
 #include <cmath>
@@ -154,8 +153,7 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             float flat = 0;
             std::istringstream(entity.property("flat")) >> flat;
             if (flat < 64) throw std::runtime_error("a landscape needs \"flat\": how far the ground stays flat, at least 64");
-            const auto land = Landscape(MapLoader::position(entity.property("origin")), MapLoader::metres(flat)).triangles();
-            level.models.insert(level.models.end(), land.begin(), land.end());
+            level.land.emplace(MapLoader::position(entity.property("origin")), MapLoader::metres(flat));
         } else if (kind == "floor_text") {
             level.labels.push_back(label_from(entity));
         }

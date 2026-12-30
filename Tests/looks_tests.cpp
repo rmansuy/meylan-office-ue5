@@ -5,6 +5,8 @@
 #include "core/mat4.h"
 #include "game/game.h"
 #include "looks/character_model.h"
+#include "looks/sculpture.h"
+#include "looks/truck_model.h"
 #include "looks/vehicle_model.h"
 #include "looks/weapon_model.h"
 #include "support.h"
@@ -38,6 +40,45 @@ void matrices_move_points() {
     CHECK(std::abs(seen.x) < 1e-4f && std::abs(seen.y) < 1e-4f && std::abs(seen.z + 2) < 1e-4f);
 }
 
+// Nobody is hit by a truck that is not seen there, nor goes through the one that is.
+void truck_stays_in_its_room(const Truck& truck) {
+    const TruckModel model(truck);
+    const Vec3 size = Truck::kSize;
+    std::size_t corners = 0;
+    for (const TruckModel::Part& part : model.parts()) {
+        CHECK(!part.boxes.empty() || part.triangles);
+        if (!part.triangles) continue;
+        for (const ModelVertex& v : *part.triangles) {
+            ++corners;
+            CHECK(std::abs(dot(v.normal, v.normal) - 1) < 0.01f);
+            CHECK(std::abs(v.position.x) < size.x / 2 && std::abs(v.position.z) <= size.z / 2 && v.position.y < size.y);
+        }
+    }
+    CHECK(corners > 5000);
+}
+
+// An outline with a hole for a wheel is filled everywhere else, and round corners stay between their neighbours.
+void sculptures_are_closed() {
+    std::vector<Sculpture::Point> outline{{-1, 0}, {-1, 1}, {1, 1}, {1, 0}};
+    for (const auto& p : Sculpture::arch({0, 0}, 0.5f, true)) outline.push_back(p);
+    Sculpture shape;
+    shape.extrude(outline, 0.4f, 0, 0.01f, {});
+    float area = 0;
+    Vec3 sum;
+    for (std::size_t i = 0; i + 2 < shape.triangles().size(); i += 3) {
+        const auto* v = &shape.triangles()[i];
+        const Vec3 way = cross(v[1].position - v[0].position, v[2].position - v[0].position) * 0.5f;
+        sum = sum + way;
+        if (v[0].normal.x > 0.99f && v[1].normal.x > 0.99f && v[2].normal.x > 0.99f) area += way.x;
+    }
+    CHECK(std::abs(area - (2 - 3.14f * 0.25f / 2)) < 0.08f);
+    CHECK(dot(sum, sum) < 1e-4f);  // no hole
+
+    const auto round = Sculpture::rounded({{-1, 0}, {-1, 1}, {1, 1}, {1, 0}}, 1, 0.2f);
+    CHECK(round.size() > 6);
+    for (const auto& p : round) CHECK(p.along >= -1 && p.along <= 1 && p.up >= 0 && p.up <= 1);
+}
+
 void looks_follow_the_game() {
     Game game(office());
     game.update({}, kStep);
@@ -61,7 +102,7 @@ void looks_follow_the_game() {
     CHECK(!CharacterModel::hacker().face() && !CharacterModel::hacker().boxes().empty());
 
     const Mission mission(meylan());
-    CHECK(!VehicleModel::truck(mission.truck()).parts().empty());
+    truck_stays_in_its_room(mission.truck());
     const Arrival arrival({0, 0, 0}, 0, 30);
     CHECK(!VehicleModel::helicopter(arrival).parts().empty());
     CHECK(VehicleModel::parachute(Arrival(), {}).parts().empty());  // on the ground
@@ -72,4 +113,5 @@ void looks_follow_the_game() {
 void looks_tests() {
     matrices_move_points();
     looks_follow_the_game();
+    sculptures_are_closed();
 }

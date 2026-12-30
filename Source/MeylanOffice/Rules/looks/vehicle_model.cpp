@@ -4,23 +4,17 @@
 
 namespace {
 
-constexpr Vec3 kBlack{0.07f, 0.075f, 0.09f};
 constexpr Vec3 kDarkGrey{0.16f, 0.17f, 0.19f};
 constexpr Vec3 kTyre{0.04f, 0.04f, 0.045f};
 constexpr Vec3 kRim{0.55f, 0.57f, 0.60f};
 constexpr Vec3 kGlass{0.16f, 0.22f, 0.28f};
-constexpr Vec3 kGreen{0.25f, 1.00f, 0.35f};  // the hackers' color
 constexpr Vec3 kWhite{0.95f, 0.95f, 0.90f};
-constexpr Vec3 kRed{0.80f, 0.06f, 0.05f};
 constexpr Vec3 kNavy{0.10f, 0.20f, 0.36f};
 constexpr Vec3 kOrange{1.00f, 0.45f, 0.08f};
 constexpr Surface kPaint{0.35f, 0.1f};
 constexpr Surface kShiny{0.10f, 0};
 constexpr Surface kFabric{0.9f, 0};
 
-constexpr float kFloor = 0.75f;  // of the back of the truck
-constexpr float kDoorOpen = 1.9f;  // radians
-constexpr float kWheel = 0.84f;
 
 Box block(Vec3 center, Vec3 size, Vec3 color, Surface surface = kPaint, float round = 0) {
     const Box box{center - size * 0.5f, center + size * 0.5f, color, false, surface};
@@ -33,56 +27,7 @@ Box shaped(Shape shape, Vec3 center, Vec3 size, Vec3 color, Surface surface = kP
     return box;
 }
 
-// The cylinders lie along the side that gives them a round section: here, from left to right.
-void add_wheel(std::vector<Box>& boxes, Vec3 center) {
-    boxes.push_back(shaped(Shape::Cylinder, center, {0.28f, kWheel, kWheel}, kTyre, kFabric));
-    boxes.push_back(shaped(Shape::Cylinder, center, {0.30f, kWheel * 0.5f, kWheel * 0.5f}, kRim));
-}
-
 }  // namespace
-
-VehicleModel VehicleModel::truck(const Truck& truck) {
-    VehicleModel model;
-    const Mat4 place = translation(truck.place()) * rotation_y(truck.yaw());
-    std::vector<Box> body = {
-        // The cab, at the front.
-        block({0, 1.05f, -2.25f}, {2.0f, 1.0f, 1.5f}, kDarkGrey, kPaint, 0.12f),
-        block({0, 1.85f, -2.15f}, {1.9f, 0.9f, 1.25f}, kDarkGrey, kPaint, 0.18f),
-        block({0, 1.85f, -2.75f}, {1.62f, 0.58f, 0.10f}, kGlass, kShiny, 0.04f),
-        block({0, 1.85f, -2.25f}, {1.93f, 0.50f, 0.70f}, kGlass, kShiny, 0.04f),
-        block({0, 0.62f, -2.96f}, {2.05f, 0.26f, 0.12f}, kBlack, kPaint, 0.05f),
-        block({0, 0.98f, -2.99f}, {1.10f, 0.26f, 0.04f}, kBlack),
-        // The box behind it, empty.
-        block({0, 0.55f, 0.60f}, {1.0f, 0.24f, 4.5f}, kBlack),
-        block({0, kFloor - 0.05f, 0.75f}, {2.1f, 0.10f, 4.4f}, kBlack),
-        block({0, 2.66f, 0.75f}, {2.1f, 0.08f, 4.4f}, kBlack),
-        block({-1.02f, 1.68f, 0.75f}, {0.06f, 1.90f, 4.4f}, kBlack),
-        block({1.02f, 1.68f, 0.75f}, {0.06f, 1.90f, 4.4f}, kBlack),
-        block({0, 1.68f, -1.42f}, {2.0f, 1.90f, 0.06f}, kBlack),
-        block({0, 0.38f, 2.90f}, {1.9f, 0.12f, 0.12f}, kDarkGrey, kPaint, 0.04f),
-    };
-    for (float side : {-1.0f, 1.0f}) {
-        for (float z : {-1.85f, 1.65f}) add_wheel(body, {side * 0.90f, kWheel / 2, z});
-        body.push_back(block({side * 0.78f, 0.98f, -3.0f}, {0.30f, 0.18f, 0.04f}, kWhite, kShiny, 0.015f));
-        body.push_back(block({side * 0.90f, 0.62f, 2.97f}, {0.16f, 0.12f, 0.04f}, kRed, kShiny));
-        body.push_back(block({side * 1.10f, 1.75f, -2.72f}, {0.18f, 0.34f, 0.08f}, kBlack, kPaint, 0.03f));  // mirror
-        // On each side, the prompt of a terminal: ">_", read from the outside.
-        const float x = side * 1.055f, back = side > 0 ? 1.0f : -1.0f;
-        constexpr float kDot = 0.16f;
-        for (int i = 0; i < 5; ++i) {
-            const float along = static_cast<float>(i < 3 ? i : 4 - i), up = 2.12f - static_cast<float>(i) * kDot;
-            body.push_back(block({x, up, 0.75f + back * (0.45f - along * kDot)}, {0.02f, kDot, kDot}, kGreen));
-        }
-        body.push_back(block({x, 2.12f - 4 * kDot, 0.75f - back * 0.25f}, {0.02f, 0.10f, 0.52f}, kGreen));
-    }
-    model.parts_.push_back({place, body});
-    for (float side : {-1.0f, 1.0f}) {
-        const Mat4 hinge = place * translation({side * 1.02f, 0, 2.95f}) * rotation_y(-side * kDoorOpen * truck.doors());
-        model.parts_.push_back({hinge, {block({-side * 0.505f, 1.70f, 0.02f}, {1.0f, 1.92f, 0.05f}, kDarkGrey),
-                                        block({-side * 0.90f, 1.55f, 0.06f}, {0.05f, 0.80f, 0.04f}, kRim)}});
-    }
-    return model;
-}
 
 VehicleModel VehicleModel::helicopter(const Arrival& arrival) {
     VehicleModel model;

@@ -37,7 +37,8 @@ private:
 	void AddFurnitureWalls();
 	UInstancedStaticMeshComponent* AddGroup(class UStaticMesh* Mesh, bool bStops);
 	void AddShapes();
-	void AddMesh(const class FBlockMesh& Mesh, bool bShadows);
+	void AddLand();
+	UProceduralMeshComponent* AddMesh(bool bShadows);  // still empty
 	void AddLabels();
 
 	UPROPERTY(Transient)

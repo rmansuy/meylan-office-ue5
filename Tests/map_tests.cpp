@@ -269,8 +269,7 @@ void models_replace_blocks() {
         CHECK(fits);
     }
 
-    // Only the land goes further than the blocks of the map.
-    CHECK(outside > 0 && outside <= Landscape({}, 125).triangles().size());
+    CHECK(outside == 0 && level.land);  // only the land goes further than the blocks of the map
 
     ModelLibrary models("Content/Data/models");
     const Model& chair = models.find("chairDesk");
@@ -324,13 +323,28 @@ void landscape_surrounds_the_place() {
     }
     CHECK(across > 500 && along < across);
 
-    const auto triangles = land.triangles();
-    CHECK(triangles.size() > 10000 && triangles.size() % 3 == 0);
-    for (const ModelVertex& v : triangles) {
-        CHECK(v.normal.y > 0 && std::abs(dot(v.normal, v.normal) - 1) < 0.01f);
-        CHECK(std::hypot(v.position.x - 10, v.position.z + 5) > 99);
+    const Landscape::Mesh mesh = land.mesh();
+    const std::size_t count = mesh.places.size();
+    CHECK(mesh.triangles.size() > 300000 && mesh.triangles.size() % 3 == 0);
+    CHECK(mesh.normals.size() == count && mesh.open.size() == count && mesh.woods.size() == count);
+    float lowest = 1, highest = 0;
+    for (std::size_t i = 0; i < count; ++i) {
+        const Vec3 normal = mesh.normals[i], place = mesh.places[i];
+        CHECK(normal.y > 0 && std::abs(dot(normal, normal) - 1) < 0.01f);
+        CHECK(std::hypot(place.x - 10, place.z + 5) > 99);
+        lowest = std::min(lowest, mesh.open[i]);
+        highest = std::max(highest, mesh.open[i]);
     }
-    CHECK(Level::load("Content/Data/meylan.map").models.size() > triangles.size());
+    CHECK(lowest >= 0 && lowest < 0.2f && highest <= 1 && highest > 0.8f);  // there are ravines and ridges
+    const auto trees = land.trees();
+    CHECK(trees.size() > 500 && trees.size() < 15000);
+    for (const Landscape::Tree& tree : trees) {
+        CHECK(tree.tall >= 7 && tree.tall <= 15);
+        CHECK(std::abs(tree.foot.y - 2 - land.height(tree.foot.x, tree.foot.z)) < 0.01f);
+        const float away = std::hypot(tree.foot.x - 10, tree.foot.z + 5);
+        CHECK(away > 110 && away <= Landscape::kTrees);
+    }
+    for (int corner : mesh.triangles) CHECK(corner >= 0 && static_cast<std::size_t>(corner) < count);
 }
 
 }  // namespace

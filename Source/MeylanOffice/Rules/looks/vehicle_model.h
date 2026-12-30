@@ -5,10 +5,8 @@
 #include "core/mat4.h"
 #include "game/arrival.h"
 #include "game/box.h"
-#include "game/truck.h"
 
-// The look of what brings the characters: the truck of the hackers, the helicopter and the
-// parachute of the player. Boxes and cylinders, in parts that move on their own.
+// The look of what brings the player: the helicopter and the parachute. Boxes and cylinders, in parts that move on their own.
 class VehicleModel {
 public:
     struct Part {
@@ -16,7 +14,6 @@ public:
         std::vector<Box> boxes;
     };
 
-    static VehicleModel truck(const Truck& truck);
     static VehicleModel helicopter(const Arrival& arrival);
     static VehicleModel parachute(const Arrival& arrival, Vec3 feet);
 

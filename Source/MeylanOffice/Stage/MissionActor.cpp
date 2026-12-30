@@ -14,6 +14,7 @@
 #include "Stage/SoundBox.h"
 #include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
+#include "looks/truck_model.h"
 #include "looks/vehicle_model.h"
 
 AMissionActor::AMissionActor()
@@ -119,7 +120,7 @@ void AMissionActor::ShowVehicles()
 	USurfaceLibrary& Surfaces = Office->GetSurfaces();
 	const Mission* Story = Rules->mission();
 	const bool bTruck = Story && Story->truck().state() != ::Truck::State::Away;
-	Truck->Show(bTruck ? VehicleModel::truck(Story->truck()).parts() : std::vector<VehicleModel::Part>(), Surfaces);
+	Truck->Show(bTruck ? TruckModel(Story->truck()).parts() : std::vector<TruckModel::Part>(), Surfaces);
 	const Arrival& Coming = Rules->arrival();
 	Helicopter->Show(Coming.helicopter_here() ? VehicleModel::helicopter(Coming).parts() : std::vector<VehicleModel::Part>(), Surfaces);
 	Parachute->Show(VehicleModel::parachute(Coming, Rules->feet()).parts(), Surfaces);
