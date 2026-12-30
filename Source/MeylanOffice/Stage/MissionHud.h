@@ -1,0 +1,28 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/HUD.h"
+#include "game/game.h"
+
+#include "MissionHud.generated.h"
+
+// The crosshair and the messages of the mission: the wave, Lolo's situation, the end.
+UCLASS()
+class AMissionHud : public AHUD
+{
+	GENERATED_BODY()
+
+public:
+	virtual void DrawHUD() override;
+
+	// Where to draw a marker, from -1 to 1 to the right and upwards. Seen: from the eyes, ahead, to
+	// the right and up. Aspect: width of the screen for a height of 1.
+	static FVector2D MarkerPlace(const FVector& Seen, double Aspect);
+
+private:
+	// Height and Size are parts of half the screen, from its middle, upwards.
+	void DrawLine(const FString& Text, float Height, float Size, FLinearColor Color);
+	void DrawTextAt(const FString& Text, FVector2D Place, float Size, FLinearColor Color);
+	void DrawMarker(const FString& Text, Vec3 Place, float Size, FLinearColor Color);
+	void DrawMessages(const Game& Now, const Mission& Story);
+};

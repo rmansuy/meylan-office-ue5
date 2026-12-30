@@ -1,0 +1,108 @@
+#include "Stage/MissionHud.h"
+
+#include "CanvasItem.h"
+#include "Engine/Canvas.h"
+#include "Engine/Font.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "Stage/MissionActor.h"
+#include "Stage/Units.h"
+
+namespace
+{
+const FLinearColor White(1, 1, 1);
+const FLinearColor Green(0.10f, 0.90f, 0.17f);
+const FLinearColor Red(1.0f, 0.07f, 0.04f);
+const FLinearColor Orange(1.0f, 0.38f, 0.02f);
+constexpr float Edge = 0.88f;  // the markers stay inside this part of the screen
+}
+
+void AMissionHud::DrawHUD()
+{
+	Super::DrawHUD();
+	const Game* Now = nullptr;
+	for (const AMissionActor* Actor : TActorRange<AMissionActor>(GetWorld())) Now = Actor->GetGame();
+	if (!Now || !Canvas) return;
+
+	const FVector2D Middle(Canvas->ClipX / 2, Canvas->ClipY / 2);
+	const float Long = Canvas->ClipY * 0.0125f, Thin = FMath::Max(1.0f, Canvas->ClipY * 0.00125f);
+	const FLinearColor Cross = Now->won() ? Green : White;
+	DrawRect(Cross, Middle.X - Long, Middle.Y - Thin, Long * 2, Thin * 2);
+	DrawRect(Cross, Middle.X - Thin, Middle.Y - Long, Thin * 2, Long * 2);
+
+	const Mission* Story = Now->mission();
+	if (!Story) return;
+	if (Story->state() == Mission::State::Playing)
+	{
+		const bool bKidnapped = Story->kidnapper() != nullptr;
+		DrawMarker(TEXT("LOLO"), Story->lolo().body().feet() + Vec3{0, bKidnapped ? 2.3f : 1.9f, 0}, 0.045f, Orange);
+		if (bKidnapped) DrawMarker(TEXT("TRUCK"), Story->truck().place() + Vec3{0, 3, 0}, 0.035f, Red);
+	}
+	DrawMessages(*Now, *Story);
+}
+
+void AMissionHud::DrawMessages(const Game& Now, const Mission& Story)
+{
+	if (Story.state() != Mission::State::Playing)
+	{
+		const bool bWon = Story.state() == Mission::State::Won;
+		DrawLine(bWon ? TEXT("LOLO IS SAVED!") : TEXT("THE HACKERS TOOK LOLO AWAY"), 0.35f, bWon ? 0.13f : 0.10f, bWon ? Green : Red);
+		DrawLine(TEXT("Press R to play again"), 0.15f, 0.05f, White);
+		return;
+	}
+	const Arrival::Phase Phase = Now.arrival().phase();
+	if (Phase != Arrival::Phase::Landed || Story.wave() == 0)
+	{
+		DrawLine(TEXT("PROTECT LOLO!"), 0.88f, 0.06f, White);
+		DrawLine(TEXT("The hackers are coming in a truck..."), 0.76f, 0.035f, White);
+		if (Phase == Arrival::Phase::Aboard) DrawLine(TEXT("Get ready to jump"), 0.64f, 0.04f, Orange);
+		if (Phase == Arrival::Phase::Gliding) DrawLine(TEXT("Move to steer, Shift to go down faster"), 0.64f, 0.04f, Orange);
+		return;
+	}
+	DrawLine(FString::Printf(TEXT("WAVE %d / %d   -   HACKERS: %d"), Story.wave(), Mission::waves(), Story.hackers_left()), 0.90f, 0.04f, White);
+	if (Story.kidnapper())
+	{
+		DrawLine(TEXT("LOLO IS BEING KIDNAPPED!"), 0.76f, 0.07f, Red);
+		DrawLine(TEXT("Stop them before the truck"), 0.64f, 0.035f, White);
+	}
+	else if (Story.attacked()) DrawLine(TEXT("LOLO IS UNDER ATTACK!"), 0.77f, 0.055f, Orange);
+	else if (Story.truck().state() == Truck::State::Arriving) DrawLine(TEXT("A truck is coming"), 0.78f, 0.045f, Orange);
+	else if (Story.hackers_left() == 0) DrawLine(TEXT("Wave beaten"), 0.78f, 0.045f, Green);
+}
+
+void AMissionHud::DrawLine(const FString& Text, float Height, float Size, FLinearColor Color)
+{
+	DrawTextAt(Text, FVector2D(Canvas->ClipX / 2, Canvas->ClipY / 2 * (1 - Height)), Size, Color);
+}
+
+void AMissionHud::DrawTextAt(const FString& Text, FVector2D Place, float Size, FLinearColor Color)
+{
+	// Size is the one of a capital letter; the font wants the one of the whole line, in points.
+	const float Points = Size * Canvas->ClipY / 2 / 0.95f;
+	const UFont* Font = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/Roboto.Roboto"));
+	FCanvasTextItem Item(Place, FText::FromString(Text), Font, Color);
+	Item.SlateFontInfo = FSlateFontInfo(Font, Points, TEXT("Bold"));
+	Item.bCentreX = Item.bCentreY = true;
+	Item.EnableShadow(FLinearColor(0, 0, 0, 0.7f), FVector2D(1, 1) * FMath::Max(1.0f, Points * 0.07f));
+	Canvas->DrawItem(Item);
+}
+
+void AMissionHud::DrawMarker(const FString& Text, Vec3 Place, float Size, FLinearColor Color)
+{
+	FVector Eyes;
+	FRotator Look;
+	GetOwningPlayerController()->GetPlayerViewPoint(Eyes, Look);
+	const FVector2D At = MarkerPlace(Look.UnrotateVector(FUnits::Place(Place) - Eyes), Canvas->ClipX / Canvas->ClipY);
+	DrawTextAt(Text, FVector2D((1 + At.X) * Canvas->ClipX / 2, (1 - At.Y) * Canvas->ClipY / 2), Size, Color);
+}
+
+FVector2D AMissionHud::MarkerPlace(const FVector& Seen, double Aspect)
+{
+	const double Depth = FMath::Max(FMath::Abs(Seen.X), 1.0) * FMath::Tan(0.6);
+	FVector2D At(Seen.Y / Depth / Aspect, Seen.Z / Depth);
+	// In front, or behind the player: then on the edge of the screen, on the side to turn to.
+	const double Outside = At.GetAbsMax() / Edge;
+	if (Outside > 1 || Seen.X < 0) At /= FMath::Max(Outside, 0.001);
+	At.Y = FMath::Min(At.Y, 0.55);
+	return At;
+}

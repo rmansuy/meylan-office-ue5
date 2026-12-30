@@ -1,0 +1,87 @@
+# Materials of the maps: name, red, green, blue (0 to 1), then, in any order:
+#   tiled          carpet tiles of 1 m
+#   rough=0.8      0: a mirror, 1: no shine at all
+#   metal=0        1 for a bare metal
+#   panels         ceiling panels of 62.5 cm (40 units), only on the side that looks down
+#   glass          seen through, like a window
+#   relief=wood    one of data/surfaces: carpet, wood, plaster, metal, concrete, fabric, grass
+#   glow=lamp      makes light: lamp (also lights its room), led, or a screen of data/screens: code, desktop, alert
+#   shape=cylinder what is drawn in the block: cylinder, tube (open, like a mug), sphere or cone;
+#                  only for the look, the whole block stays solid
+#   round=0.05     a box with round edges of this radius, in metres
+#   poster=alps    a picture of data/posters, on thin blocks: alps, phishing, password, lock, coffee
+# After a change, "make textures" draws the pictures shown in TrenchBroom again.
+wall       0.86 0.86 0.83 rough=0.85
+carpet     0.30 0.36 0.44 tiled rough=0.95
+ceiling    0.93 0.93 0.93 rough=0.90 panels
+wood       0.72 0.54 0.35 rough=0.45 relief=wood
+metal      0.38 0.40 0.44 rough=0.50 metal=0.4
+dark       0.10 0.11 0.13 rough=0.30
+partition  0.35 0.55 0.58 rough=0.90
+plant      0.20 0.50 0.22 rough=0.60 shape=sphere
+target     0.92 0.18 0.14 rough=0.40
+corridor   0.80 0.80 0.80 rough=0.40 panels
+meeting    0.00 0.66 0.74 rough=0.95
+office     0.55 0.56 0.58 rough=0.95
+quiet      0.67 0.87 0.90 rough=0.95
+washroom   0.88 0.89 0.90 rough=0.20
+utility    0.40 0.40 0.42 rough=0.70
+concrete   0.66 0.66 0.68 rough=0.80
+# Furniture
+metal_round 0.38 0.40 0.44 rough=0.50 metal=0.4 shape=cylinder
+dark_round  0.10 0.11 0.13 rough=0.30 shape=cylinder
+seat       0.13 0.20 0.34 rough=0.90 round=0.03
+sofa       0.80 0.42 0.20 rough=0.90 round=0.06
+white      0.90 0.90 0.90 rough=0.35
+pot        0.78 0.76 0.72 rough=0.60 shape=cylinder
+cardboard  0.70 0.54 0.36 rough=0.90
+led        0.20 0.95 0.45 rough=0.40 glow=led
+# Models: the material "x" of a model of data/models is the line model_x
+model_wood        0.72 0.54 0.35 rough=0.45 relief=wood
+model_woodDark    0.50 0.36 0.24 rough=0.50 relief=wood
+model_metal       0.62 0.65 0.68 rough=0.35 metal=0.6
+model_metalMedium 0.30 0.32 0.36 rough=0.45 metal=0.4
+model_metalDark   0.10 0.11 0.13 rough=0.35
+model_metalLight  0.90 0.91 0.92 rough=0.30
+model_fabric      0.13 0.20 0.34 rough=0.90
+model_white       0.92 0.92 0.90 rough=0.30
+model_glass       0.55 0.70 0.74 rough=0.10
+model_plant       0.20 0.50 0.22 rough=0.60
+# Lights
+lamp       0.95 0.95 0.95 rough=0.50 glow=lamp
+screen_code     0.10 0.16 0.28 rough=0.20 glow=code
+screen_desktop  0.24 0.51 0.78 rough=0.20 glow=desktop
+screen_alert    0.60 0.08 0.08 rough=0.20 glow=alert
+# Decoration
+skirting     0.34 0.37 0.42 rough=0.60
+frame        0.12 0.13 0.15 rough=0.55
+cable        0.09 0.10 0.12 rough=0.60
+cable_blue   0.12 0.36 0.72 rough=0.60
+cable_orange 0.92 0.42 0.10 rough=0.60
+mug_red      0.80 0.20 0.16 rough=0.35 shape=tube
+mug_blue     0.16 0.40 0.70 rough=0.35 shape=tube
+mug_yellow   0.95 0.74 0.22 rough=0.35 shape=tube
+mug_white    0.92 0.92 0.90 rough=0.35 shape=tube
+coffee       0.20 0.11 0.06 rough=0.25 shape=cylinder
+poster_alps      0.45 0.62 0.80 rough=0.80 poster=alps
+poster_phishing  0.10 0.32 0.45 rough=0.80 poster=phishing
+poster_password  0.90 0.66 0.20 rough=0.80 poster=password
+poster_lock      0.75 0.25 0.20 rough=0.80 poster=lock
+poster_coffee    0.88 0.80 0.68 rough=0.80 poster=coffee
+# Outside
+glass      0.80 0.90 0.95 rough=0.05 glass
+grass      0.38 0.55 0.24 rough=0.95 relief=grass
+leaves     0.24 0.44 0.18 rough=0.90
+leaves_round 0.24 0.44 0.18 rough=0.90 shape=sphere
+hedge      0.24 0.44 0.18 rough=0.90 round=0.15
+fir        0.13 0.30 0.20 rough=0.90 shape=cone
+bark       0.36 0.27 0.20 rough=0.95 relief=wood shape=cylinder
+asphalt    0.30 0.30 0.32 rough=0.90
+pavement   0.64 0.62 0.58 rough=0.85
+paint      0.92 0.92 0.92 rough=0.70
+brick      0.66 0.40 0.30 rough=0.90
+car_red    0.70 0.08 0.08 rough=0.20 round=0.12
+car_blue   0.10 0.24 0.52 rough=0.20 round=0.12
+car_grey   0.50 0.52 0.55 rough=0.20 metal=0.5 round=0.12
+# Never drawn: where the characters may walk
+area       0.90 0.40 0.90 rough=0.90

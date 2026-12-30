@@ -1,0 +1,166 @@
+#include "game/level.h"
+
+#include "game/landscape.h"
+
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <numbers>
+#include <map>
+#include <sstream>
+#include <stdexcept>
+
+namespace {
+
+constexpr float kTargetSize = 0.25f;
+constexpr float kBevel = 0.012f;  // of the edges of the furniture
+
+// Angles of a map: in degrees, 0 looks east and 90 north. In the game, yaw 0 looks north
+// and grows to the right.
+float yaw_from(const std::string& angle) {
+    float degrees = 0;
+    std::istringstream(angle) >> degrees;  // no angle: 0
+    return (90 - degrees) * std::numbers::pi_v<float> / 180;
+}
+
+// A text on the floor. In the map, \n starts a new line.
+Label label_from(const MapEntity& entity) {
+    Label label;
+    label.text = entity.property("text");
+    for (std::size_t at; (at = label.text.find("\\n")) != std::string::npos;) label.text.replace(at, 2, "\n");
+    label.position = MapLoader::position(entity.property("origin"));
+    label.yaw = yaw_from(entity.property("angle"));
+    float units = 0;
+    std::istringstream(entity.property("size")) >> units;
+    label.size = MapLoader::metres(units);
+    std::istringstream(entity.property("color")) >> label.color.x >> label.color.y >> label.color.z;
+    if (label.text.empty() || label.size <= 0) throw std::runtime_error("a floor_text needs a text and a size");
+    return label;
+}
+
+// Draws a model in place of the blocks of a piece of furniture: stretched to fill the box around
+// them, its front turned to "angle" (0, 90, 180 or 270: east, north, west or south).
+void add_model(Level& level, const Model& model, const MapEntity& entity, const Materials& materials) {
+    Vec3 low = entity.blocks[0].min, high = entity.blocks[0].max;
+    for (const MapBlock& block : entity.blocks)
+        for (int axis = 0; axis < 3; ++axis) {
+            low[axis] = std::min(low[axis], block.min[axis]);
+            high[axis] = std::max(high[axis], block.max[axis]);
+        }
+    float degrees = 0;
+    std::istringstream(entity.property("angle")) >> degrees;
+    const int quarters = ((static_cast<int>(std::lround(degrees / 90)) % 4) + 4) % 4;
+    if (std::abs(degrees - 90 * std::round(degrees / 90)) > 0.5f) throw std::runtime_error("the angle of a model is 0, 90, 180 or 270");
+    constexpr float kCos[] = {1, 0, -1, 0}, kSin[] = {0, 1, 0, -1};
+    const float c = kCos[quarters], s = kSin[quarters];
+    const Vec3 room = high - low;
+    const bool sideways = quarters % 2 == 1;
+    const Vec3 scale{(sideways ? room.z : room.x) / model.size.x, room.y / model.size.y, (sideways ? room.x : room.z) / model.size.z};
+    // North is -z: a quarter turn to the left takes +x there.
+    const auto turned = [&](Vec3 v) { return Vec3{v.x * c + v.z * s, v.y, v.z * c - v.x * s}; };
+
+    std::vector<Material> paints;
+    for (const std::string& name : model.materials) {
+        const std::string other = entity.property("material." + name);  // another color for this one
+        paints.push_back(materials.find(other.empty() ? "model_" + name : other));
+    }
+    const Vec3 base{(low.x + high.x) / 2, low.y, (low.z + high.z) / 2};
+    for (const Model::Corner& corner : model.corners) {
+        const Vec3 p = corner.position, n = corner.normal;
+        const Material& paint = paints[corner.material];
+        level.models.push_back({base + turned({p.x * scale.x, p.y * scale.y, p.z * scale.z}),
+                                normalize(turned({n.x / scale.x, n.y / scale.y, n.z / scale.z})), paint.color, paint.surface});
+    }
+}
+
+}  // namespace
+
+Level Level::load(const std::string& path) {
+    std::ifstream file(path);
+    if (!file) throw std::runtime_error("cannot open " + path);
+    const auto folder = std::filesystem::path(path).parent_path();
+    const auto entities = MapLoader(file, path).load();
+    const auto materials = Materials::load((folder / "materials.txt").string());
+    try {
+        ModelLibrary models((folder / "models").string());
+        Level level = build(entities, materials, &models);
+        if (!level.lolo_face.empty()) level.lolo_face = (folder / level.lolo_face).string();
+        return level;
+    } catch (const std::exception& error) {
+        throw std::runtime_error(path + ": " + error.what());
+    }
+}
+
+Level Level::build(const std::vector<MapEntity>& entities, const Materials& materials, ModelLibrary* models) {
+    Level level;
+    int starts = 0;
+    std::map<int, Vec3> truck_path;  // by step
+    for (const MapEntity& entity : entities) {
+        const std::string kind = entity.property("classname");
+        // Blocks are solid wherever they are, in the world itself, a group or a layer, but not the scenery.
+        std::vector<Box>& boxes = kind == "scenery" ? level.scenery : kind == "outside" ? level.outside : kind == "walk_area" ? level.walk_areas : level.boxes;
+        const std::string model = kind == "furniture" ? entity.property("model") : "";
+        if (!model.empty()) {
+            if (!models) throw std::runtime_error("no folder to find the model \"" + model + "\" in");
+            if (entity.blocks.empty()) throw std::runtime_error("a furniture with a model needs blocks: they are what is solid");
+            add_model(level, models->find(model), entity, materials);
+        }
+        for (const MapBlock& block : entity.blocks) {
+            const Material material = materials.find(block.material);
+            const Vec3 size = block.max - block.min;
+            const float thinnest = std::min({size.x, size.y, size.z});
+            float bevel = 0;
+            if (material.shape == Shape::Round) bevel = Box{block.min, block.max, material.color}.rounded(material.round).bevel;
+            else if (material.shape == Shape::Box && kind == "furniture") bevel = std::min(kBevel, thinnest / 4);
+            boxes.push_back({block.min, block.max, material.color, material.tiled, material.surface, material.glass,
+                             material.panels, bevel, material.shape, !model.empty()});
+        }
+        if (kind == "info_player_start") {
+            level.player_start = MapLoader::position(entity.property("origin"));
+            level.player_yaw = yaw_from(entity.property("angle"));
+            float drop = 0;
+            std::istringstream(entity.property("drop")) >> drop;
+            level.player_drop = MapLoader::metres(drop);
+            ++starts;
+        } else if (kind == "target") {
+            const Vec3 base = MapLoader::position(entity.property("origin"));
+            constexpr float half = kTargetSize / 2;
+            const Material material = materials.find("target");
+            level.targets.push_back({base - Vec3{half, 0, half}, base + Vec3{half, kTargetSize, half},
+                                     material.color, false, material.surface});
+        } else if (kind == "lolo") {
+            level.lolo = MapLoader::position(entity.property("origin"));
+            level.lolo_yaw = yaw_from(entity.property("angle"));
+            level.lolo_face = entity.property("face");
+        } else if (kind == "hiding_place") {
+            level.hiding_places.push_back(MapLoader::position(entity.property("origin")));
+        } else if (kind == "truck_path") {
+            int step = 0;
+            std::istringstream(entity.property("step")) >> step;
+            if (!truck_path.emplace(step, MapLoader::position(entity.property("origin"))).second)
+                throw std::runtime_error("two truck_path have the same \"step\"");
+        } else if (kind == "landscape") {
+            float flat = 0;
+            std::istringstream(entity.property("flat")) >> flat;
+            if (flat < 64) throw std::runtime_error("a landscape needs \"flat\": how far the ground stays flat, at least 64");
+            const auto land = Landscape(MapLoader::position(entity.property("origin")), MapLoader::metres(flat)).triangles();
+            level.models.insert(level.models.end(), land.begin(), land.end());
+        } else if (kind == "floor_text") {
+            level.labels.push_back(label_from(entity));
+        }
+    }
+    if (starts != 1) throw std::runtime_error("the map needs exactly one info_player_start");
+    for (const auto& [step, place] : truck_path) level.truck_path.push_back(place);
+    if (level.lolo.has_value() != !level.truck_path.empty())
+        throw std::runtime_error("lolo and truck_path go together: the map has only one of them");
+    if (!level.lolo && level.targets.empty())
+        throw std::runtime_error("the map needs at least one target, or lolo and the hackers");
+    return level;
+}
+
+std::vector<Box> Level::solids() const {
+    std::vector<Box> all = boxes;
+    all.insert(all.end(), outside.begin(), outside.end());
+    return all;
+}

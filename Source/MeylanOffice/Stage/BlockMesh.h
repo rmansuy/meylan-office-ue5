@@ -1,0 +1,31 @@
+#pragma once
+
+#include <vector>
+
+#include "CoreMinimal.h"
+#include "Stage/SurfaceKey.h"
+#include "game/level.h"
+
+class UProceduralMeshComponent;
+class USurfaceLibrary;
+
+// Turns the blocks of the rules into triangles for Unreal, with one section for each material.
+class FBlockMesh
+{
+public:
+	void Add(const Box& Block, bool bFace = false);
+	void Add(const std::vector<ModelVertex>& Triangles);
+	void Show(UProceduralMeshComponent& Component, USurfaceLibrary& Surfaces) const;  // replaces what it showed
+
+	// The axis of the grain of the wood, in the space of the rules: the longest one of the block.
+	static int32 Grain(const Box& Block);
+
+private:
+	struct FSection
+	{
+		TArray<FVector> Places, Normals;
+		TArray<FVector2D> Pictures, Looks, Grains;  // Looks: roughness and metal
+		TArray<FColor> Colors;
+	};
+	TMap<FSurfaceKey, FSection> Sections;
+};

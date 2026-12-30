@@ -1,0 +1,179 @@
+#include "Misc/AutomationTest.h"
+
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/PackageName.h"
+#include "PhysicsEngine/BodyInstance.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
+#include "ProceduralMeshComponent.h"
+#include "Stage/CharacterView.h"
+#include "Stage/OfficeActor.h"
+#include "Stage/PartsView.h"
+#include "Stage/SurfaceLibrary.h"
+#include "Stage/Units.h"
+#include "Tests/TestStage.h"
+#include "game/mission.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace
+{
+constexpr EAutomationTestFlags Flags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter;
+
+template <typename T>
+T* AddTo(AActor& Actor)
+{
+	T* Made = NewObject<T>(&Actor);
+	Made->SetupAttachment(Actor.GetRootComponent());
+	Made->RegisterComponent();
+	return Made;
+}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAssetsTest, "Meylan.Stage.Assets", Flags)
+bool FAssetsTest::RunTest(const FString&)
+{
+	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Meshes/SM_Block"),
+		TEXT("Maps/Meylan"), TEXT("Textures/characters/lolo")})
+		TestTrue(FString(Name) + TEXT(" exists"), FPackageName::DoesPackageExist(FString(TEXT("/Game/")) + Name));
+
+	TArray<FString> Files;
+	IFileManager::Get().FindFiles(Files, *(FPaths::ProjectDir() / TEXT("Import/sounds/*.wav")), true, false);
+	TestTrue(TEXT("there are sounds"), !Files.IsEmpty());
+	for (const FString& File : Files)
+		TestTrue(File + TEXT(" is imported"), FPackageName::DoesPackageExist(TEXT("/Game/Sounds/") + FPaths::GetBaseFilename(File)));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSurfacesTest, "Meylan.Stage.Surfaces", Flags)
+bool FSurfacesTest::RunTest(const FString&)
+{
+	USurfaceLibrary* Surfaces = NewObject<USurfaceLibrary>();
+	FSurfaceKey Plain, Wood, Screen, Glass;
+	Wood.Bumps = Relief::Wood;
+	Screen.Light = Glow::Code;
+	Glass.bGlass = true;
+	TestTrue(TEXT("the same surface shares its material"), Surfaces->Find(Wood) == Surfaces->Find(Wood));
+	TestTrue(TEXT("another one does not"), Surfaces->Find(Wood) != Surfaces->Find(Plain));
+	TestTrue(TEXT("nor do the instanced cubes"), Surfaces->Find(Wood) != Surfaces->Find(Wood, true));
+	TestTrue(TEXT("glass is seen through"), Surfaces->Find(Glass) && Surfaces->Find(Glass)->GetBlendMode() == BLEND_Translucent);
+	float Glows = 0, Lit = 0;
+	Surfaces->Find(Plain)->GetScalarParameterValue(FName(TEXT("Glow")), Glows);
+	Surfaces->Find(Screen)->GetScalarParameterValue(FName(TEXT("Glow")), Lit);
+	TestTrue(TEXT("a screen makes light, a wall does not"), Lit > 0 && Glows == 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOfficeTest, "Meylan.Stage.Office", Flags)
+bool FOfficeTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	const AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	const Level& Map = Office->GetLevel();
+	TestTrue(TEXT("the map is read"), !Map.boxes.empty() && Map.lolo.has_value());
+
+	TArray<UInstancedStaticMeshComponent*> Groups;
+	Office->GetComponents(Groups);
+	int32 Cubes = 0, Bare = 0;
+	for (const UInstancedStaticMeshComponent* Group : Groups)
+	{
+		Cubes += Group->GetInstanceCount();
+		Bare += !Group->GetStaticMesh() || !Group->GetMaterial(0) || Group->GetCollisionEnabled() == ECollisionEnabled::NoCollision;
+	}
+	TestTrue(TEXT("its walls are there"), Cubes > 1000);
+	TestEqual(TEXT("with a mesh, a material and a collision"), Bare, 0);
+
+	TArray<UTextRenderComponent*> Labels;
+	Office->GetComponents(Labels);
+	TestEqual(TEXT("one text for each label"), Labels.Num(), static_cast<int32>(Map.labels.size()));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPartsTest, "Meylan.Stage.Parts", Flags)
+bool FPartsTest::RunTest(const FString&)
+{
+	struct FPart
+	{
+		Mat4 placement;
+		std::vector<Box> boxes;
+	};
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	UPartsView* View = AddTo<UPartsView>(*Office);
+	const auto Meshes = [&] {
+		TArray<USceneComponent*> Children;
+		View->GetChildrenComponents(false, Children);
+		return Children;
+	};
+	Box Block;
+	Block.max = {1, 1, 1};
+	View->Show(std::vector<FPart>{{translation({0, 0, 0}), {Block}}, {translation({0, 2, 0}), {Block}}}, Office->GetSurfaces());
+	TestEqual(TEXT("one mesh for each part"), Meshes().Num(), 2);
+	TestEqual(TEXT("in its place"), Meshes()[1]->GetRelativeLocation(), FVector(0, 0, 200));
+	View->Show(std::vector<FPart>{{translation({3, 0, 0}), {Block}}}, Office->GetSurfaces());
+	TestEqual(TEXT("a part moves"), Meshes()[0]->GetRelativeLocation(), FVector(0, 300, 0));
+	TestTrue(TEXT("and the one that is gone is hidden"), Meshes()[0]->IsVisible() && !Meshes()[1]->IsVisible());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHackerFallsTest, "Meylan.Stage.HackerFalls", Flags)
+bool FHackerFallsTest::RunTest(const FString&)
+{
+	FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	const Mission Story(Office->GetLevel());
+	UCharacterView* View = AddTo<UCharacterView>(*Office);
+	View->DressHacker(Office->GetSurfaces());
+
+	// Where Lolo works: there is a floor there.
+	Hacker Who;
+	Who.body = Story.lolo().body();
+	Who.health = 100;
+	const FVector Feet = FUnits::Place(Who.body.feet());
+	View->Show(Who, 1.0f / 60);
+	Stage.Play(0.2f);
+	TestEqual(TEXT("alive, the body is where the rules say"), View->GetComponentLocation(), Feet, 0.1f);
+	TestFalse(TEXT("and moved by them"), View->IsSimulatingPhysics());
+	const double Standing = View->GetBoneLocation(TEXT("pelvis")).Z - Feet.Z;
+	TestTrue(TEXT("it stands"), Standing > 70);
+
+	Who.health = 0;
+	View->Show(Who, 1.0f / 60);
+	TestTrue(TEXT("shot, it is moved by the physics"), View->IsSimulatingPhysics());
+	for (int32 I = 0; I < 20; ++I)
+	{
+		View->Show(Who, 0.1f);
+		Stage.Play(0.1f);
+	}
+	// Straight from the physics: without a screen, Unreal does not move the bones after them.
+	const double Lying = View->GetBodyInstance(TEXT("pelvis"))->GetUnrealWorldTransform().GetLocation().Z - Feet.Z;
+	TestTrue(FString::Printf(TEXT("it lies on the floor, not under it: %.0f cm"), Lying), Lying > 0 && Lying < 45);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLoloTest, "Meylan.Stage.LoloCarried", Flags)
+bool FLoloTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	const Mission Story(Office->GetLevel());
+	UCharacterView* View = AddTo<UCharacterView>(*Office);
+	View->DressLolo(Office->GetSurfaces());
+	TArray<USceneComponent*> Worn;
+	View->GetChildrenComponents(true, Worn);
+	TestEqual(TEXT("Lolo wears a head"), Worn.Num(), 1);
+
+	const FVector Feet = FUnits::Place(Story.lolo().body().feet());
+	View->Show(Story.lolo(), false, 0.1f);
+	TestTrue(TEXT("standing on the ground"), FMath::IsNearlyEqual(View->GetComponentLocation().Z, Feet.Z, 0.1) && View->GetUpVector().Z > 0.99);
+	View->Show(Story.lolo(), true, 0.1f);
+	TestTrue(TEXT("lying on a shoulder"), View->GetComponentLocation().Z > Feet.Z + 100 && FMath::Abs(View->GetUpVector().Z) < 0.1);
+	View->Show(Story.lolo(), false, 0.1f);
+	TestTrue(TEXT("back on their feet once free"), FMath::IsNearlyEqual(View->GetComponentLocation().Z, Feet.Z, 0.1) && View->GetUpVector().Z > 0.99);
+	return true;
+}
+
+#endif

@@ -1,0 +1,47 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "game/level.h"
+
+#include "OfficeActor.generated.h"
+
+class UInstancedStaticMeshComponent;
+class UProceduralMeshComponent;
+class USurfaceLibrary;
+
+// The office, its furniture and the land around, built from a TrenchBroom map. It is built again
+// each time the level is opened, so a change in the map only needs to open the level again.
+UCLASS()
+class AOfficeActor : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AOfficeActor();
+
+	virtual void PostRegisterAllComponents() override;
+
+	const Level& GetLevel() const { return Map; }
+	USurfaceLibrary& GetSurfaces() const { return *Surfaces; }
+
+	// In the Content folder of the project.
+	UPROPERTY(EditAnywhere, Category = "Office")
+	FString MapFile = TEXT("Data/meylan.map");
+
+private:
+	void Build();
+	void AddCubes();
+	void AddShapes();
+	void AddMesh(const class FBlockMesh& Mesh, bool bShadows);
+	void AddLabels();
+
+	UPROPERTY(Transient)
+	TObjectPtr<USurfaceLibrary> Surfaces;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USceneComponent>> Parts;
+
+	Level Map;
+	bool bBuilt = false;
+};

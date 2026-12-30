@@ -1,0 +1,45 @@
+#pragma once
+
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "core/vec3.h"
+#include "game/box.h"
+#include "game/label.h"
+#include "game/map_loader.h"
+#include "game/materials.h"
+#include "game/model_library.h"
+
+// A corner of a triangle of a model, in its place in the level.
+struct ModelVertex {
+    Vec3 position, normal, color;
+    Surface surface;
+};
+
+// The place where the game happens: all that is solid in it is a box.
+class Level {
+public:
+    // Reads a map, with the materials.txt file and the models folder next to it. Throws std::runtime_error.
+    static Level load(const std::string& path);
+    // models: where the furniture with a "model" finds it; without it, such furniture is refused.
+    static Level build(const std::vector<MapEntity>& entities, const Materials& materials, ModelLibrary* models = nullptr);
+
+    std::vector<Box> boxes;    // solid    // walls and furniture: they stop the player and the shots
+    std::vector<ModelVertex> models;  // only drawn: the furniture that has a model, in place of its blocks
+    std::vector<Box> outside;  // solid too, but around the building: not a part of its rooms
+    std::vector<Box> scenery;  // only drawn: the decoration
+    std::vector<Box> targets;  // to be shot
+    std::vector<Label> labels;
+    std::optional<Vec3> lolo;          // the one to protect, if the map tells this story
+    float lolo_yaw = 0;
+    std::string lolo_face;             // path of a picture; empty: a drawn face
+    std::vector<Vec3> hiding_places;   // for Lolo
+    std::vector<Vec3> truck_path;      // of the hackers; the last point is where they park
+    std::vector<Box> walk_areas;       // where Lolo and the hackers may go, seen from above; empty: everywhere
+    Vec3 player_start;         // between the feet
+    float player_yaw = 0;
+    float player_drop = 0;     // the player comes by parachute, from this height in metres; 0: already there
+
+    std::vector<Box> solids() const;  // boxes and outside
+};

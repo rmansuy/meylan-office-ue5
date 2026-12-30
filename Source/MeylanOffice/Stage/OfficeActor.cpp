@@ -1,0 +1,147 @@
+#include "Stage/OfficeActor.h"
+
+#include <exception>
+
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
+#include "MeylanOffice.h"
+#include "Misc/Paths.h"
+#include "ProceduralMeshComponent.h"
+#include "Stage/BlockMesh.h"
+#include "Stage/SurfaceLibrary.h"
+#include "Stage/Units.h"
+
+namespace
+{
+constexpr float SquareSide = 12;  // metres
+constexpr float NearLand = 100;   // further, the land casts no shadow
+const FIntPoint FarAway(MAX_int32, 0);
+
+// The office is cut in squares: the ones that are not seen cost nothing.
+FIntPoint Square(Vec3 At) { return FIntPoint(FMath::FloorToInt(At.x / SquareSide), FMath::FloorToInt(At.z / SquareSide)); }
+
+// Large plain blocks: they are cubes of Unreal, which Lumen knows even when they are off the screen.
+bool IsPlain(const Box& Block)
+{
+	return Block.shape == Shape::Box && Block.bevel <= 0 && !Block.glass && !FSurfaceKey::Of(Block).HasPicture();
+}
+}
+
+AOfficeActor::AOfficeActor()
+{
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	RootComponent->SetMobility(EComponentMobility::Static);
+}
+
+void AOfficeActor::PostRegisterAllComponents()
+{
+	Super::PostRegisterAllComponents();
+	if (bBuilt || IsTemplate() || !GetWorld() || IsRunningCommandlet()) return;
+	bBuilt = true;
+	Build();
+}
+
+void AOfficeActor::Build()
+{
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / MapFile);
+	try
+	{
+		Map = Level::load(TCHAR_TO_UTF8(*Path));
+	}
+	catch (const std::exception& Error)
+	{
+		UE_LOG(LogMeylan, Error, TEXT("%s"), UTF8_TO_TCHAR(Error.what()));
+		return;
+	}
+	Surfaces = NewObject<USurfaceLibrary>(this, NAME_None, RF_Transient);
+
+	AddCubes();
+	AddShapes();
+	AddLabels();
+	UE_LOG(LogMeylan, Display, TEXT("Office built in %d parts"), Parts.Num());
+}
+
+void AOfficeActor::AddShapes()
+{
+	TMap<FIntPoint, FBlockMesh> Near;
+	FBlockMesh Land;
+	for (const auto* Blocks : {&Map.boxes, &Map.outside, &Map.scenery})
+		for (const Box& Block : *Blocks)
+			if (!Block.hidden && !IsPlain(Block)) Near.FindOrAdd(Square((Block.min + Block.max) * 0.5f)).Add(Block);
+
+	TMap<FIntPoint, std::vector<ModelVertex>> Models;
+	for (std::size_t I = 0; I + 2 < Map.models.size(); I += 3)
+	{
+		FIntPoint Place = Square(Map.models[I].position);
+		if (FMath::Max(FMath::Abs(Place.X), FMath::Abs(Place.Y)) * SquareSide > NearLand) Place = FarAway;
+		std::vector<ModelVertex>& Group = Models.FindOrAdd(Place);
+		Group.insert(Group.end(), Map.models.begin() + I, Map.models.begin() + I + 3);
+	}
+	for (const auto& [Place, Triangles] : Models) (Place == FarAway ? Land : Near.FindOrAdd(Place)).Add(Triangles);
+	for (const auto& [Place, Mesh] : Near) AddMesh(Mesh, true);
+	AddMesh(Land, false);
+}
+
+void AOfficeActor::AddMesh(const FBlockMesh& Mesh, bool bShadows)
+{
+	UProceduralMeshComponent* Component = NewObject<UProceduralMeshComponent>(this, NAME_None, RF_Transient);
+	Component->SetMobility(EComponentMobility::Static);
+	Component->SetupAttachment(RootComponent);
+	Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Component->SetCastShadow(bShadows);
+	Component->RegisterComponent();
+	Mesh.Show(*Component, *Surfaces);
+	Parts.Add(Component);
+}
+
+void AOfficeActor::AddCubes()
+{
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/SM_Block.SM_Block"));
+	TMap<TPair<FSurfaceKey, FIntPoint>, UInstancedStaticMeshComponent*> Groups;
+	for (const auto* Blocks : {&Map.boxes, &Map.outside, &Map.scenery})
+		for (const Box& Block : *Blocks)
+		{
+			if (Block.hidden || !IsPlain(Block)) continue;
+			const FSurfaceKey Key = FSurfaceKey::Of(Block);
+			UInstancedStaticMeshComponent*& Group = Groups.FindOrAdd({Key, Square((Block.min + Block.max) * 0.5f)});
+			if (!Group)
+			{
+				Group = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
+				Group->SetStaticMesh(Cube);
+				Group->SetMaterial(0, Surfaces->Find(Key, true));
+				Group->SetMobility(EComponentMobility::Static);
+				Group->SetNumCustomDataFloats(6);
+				Group->SetCollisionProfileName(TEXT("BlockAll"));  // only for the bodies that fall: the rules have their own walls
+				Group->SetupAttachment(RootComponent);
+				Parts.Add(Group);
+			}
+			const FVector Size = FUnits::Size(Block.max - Block.min) / 100.0;
+			const int32 Number = Group->AddInstance(FTransform(FQuat::Identity, FUnits::Place((Block.min + Block.max) * 0.5f), Size));
+			const float Data[] = {Block.color.x, Block.color.y, Block.color.z, Block.surface.roughness, Block.surface.metallic,
+				static_cast<float>(FBlockMesh::Grain(Block))};
+			Group->SetCustomData(Number, MakeArrayView(Data));
+		}
+	for (const auto& [Place, Group] : Groups) Group->RegisterComponent();
+}
+
+void AOfficeActor::AddLabels()
+{
+	for (const Label& Text : Map.labels)
+	{
+		UTextRenderComponent* Component = NewObject<UTextRenderComponent>(this, NAME_None, RF_Transient);
+		Component->SetText(FText::FromString(UTF8_TO_TCHAR(Text.text.c_str())));
+		Component->SetWorldSize(Text.size * 140);  // of a line; the capitals take about 70 % of it
+		Component->SetHorizontalAlignment(EHTA_Center);
+		Component->SetVerticalAlignment(EVRTA_TextCenter);
+		Component->SetTextRenderColor(FUnits::Color(Text.color));
+		Component->SetCastShadow(false);
+		// Flat on the floor, its top away from the reader.
+		const FVector Ahead = FUnits::Look(Text.yaw, 0).Vector();
+		Component->SetRelativeLocationAndRotation(FUnits::Place(Text.position) + FVector(0, 0, 0.6), FRotationMatrix::MakeFromXZ(FVector::UpVector, Ahead).Rotator());
+		Component->SetupAttachment(RootComponent);
+		Component->RegisterComponent();
+		Parts.Add(Component);
+	}
+}

@@ -1,0 +1,51 @@
+#pragma once
+
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "core/vec3.h"
+#include "game/game.h"
+
+// A sound to play now: the name of a folder of data/sounds.
+struct SoundCue {
+    std::string name;
+    std::optional<Vec3> place;  // none: in the ears of the player
+    float volume = 1;
+    bool lolo = false;  // said by Lolo: stops what Lolo was saying
+};
+
+// Decides what is heard, by comparing the game with what it was one frame before.
+class SoundDirector {
+public:
+    // To call after each Game::update. lolo_talking: the last line of Lolo is not over.
+    std::vector<SoundCue> listen(const Game& game, float dt, bool lolo_talking);
+
+    static Vec3 mouth(const Mission& mission);  // where Lolo talks from
+
+private:
+    void remember(const Game& game);
+    void hear_shot(const Game& game, std::vector<SoundCue>& cues) const;
+    void hear_steps(const Game& game, std::vector<SoundCue>& cues);
+    void hear_vehicles(const Game& game, float dt, std::vector<SoundCue>& cues);
+    void hear_mission(const Mission& mission, float dt, bool lolo_talking, std::vector<SoundCue>& cues);
+
+    // The game one frame before.
+    bool started_ = false;
+    float elapsed_ = 0;
+    int shots_ = 0;
+    int targets_hit_ = 0;
+    Vec3 feet_;
+    std::vector<float> walked_;  // by each hacker
+    int wave_ = 0;
+    int hackers_left_ = 0;
+    bool kidnapped_ = false;
+    int punches_ = 0;
+    Truck::State truck_ = Truck::State::Away;
+    Arrival::Phase phase_ = Arrival::Phase::Landed;
+    Mission::State state_ = Mission::State::Playing;
+
+    float stride_ = 0;   // metres walked by the player since the last step
+    float silence_ = 0;  // seconds before Lolo talks again
+    float rotor_ = 0, engine_ = 0;  // seconds before they are heard again: short sounds, one after the other
+};

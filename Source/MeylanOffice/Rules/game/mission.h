@@ -1,0 +1,72 @@
+#pragma once
+
+#include <memory>
+#include <optional>
+#include <vector>
+
+#include "game/hacker.h"
+#include "game/level.h"
+#include "game/lolo.h"
+#include "game/nav_grid.h"
+#include "game/truck.h"
+
+// The story: hackers come in waves to kidnap Lolo, the head of IT, one truck for each wave. They
+// look for Lolo, who hides, flees and punches. The one who holds Lolo long enough carries them to
+// the truck. Shooting the kidnapper sets Lolo free.
+class Mission {
+public:
+    enum class State { Playing, Won, Lost };
+
+    explicit Mission(const Level& level);  // the level must have Lolo and a truck_path
+
+    void restart();
+    void update(float dt);
+
+    // A shot, stopped by a wall at max_distance. Returns the distance to the hacker it hits, if any.
+    std::optional<float> shoot(Vec3 origin, Vec3 direction, float max_distance);
+
+    State state() const { return state_; }
+    const std::vector<Hacker>& hackers() const { return hackers_; }
+    const Lolo& lolo() const { return lolo_; }
+    const Truck& truck() const { return truck_; }
+    const Hacker* kidnapper() const;  // null if Lolo is free
+    bool seen() const { return known_ > 0; }       // the hackers know where Lolo is
+    bool attacked() const { return attacked_; }    // somebody holds Lolo, who struggles
+    int wave() const { return wave_; }  // from 1; 0 before the first one
+    static int waves();
+    int hackers_left() const;  // in this wave, the ones to come included
+
+private:
+    void send_hackers(float dt);
+    void look_for_lolo(float dt);
+    bool sees_lolo(const Hacker& hacker) const;
+    void move_hacker(Hacker& hacker, float dt);
+    void search(Hacker& hacker, float dt);
+
+    // What does not change from one game to the next, shared by the copies.
+    struct Ground {
+        std::vector<Box> walls;  // what cannot be seen through
+        NavGrid grid;
+        int home;
+        float home_yaw;
+        std::vector<Lolo::Place> places;  // the desk first, then the hiding places
+        Lolo::Place truck;                // behind its doors
+        Truck away;
+    };
+    std::shared_ptr<const Ground> ground_;
+
+    State state_ = State::Playing;
+    Lolo lolo_;
+    Truck truck_;
+    std::vector<Hacker> hackers_;
+    NavGrid::Field to_lolo_;
+    int to_lolo_point_ = -1;  // where Lolo was when to_lolo_ was computed
+    float to_lolo_age_ = 0;
+    float known_ = 0;         // seconds before the hackers lose Lolo's track
+    float look_ = 0;          // seconds before they look around again
+    bool attacked_ = false;
+    int wave_ = 0;
+    int to_send_ = 0;
+    int sent_ = 0;    // since the beginning
+    float wait_ = 0;  // before the next hacker or the next wave
+};
