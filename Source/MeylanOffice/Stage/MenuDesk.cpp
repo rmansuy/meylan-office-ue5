@@ -2,6 +2,7 @@
 
 #include "Components/AudioComponent.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -11,6 +12,7 @@
 #include "Stage/MenuView.h"
 #include "UnrealClient.h"
 #include "UnrealEngine.h"
+#include "Widgets/SViewport.h"
 
 namespace
 {
@@ -98,7 +100,14 @@ void UMenuDesk::GiveMouse(APlayerController& Player)
 		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		Player.SetInputMode(Mode);
 	}
-	else Player.SetInputMode(FInputModeGameOnly());
+	else
+	{
+		Player.SetInputMode(FInputModeGameOnly());
+		// Take the mouse at once: the menu may have let it go, and without it the head does not turn.
+		const UGameViewportClient* Window = GetWorld()->GetGameViewport();
+		ULocalPlayer* Local = Player.GetLocalPlayer();
+		if (Window && Local && Window->GetGameViewportWidget()) Local->GetSlateOperations().CaptureMouse(Window->GetGameViewportWidget().ToSharedRef());
+	}
 	Mouse = FVector2D(-1, -1);
 	Sliding = -1;
 }
