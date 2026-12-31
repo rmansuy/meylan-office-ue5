@@ -8,6 +8,7 @@ and try to carry Lolo away. You jump from a helicopter to stop them: beat the fo
 - [How to play](#how-to-play)
 - [Start the game on a Mac](#start-the-game-on-a-mac)
 - [A version to share, for Windows](#a-version-to-share-for-windows)
+- [Fabriquer le jeu sur un PC Windows : le guide en français](#fabriquer-le-jeu-sur-un-pc-windows)
 - [A version to share, for Mac](#a-version-to-share-for-mac)
 - [Tests](#tests)
 - [Folders](#folders)
@@ -113,6 +114,57 @@ If Unreal is not in `C:\Program Files\Epic Games\UE_5.9`, open a command window 
 It needs Windows 10 or 11, 64 bits, and a graphics card with DirectX 12 and Shader Model 6. If it is slow, lower Image in the options.
 
 This script was written on a Mac and has not run on Windows yet. The same steps were checked on a Mac.
+
+## Fabriquer le jeu sur un PC Windows
+
+Ce guide s'adresse à quelqu'un qui n'a jamais utilisé Unreal. Il n'y a rien à programmer : on installe deux logiciels, on double-clique
+sur un fichier, et on obtient le jeu. L'essentiel du temps, c'est le PC qui travaille seul.
+
+**Il faut** : Windows 10 ou 11 (64 bits), environ 100 Go libres sur le disque, une bonne connexion, le droit d'installer des logiciels,
+et, pour jouer, une carte graphique compatible DirectX 12.
+
+### 1. Installer Unreal Engine 5.9
+
+1. Installer l'[Epic Games Launcher](https://store.epicgames.com/download) et s'y connecter (le compte est gratuit).
+2. Ouvrir **Unreal Engine** à gauche, puis **Bibliothèque** en haut.
+3. Cliquer sur **+** à côté de « Versions du moteur », choisir **5.9**, puis **Installer**. Garder le dossier proposé.
+
+### 2. Installer Visual Studio 2022
+
+Clic droit sur le menu Démarrer, puis **Terminal** (ou **PowerShell**). Coller cette ligne et appuyer sur Entrée :
+
+```powershell
+winget install Microsoft.VisualStudio.2022.Community --override "--wait --passive --includeRecommended --add Microsoft.VisualStudio.Workload.NativeDesktop --add Microsoft.VisualStudio.Workload.NativeGame --add Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64 --add Microsoft.VisualStudio.Component.Windows11SDK.26100"
+```
+
+Si cette ligne ne marche pas, ou si Visual Studio 2022 est déjà installé : ouvrir **Visual Studio Installer**, cliquer sur **Modifier**, puis cocher
+« Développement Desktop en C++ » et « Développement de jeux en C++ ».
+
+Redémarrer le PC à la fin.
+
+### 3. Télécharger le projet
+
+Le projet est privé : il faut un compte GitHub, invité par le propriétaire, et avoir accepté l'invitation reçue par mail.
+
+1. Télécharger [le projet en zip](https://github.com/rmansuy/meylan-office-ue5/archive/refs/heads/dev.zip).
+2. Clic droit sur le zip, **Extraire tout**, et choisir le dossier `C:\meylan`. Un nom court est important : Windows refuse les chemins trop longs.
+
+### 4. Fabriquer le jeu
+
+1. Dans `C:\meylan`, ouvrir `meylan-office-ue5-dev`, puis `tools`.
+2. Double-cliquer sur **package_windows.bat**. Si Windows affiche un avertissement : « Informations complémentaires », puis « Exécuter quand même ».
+3. Laisser la fenêtre noire ouverte. La première fois est longue, et le PC peut ramer.
+4. À la fin, la fenêtre écrit **Done** et l'endroit du zip.
+
+Si elle écrit **The game was not made**, faire une capture de la première ligne qui contient `error` et l'envoyer au propriétaire du projet.
+
+### 5. Jouer
+
+1. Le jeu est dans `C:\meylan\meylan-office-ue5-dev\Saved\Share\Windows` : lancer `MeylanOffice.exe`.
+2. Si le jeu rame, baisser **Image** dans les options.
+3. Pour le partager, envoyer `MeylanOffice-Windows.zip`, dans le dossier `Share` : les autres n'ont rien à installer.
+
+Les touches sont dans [How to play](#how-to-play). Le jeu est violent, avec beaucoup de sang.
 
 ## A version to share, for Mac
 
