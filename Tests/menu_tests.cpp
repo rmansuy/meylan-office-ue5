@@ -138,7 +138,7 @@ void harder_hurts_more() {
             health[level] = game.health().left();
         }
     }
-    CHECK(health[0] == 93 && health[1] == 86 && health[2] == 79);  // a bullet of 14
+    CHECK(health[0] == 93 && health[1] == 86 && health[2] == 82);  // a bullet of 14
     CHECK(walked[0] > 0 && walked[2] > walked[0]);
 }
 

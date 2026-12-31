@@ -90,6 +90,30 @@ void lolo_is_saved_after_all_the_waves() {
     CHECK(mission.state() == Mission::State::Won);
 }
 
+// Some come by the emergency exit, the others by the entrance.
+void hackers_take_both_doors() {
+    const Level level = meylan();
+    CHECK(level.back_door.has_value());
+    int by_the_back = 0, by_the_front = 0;
+    for (std::uint32_t seed = 1; seed <= 6; ++seed) {
+        Mission mission(level, seed);
+        std::set<int> back, front;
+        for (int i = 0; i < 1800 && mission.state() == Mission::State::Playing; ++i) {
+            mission.update(1.0f / 30);
+            for (const Hacker& hacker : mission.hackers()) {
+                const Vec3 at = hacker.body.feet();
+                if (at.y < -0.1f || at.y > 3 || hacker.carries_lolo) continue;  // on one of the two stairs
+                if (at.x < -10 && at.z > -1.3f && at.z < 1.1f) back.insert(hacker.number);
+                if (at.x > 3.2f && at.x < 10 && at.z < 1.6f) front.insert(hacker.number);
+            }
+        }
+        by_the_back += static_cast<int>(back.size());
+        by_the_front += static_cast<int>(front.size());
+    }
+    std::printf("Hackers: %d by the emergency exit, %d by the entrance\n", by_the_back, by_the_front);
+    CHECK(by_the_back >= 2 && by_the_front >= by_the_back);
+}
+
 void hackers_are_hit() {
     Mission mission(meylan());
     while (mission.hackers().empty()) mission.update(1.0f / 30);
@@ -124,7 +148,7 @@ void hackers_are_different() {
     }
     const auto count = [&](int wave, HackerKind kind) { return std::count(waves[wave].begin(), waves[wave].end(), kind); };
     CHECK(waves[1].size() == 3 && waves[2].size() == 5 && waves[3].size() == 7 && waves[4].size() == 9);
-    CHECK(armed[1] == 1 && armed[2] == 2 && armed[3] == 3 && armed[4] == 4);
+    CHECK(armed[1] == 2 && armed[2] == 3 && armed[3] == 4 && armed[4] == 5);
     CHECK(count(1, HackerKind::Regular) == 3);
     CHECK(count(2, HackerKind::Runner) > 0 && count(2, HackerKind::Brute) == 0);
     CHECK(count(3, HackerKind::Brute) > 0 && count(3, HackerKind::Boss) == 0);
@@ -280,6 +304,7 @@ void mission_tests() {
     lolo_alone_is_kidnapped();
     lolo_is_set_free_and_goes_home();
     lolo_is_saved_after_all_the_waves();
+    hackers_take_both_doors();
     hackers_are_hit();
     hackers_are_different();
     boss_lets_go();

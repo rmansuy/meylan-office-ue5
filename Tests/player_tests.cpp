@@ -178,6 +178,24 @@ void player_lands_and_enters() {
     play(visitor, walk, 1.2f);
     CHECK(visitor.feet().z > -9 && visitor.feet().y >= 0);
 
+    // Through the emergency exit, then up the west stairs to the 1st floor.
+    level.player_start = {-12.6f, -0.23f, -4};
+    Game guest(level);
+    play(guest, walk, 1.0f);
+    CHECK(guest.feet().z > -1.2f && guest.feet().z < 0.9f && std::abs(guest.feet().y) < 0.05f);
+    level.player_start = {-12.6f, 0.02f, -0.7f};
+    level.player_yaw = 1.5f * 3.14159f;  // west
+    Game climber(level);
+    play(climber, walk, 1.6f);
+    CHECK(std::abs(climber.feet().y - 1.625f) < 0.05f);  // on the landing
+    Controls left, back;
+    left.strafe = -1;
+    back.advance = -1;
+    play(climber, left, 0.6f);
+    play(climber, back, 1.6f);
+    CHECK(std::abs(climber.feet().y - 3.25f) < 0.05f && climber.feet().x > -13.4f);
+    level.player_yaw = 3.14159f;
+
     // The car park is open: from the street, along the lane of the cars, to the other side of the building.
     level.player_start = {-7.5f, -0.23f, -15};
     Game driver(level);

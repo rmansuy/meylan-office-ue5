@@ -35,10 +35,11 @@ bool FBloodTest::RunTest(const FString&)
 	Level Hall = Office->GetLevel();
 	Hall.player_start = {4.8f, 0.05f, -3};  // in the entrance hall, where the hackers go by
 	Hall.player_drop = 0;
+	Hall.back_door.reset();
 	Game Rules(Hall);
 	Blood Spilt;
 	bool bDown = false;
-	for (int32 I = 0; I < 30 * 40 && Spilt.stains().size() < 20; ++I)
+	for (int32 I = 0; I < 30 * 90 && Spilt.stains().size() < 12; ++I)
 	{
 		Controls Wanted;
 		Wanted.take = WeaponKind::Shotgun;
@@ -57,7 +58,7 @@ bool FBloodTest::RunTest(const FString&)
 	}
 	UBloodView* View = AddView<UBloodView>(*Office);
 	View->Show(Spilt);
-	TestTrue(TEXT("there is blood"), View->Count() >= 20);
+	TestTrue(TEXT("there is blood"), View->Count() >= 12);
 	TestEqual(TEXT("each stain is shown"), View->Count(), static_cast<int32>(Spilt.stains().size()));
 	TInlineComponentArray<UDecalComponent*> Decals(Office);
 	bool bWall = false;

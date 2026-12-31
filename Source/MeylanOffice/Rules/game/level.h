@@ -53,6 +53,7 @@ public:
     std::optional<Vec3> lolo;          // the one to protect, if the map tells this story
     float lolo_yaw = 0;
     std::vector<Vec3> hiding_places;   // for Lolo
+    std::optional<Vec3> back_door;     // some hackers go by it
     std::optional<AxePlace> axe;       // for the player, well hidden
     std::optional<AxePlace> lolo_axe;  // for Lolo only
     std::vector<Vec3> truck_path;      // of the hackers; the last point is where they park

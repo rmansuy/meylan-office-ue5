@@ -13,6 +13,7 @@ struct HackerSpec {
     float stun;      // how much a punch of Lolo stops them: 1 for a regular hacker, 0 not at all
     int grip;        // the damage that makes them drop Lolo
     float steps;     // how loud they walk
+    float careful;   // how often they run for cover, after shooting or when they are hit: 1 always, 0 never
 
     static const HackerSpec& of(HackerKind kind);
 };

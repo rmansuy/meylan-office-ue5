@@ -234,12 +234,14 @@ void rooms_are_lit() {
         });
     };
     for (const Label& label : level.labels) {
-        if (label.text == "ENTRANCE" || label.text == "IN" || label.text == "OUT" || label.position.y > 9) continue;  // outside, or on the roof
+        if (label.text == "ENTRANCE" || label.text == "IN" || label.text == "OUT" || label.text == "EMERGENCY EXIT" || label.position.y > 9) continue;  // outside, or on the roof
         const Vec3 eyes = label.position + Vec3{0, 1.6f, 0};
         CHECK(std::any_of(lamps.begin(), lamps.end(), [&](Vec3 lamp) { return sees(eyes, lamp); }));
     }
     for (Glow glow : {Glow::Code, Glow::Desktop, Glow::Alert})
         CHECK(std::any_of(level.boxes.begin(), level.boxes.end(), [&](const Box& box) { return box.surface.glow == glow; }));
+    // Signs show the way out: on both floors, in the stairs, and outside.
+    CHECK(std::count_if(level.scenery.begin(), level.scenery.end(), [](const Box& box) { return box.surface.glow == Glow::Exit; }) == 5);
 }
 
 // Only the furniture has bevels, never more than a quarter of the thinnest side.

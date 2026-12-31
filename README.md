@@ -29,7 +29,7 @@ and try to carry Lolo away. You jump from a helicopter to stop them: beat the fo
 
 The game begins with a menu. Its options are kept for the next time:
 
-- Difficulty: a shot of the hackers hurts half as much (easy) or half more (hard) than in the tables below; they aim
+- Difficulty: a shot of the hackers hurts half as much (easy) or a third more (hard) than in the tables below; they aim
   longer or less, and walk slower or faster. See `difficulty.cpp`.
 - Music, voices, noises, speed of the mouse.
 - Image: how many lines are drawn, then enlarged to the window. **If the game is slow, lower this first.**
@@ -57,9 +57,17 @@ It is heard, and so are the feet of who walks in it: listen for the hackers. It 
 
 ### Hackers
 
-Some hackers are armed: one in the first wave, two in the second, three in the third, four in the last
-(the boss included). They only shoot at the player, never at Lolo, and stop to aim first: a click is heard, then there
+They come in by the entrance, or by the emergency exit: a small red door under the building, that leads to the west stairs
+(the `back_door` of the map). Then they search both floors, room after room, and tell each other when one of them sees Lolo.
+
+Some of them are armed: two in the first wave, three in the second, four in the third, five in the last
+(the boss included). They only shoot at the player, never at Lolo, and aim first: a click is heard, then there
 is about a second to hide.
+
+- After they shoot, or when they are hit, they run for cover: behind a corner, or crouched behind a desk (`cover.cpp`).
+  Then they come out and shoot again. The boss never hides.
+- If you hide while they aim, they may shoot there all the same.
+- They hear your shots, and come to look for you.
 
 | Hacker | Weapon | Range | Damage, out of 100 |
 |---|---|---|---|

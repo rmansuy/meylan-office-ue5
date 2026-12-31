@@ -24,8 +24,6 @@ T* Load(const FString& Name)
 	return LoadObject<T>(nullptr, *(People + Name + TEXT(".") + FPaths::GetBaseFilename(Name)));
 }
 
-constexpr float CrouchTime = 0.15f;  // of a landing: the knees are bent
-
 constexpr float ArmedStride = 150;    // centimetres per second, of the walk with a weapon
 constexpr float Standing = 25;
 
@@ -44,6 +42,7 @@ void UCharacterView::TakeBody(const FString& Name)
 {
 	SetSkeletalMesh(Load<USkeletalMesh>(TEXT("SKM_") + Name));
 	Walking = Load<UBlendSpace>(TEXT("Anims/BS_Idle_Walk_Run"));
+	Crouching = Load<UAnimSequence>(TEXT("Anims/MM_Unarmed_Crouch_Idle"));
 	// What was not given a material is not worn: a weapon, locks of hair.
 	const TArray<FSkeletalMaterial>& Slots = GetSkeletalMeshAsset()->GetMaterials();
 	for (int32 I = 0; I < Slots.Num(); ++I)
@@ -77,7 +76,6 @@ void UCharacterView::DressLolo(USurfaceLibrary& Surfaces)
 	TakeBody(TEXT("lolo"));
 	Hanging = Load<UAnimSequence>(TEXT("Anims/MM_Fall_Loop"));
 	for (const TCHAR* Name : {TEXT("01"), TEXT("02")}) Punches.Add(Load<UAnimSequence>(FString(TEXT("Anims/MM_Attack_")) + Name));
-	Crouching = Load<UAnimSequence>(TEXT("Anims/MM_Land"));
 	Wear(CharacterModel::lolo(), Surfaces);
 	HideBoneByName(Head, PBO_None);  // the one with the picture is in its place
 	TakeAxe(Surfaces);
@@ -169,8 +167,9 @@ void UCharacterView::Show(const Hacker& Who, float Seconds)
 		return;
 	}
 	Walk(Who.body, Seconds);
+	if (Who.crouch > 0.5f) Crouch();
+	else if (Gun) WalkArmed(Who.shooting());
 	if (!Gun) return;
-	WalkArmed(Who.shooting());
 	Gun->Show(Who.flash, Who.bullets > 0, Seconds);
 }
 
@@ -190,9 +189,7 @@ void UCharacterView::Show(const Lolo& Who, bool bCarried, float Seconds)
 	if (bCarried) return;
 	if (Punching <= 0 && Who.hidden())
 	{
-		Play(Crouching);
-		SetPosition(CrouchTime, false);
-		SetPlayRate(0);
+		Crouch();
 	}
 	else if (Punching <= 0) Walk(Who.body(), Seconds);
 }
@@ -235,6 +232,14 @@ void UCharacterView::WalkArmed(bool bAiming)
 	UAnimSequence* Wanted = bAiming || Speed < Standing ? Aiming : ArmedWalk;
 	if (Playing != Wanted) PlayAnimation(Wanted, true), Playing = Wanted;
 	SetPlayRate(Wanted == ArmedWalk ? Speed / GetComponentScale().X / ArmedStride : 1);
+}
+
+void UCharacterView::Crouch()
+{
+	if (Playing == Crouching) return;
+	Playing = Crouching;
+	SetPlayRate(1);
+	PlayAnimation(Crouching, true);
 }
 
 void UCharacterView::Play(UAnimSequence* Animation)

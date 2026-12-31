@@ -208,6 +208,7 @@ bool Game::climb(const Box& box) {
 void Game::shoot() {
     ++shots_;
     const Camera eyes = camera();
+    if (mission_) mission_->hear_shot(eyes.position);
     const WeaponSpec& weapon = arsenal_.spec();
     const Vec3 ahead = eyes.forward(), right = eyes.right(), up = eyes.up();
     for (int i = 0; i < weapon.pellets; ++i) {

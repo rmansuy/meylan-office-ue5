@@ -35,6 +35,7 @@ public:
 private:
 	void Walk(const Character& Body, float Seconds);
 	void WalkArmed(bool bAiming);  // or stands, the weapon in front of them
+	void Crouch();
 	void Behead();
 	void TakeAxe(USurfaceLibrary& Surfaces);  // hidden until Lolo has it
 	void Fall();  // the physics of Unreal move the body from there

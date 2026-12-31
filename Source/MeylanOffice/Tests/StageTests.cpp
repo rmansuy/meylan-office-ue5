@@ -362,6 +362,20 @@ bool FHackerGunTest::RunTest(const FString&)
 		const double High = Held[0]->GetComponentLocation().Z - View->GetComponentLocation().Z;
 		TestTrue(FString::Printf(TEXT("in front of the chest: %.0f cm high"), High), High > 105 && High < 190);
 		TestEqual(TEXT("no flash before the shot"), Light->Intensity, 0.0f);
+
+		// Behind a desk: as low as the rules say.
+		const auto HeadHeight = [&] {
+			View->Show(Who, 1.0f / 60);
+			View->TickAnimation(0, false);
+			View->RefreshBoneTransforms();
+			return (View->GetSocketLocation(TEXT("Bip01-Head")).Z - View->GetComponentLocation().Z) / View->GetComponentScale().Z;
+		};
+		const double Standing = HeadHeight();
+		Who.crouch = 1;
+		const double Crouched = HeadHeight();
+		TestTrue(FString::Printf(TEXT("the head goes down from %.0f to %.0f cm"), Standing, Crouched), Standing > 140 && Crouched < 115 && Crouched > 60);
+		Who.crouch = 0;
+		TestTrue(TEXT("and up again"), FMath::IsNearlyEqual(HeadHeight(), Standing, 3.0));
 		Who.flash = 1;
 		View->Show(Who, 1.0f / 60);
 		TestTrue(TEXT("then a flash"), Light->Intensity > 0);

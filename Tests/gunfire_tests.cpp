@@ -56,7 +56,7 @@ void hackers_shoot_at_the_player() {
                 aimed[hacker.number] = std::max(aimed[hacker.number], hacker.aiming);
             }
         }
-        CHECK(armed.size() == 1);  // in the first wave
+        CHECK(armed.size() == 2);  // in the first wave
         CHECK(!shooters.empty() && shots >= 2);
     }
 }

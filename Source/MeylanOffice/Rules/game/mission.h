@@ -34,6 +34,8 @@ public:
     // A shot, stopped by a wall at max_distance. Returns the distance to the hacker it hits, if any.
     std::optional<float> shoot(Vec3 origin, Vec3 direction, float max_distance, const Damage& damage);
 
+    void hear_shot(Vec3 from);  // of the player: the ones close enough come and see
+
     const std::vector<Gunshot>& gunshots() const { return gunshots_; }  // of the hackers, since the last update
 
     State state() const { return state_; }
@@ -55,9 +57,16 @@ private:
     bool sees(const Hacker& hacker, Vec3 place, float far) const;
     bool aim_at(Vec3 player, Hacker& hacker, float dt);  // false: they have better to do
     void pull_trigger(Hacker& hacker);
+    void notice_player(Vec3 place);
+    void take_cover(Hacker& hacker);
+    bool use_cover(Vec3 player, Hacker& hacker, float dt);  // false: they do something else
+    bool hunt(Hacker& hacker, float dt);
+    void look_around(Hacker& hacker, float seconds);
     void move_hacker(Hacker& hacker, float dt);
     void search(Hacker& hacker, float dt);
-    void look_into(Hacker& hacker, std::size_t place);
+    void look_into(Hacker& hacker, std::size_t spot);
+    const Place& spot(std::size_t number) const;  // the desk, the hiding places, then the corners
+    std::size_t spots() const { return ground_->places.size() + ground_->corners.size(); }
     void close_in(Hacker& hacker);
 
     // What does not change from one game to the next, shared by the copies.
@@ -71,6 +80,7 @@ private:
         Place truck;                 // behind its doors
         Truck away;
         std::optional<Place> axe;    // of Lolo
+        std::optional<Place> back_door;
     };
     std::shared_ptr<const Ground> ground_;
     Dice dice_;
@@ -84,6 +94,11 @@ private:
     NavGrid::Field to_lolo_;
     int to_lolo_point_ = -1;  // where Lolo was when to_lolo_ was computed
     float to_lolo_age_ = 0;
+    std::optional<Vec3> player_;  // now
+    std::optional<Vec3> player_seen_;  // where the hackers think the player is
+    NavGrid::Field to_player_;
+    int to_player_point_ = -1;
+    float to_player_age_ = 0;
     float known_ = 0;         // seconds before the hackers lose Lolo's track
     float look_ = 0;          // seconds before they look around again
     bool attacked_ = false;

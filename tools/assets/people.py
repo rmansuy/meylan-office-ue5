@@ -8,8 +8,11 @@ from assets.materials import make_model_material
 
 TARGET = "/Game/Characters/People"
 MANNEQUINS = "/Game/Characters/Mannequins/"
-ANIMATIONS = ("Unarmed/BS_Idle_Walk_Run", "Unarmed/Attack/MM_Attack_01", "Unarmed/Attack/MM_Attack_02", "Unarmed/Jump/MM_Fall_Loop", "Unarmed/Jump/MM_Land",
+ANIMATIONS = ("Unarmed/BS_Idle_Walk_Run", "Unarmed/Attack/MM_Attack_01", "Unarmed/Attack/MM_Attack_02", "Unarmed/Jump/MM_Fall_Loop",
               "Pistol/MF_Pistol_Idle_ADS", "Pistol/MF_Pistol_Walk_Fwd", "Rifle/MF_Rifle_Idle_ADS", "Rifle/MF_Rifle_Walk_Fwd")
+# An example of Unreal has the only one who crouches: make_assets.sh turns it on.
+EXAMPLES = "/MoverExamples/Characters/Mannequins/"
+CROUCHING = ("Animations/Manny/MM_Unarmed_Crouch_Idle",)
 FIRST = "regular"  # the others share its skeleton
 
 
@@ -27,7 +30,12 @@ def import_people():
         skeleton = skeleton or mesh.skeleton
         dress(mesh, os.path.join(source, name), name)
         unreal.log_warning("MADE person %s: %s, materials %s" % (name, mesh.get_bounds().box_extent.to_tuple(), [str(slot.material_slot_name) for slot in mesh.materials]))
-    fit_animations(unreal.load_asset(TARGET + "/SKM_" + FIRST))
+    fit_animations(MANNEQUINS, ["Anims/" + name for name in ANIMATIONS])
+    import_crouching()
+
+
+def import_crouching():
+    fit_animations(EXAMPLES, CROUCHING)
 
 
 def import_body(folder, name, skeleton):
@@ -118,10 +126,10 @@ def bones_of_people():
     return chains
 
 
-def fit_animations(body):
+def fit_animations(folder, animations):
     """Needs the plugin IKRig, that make_assets.sh turns on. Its rigs stay in memory: the game has no use for them."""
     source, target = unreal.RetargetSourceOrTarget.SOURCE, unreal.RetargetSourceOrTarget.TARGET
-    mannequin = unreal.load_asset(MANNEQUINS + "Meshes/SKM_Manny_Simple")
+    body, mannequin = unreal.load_asset(TARGET + "/SKM_" + FIRST), unreal.load_asset(folder + "Meshes/SKM_Manny_Simple")
     retargeter = unreal.new_object(unreal.IKRetargeter)
     control = unreal.IKRetargeterController.get_controller(retargeter)
     for side, rig, mesh in ((source, rig_of(mannequin), mannequin), (target, rig_of(body, bones_of_people()), body)):
@@ -142,7 +150,7 @@ def fit_animations(body):
 
     inputs = unreal.IKRetargetBatchOperationInputs()
     registry = unreal.AssetRegistryHelpers.get_asset_registry()
-    inputs.assets_to_retarget = [registry.get_asset_by_object_path(unreal.load_asset(MANNEQUINS + "Anims/" + name).get_path_name()) for name in ANIMATIONS]
+    inputs.assets_to_retarget = [registry.get_asset_by_object_path(unreal.load_asset(folder + name).get_path_name()) for name in animations]
     inputs.source_mesh, inputs.target_mesh, inputs.ik_retarget_asset = mannequin, body, retargeter
     inputs.target_path = TARGET + "/Anims"
     inputs.include_referenced_assets = inputs.overwrite_existing_files = True
