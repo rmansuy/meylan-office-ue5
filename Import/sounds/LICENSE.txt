@@ -1,0 +1,23 @@
+Where the sounds of the game come from.
+
+In the public domain (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/), cut and mixed by tools/cut_sounds.py:
+
+- https://opengameart.org/content/the-free-firearm-sound-library
+- https://opengameart.org/content/handgun-reload-sound-effect
+- https://opengameart.org/content/shotgun-reload-sound-effects
+- https://opengameart.org/content/gun-reload-sounds
+- https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+- https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+- https://opengameart.org/content/100-cc0-sfx-2
+- https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+- https://opengameart.org/content/ripping-into-meat
+- https://opengameart.org/content/squish-sounds-effects
+- https://opengameart.org/content/swishes-sound-pack
+- https://opengameart.org/content/helicopter-sounds
+- https://opengameart.org/content/male-gruntyelling-sounds
+- https://kenney.nl/assets/impact-sounds
+
+The voices (hero_*, lolo_*, boss_*) are not those of real people: tools/make_voices.py makes them with the model
+Qwen3-TTS-12Hz-1.7B-VoiceDesign, under the Apache 2.0 licence (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign).
+
+The other ones (engine, barrels_start, barrels_stop, alarm, danger, won, lost, music) were made for this game.

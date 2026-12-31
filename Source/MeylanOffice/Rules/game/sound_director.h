@@ -19,6 +19,7 @@ struct SoundCue {
     bool boss = false;  // said by the boss of the hackers
 
     bool voice() const { return lolo || hero || boss; }
+    bool signal() const;  // tells something to the player: it comes from nowhere in the building
 };
 
 // Decides what is heard, by comparing the game with what it was one frame before.

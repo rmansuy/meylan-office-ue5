@@ -207,6 +207,7 @@ void AMissionActor::ShowAxes()
 void AMissionActor::PlaySounds(float Seconds)
 {
 	if (Tour.IsFrozen()) return;
+	Sounds->Listen(*Rules);
 	for (const SoundCue& Cue : Director.listen(*Rules, Seconds, Sounds->IsTalking())) Sounds->Play(Cue);
 	if (!Rules->mission()) return;
 	Sounds->MoveLolo(SoundDirector::mouth(*Rules->mission()));

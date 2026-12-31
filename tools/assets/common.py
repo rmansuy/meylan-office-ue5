@@ -19,7 +19,7 @@ def fresh(path, kind, factory):
 def import_files(folder, target):
     tasks = []
     for name in sorted(os.listdir(folder)):
-        if name.startswith("."):
+        if name.startswith(".") or name.endswith(".txt"):
             continue
         task = unreal.AssetImportTask()
         task.filename = os.path.join(folder, name)

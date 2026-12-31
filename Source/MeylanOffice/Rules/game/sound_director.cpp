@@ -13,7 +13,7 @@ constexpr float kMouth = 1.2f;         // above the feet
 constexpr float kBeforeFirstLine = 1.5f;
 constexpr float kBetweenLines = 5.0f;
 constexpr float kBetweenCries = 1.5f;  // once kidnapped
-constexpr float kBetweenBlades = 0.11f;
+constexpr float kBetweenRotors = 1.2f;   // half of what each one lasts: they fade into each other
 constexpr float kBetweenEngines = 0.35f;
 constexpr float kBetweenGushes = 0.6f;
 constexpr float kWaterHeard = 9.0f;    // metres
@@ -27,6 +27,8 @@ constexpr float kShellFalls = 1.0f;
 constexpr float kClose = 12.0f;        // Lolo sees the hackers and stands up to them
 
 }  // namespace
+
+bool SoundCue::signal() const { return name == "alarm" || name == "danger" || name == "won" || name == "lost"; }
 
 Vec3 SoundDirector::mouth(const Hacker& hacker) { return hacker.body.feet() + Vec3{0, 1.6f * hacker.spec().size, 0}; }
 
@@ -218,7 +220,7 @@ void SoundDirector::hear_vehicles(const Game& game, float dt, std::vector<SoundC
     const Arrival& arrival = game.arrival();
     rotor_ -= dt;
     if (arrival.helicopter_here() && rotor_ <= 0) {
-        rotor_ = kBetweenBlades;
+        rotor_ = kBetweenRotors;
         cues.push_back({"rotor", arrival.helicopter(), 0.9f});
     }
     if (arrival.phase() == Arrival::Phase::Falling && phase_ == Arrival::Phase::Aboard) cues.push_back({"hero_jump", {}, 1, false, true});

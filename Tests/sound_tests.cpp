@@ -5,6 +5,7 @@
 #include <map>
 #include <string>
 
+#include "game/acoustics.h"
 #include "game/game.h"
 #include "game/sound_director.h"
 #include "game/voice_lines.h"
@@ -115,10 +116,41 @@ void voices_have_words() {
     CHECK(words.text("shot", 1).empty());
 }
 
+// Walls and floors stop the sounds, low furniture does not, and each place has its own echo.
+void walls_change_the_sounds() {
+    const Box floor{{-20, -0.3f, -20}, {20, 0, 20}, {}}, wall{{-0.1f, 0, -20}, {0.1f, 3, 20}, {}};
+    const Box desk{{2, 0, -2}, {3, 0.8f, 2}, {}}, roof{{-20, 3, -20}, {20, 3.3f, 20}, {}};
+    const std::vector<Box> walls{floor, wall, desk, roof};
+    const Vec3 here{5, 1.6f, 0};
+    CHECK(Acoustics::muffled(walls, here, here) == 0);
+    CHECK(Acoustics::muffled(walls, {1, 0.2f, 0}, here) == 0);  // over the desk
+    const float next_room = Acoustics::muffled(walls, {-5, 1.6f, 0}, here);
+    CHECK(next_room > 0.3f && next_room < 1);
+    CHECK(Acoustics::muffled(walls, {-5, 4, 0}, here) == 1);  // two of them, and never more
+    CHECK(Acoustics::muffled(walls, {5, 5, 1}, here) == next_room);
+    CHECK(Acoustics::muffled({wall, wall}, {-5, 1.6f, 0}, here) == next_room);  // the same wall
+
+    Box window{{-0.1f, 1, -1}, {0, 2, 1}, {}};
+    window.glass = true;
+    CHECK(Acoustics::muffled({window}, {-5, 1.6f, 0}, here) == next_room);
+
+    CHECK(Acoustics::around({floor}, here) == Acoustics::Place::Outside);
+    CHECK(Acoustics::around({floor, roof}, here) == Acoustics::Place::Hall);
+    const Box sides[] = {{{2, 0, -3}, {2.1f, 3, 3}, {}}, {{8, 0, -3}, {8.1f, 3, 3}, {}}, {{2, 0, -3}, {8, 3, -2.9f}, {}}, {{2, 0, 2.9f}, {8, 3, 3}, {}}};
+    CHECK(Acoustics::around({floor, roof, sides[0], sides[1], sides[2], sides[3]}, here) == Acoustics::Place::Room);
+
+    const Level level = meylan();
+    CHECK(Acoustics::around(level.boxes, level.player_start + Vec3{0, 1.65f, 0}) == Acoustics::Place::Outside);
+    CHECK(Acoustics::around(level.boxes, *level.lolo + Vec3{0, 1.65f, 0}) != Acoustics::Place::Outside);
+    CHECK(Acoustics::muffled(level.boxes, *level.lolo + Vec3{0, 1.6f, 0}, level.player_start + Vec3{0, 1.65f, 0}) > 0);
+    CHECK((SoundCue{"alarm", {}}.signal() && !SoundCue{"shot", {}}.signal()));
+}
+
 }  // namespace
 
 void sound_tests() {
     sounds_follow_the_story();
     boss_talks();
     voices_have_words();
+    walls_change_the_sounds();
 }
