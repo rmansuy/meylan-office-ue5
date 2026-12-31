@@ -5,9 +5,11 @@
 #include <iterator>
 #include <sstream>
 
+#include "core/file_path.h"
+
 Settings Settings::load(const std::string& path) {
     Settings read;
-    std::ifstream file(path);
+    std::ifstream file(file_path(path));
     for (std::string line; std::getline(file, line);) {
         std::istringstream words(line);
         std::string name;
@@ -26,7 +28,10 @@ Settings Settings::load(const std::string& path) {
 }
 
 void Settings::save(const std::string& path) const {
-    std::ofstream(path) << "music " << music << "\nvoices " << voices << "\nnoises " << noises << "\nmouse " << mouse << "\nimage " << image
+    const auto file = file_path(path);
+    std::error_code ignored;  // without the folder, nothing is written: the game goes on
+    if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ignored);
+    std::ofstream(file) << "music " << music << "\nvoices " << voices << "\nnoises " << noises << "\nmouse " << mouse << "\nimage " << image
                         << "\nfull_screen " << full_screen << "\ndifficulty " << static_cast<int>(difficulty) << '\n';
 }
 

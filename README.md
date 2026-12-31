@@ -1,29 +1,47 @@
-# Meylan Office, on Unreal Engine 5
+# Meylan Office
 
-A trial of the game on Unreal Engine 5.9. The rules are the ones of the first game; Unreal draws
-the office, moves the characters and plays the sounds.
+A first person shooter in C++, on Unreal Engine 5.9.
 
-    tools/run.sh            compiles, then starts the game
-    tools/make_assets.sh    makes the textures, sounds, furniture, trees, car, weapons, materials and level again (after a change in Import)
-    tools/test.sh           runs the unit tests; "tools/test.sh rules" only the ones without Unreal
+Hackers want the passwords of Lolo, the head of IT. They come in trucks, one for each of the four waves, enter the building,
+and try to carry Lolo away. You jump from a helicopter to stop them: beat the four waves, and never let a truck leave with Lolo.
 
-Move with WASD, ZQSD or the arrows, Shift to run, Space to jump, click to shoot, R to reload,
-1, 2, 3 or the wheel to change the weapon, Escape or P for the pause, Cmd+Q to quit. R plays again at the end, Backspace at any time.
+- [How to play](#how-to-play)
+- [Start the game on a Mac](#start-the-game-on-a-mac)
+- [A version to share, for Windows](#a-version-to-share-for-windows)
+- [A version to share, for Mac](#a-version-to-share-for-mac)
+- [Tests](#tests)
+- [Folders](#folders)
+- [Where the models come from](#where-the-models-come-from)
 
-The game begins with a menu. Its options are kept in `Saved/settings.txt`:
+## How to play
+
+| Key | What it does |
+|---|---|
+| WASD, ZQSD or the arrows | Move; steer the parachute |
+| Mouse, click | Look, shoot |
+| Shift, Space | Run, jump |
+| R | Reload; play again at the end |
+| 1, 2, 3 or the wheel | Change the weapon |
+| 4 | The secret weapon, once it is found |
+| Escape or P | Pause and options |
+| Backspace | Start again at any time |
+| Cmd+Q on a Mac, Alt+F4 on Windows | Quit, as QUIT in the menu does |
+
+The game begins with a menu. Its options are kept for the next time:
 
 - Difficulty: a shot of the hackers hurts half as much (easy) or half more (hard) than in the tables below; they aim
   longer or less, and walk slower or faster. See `difficulty.cpp`.
 - Music, voices, noises, speed of the mouse.
-- Image: how many lines are drawn, then enlarged to the window. Lower is faster.
+- Image: how many lines are drawn, then enlarged to the window. **If the game is slow, lower this first.**
 - Full screen.
+
+### Weapons
 
 | Weapon | Shots | Reload | Damage, out of 100 |
 |---|---|---|---|
 | Pistol | 7 | R, 1.3 s | 50, 100 in the head |
 | Shotgun | 1 | alone after each shot, 0.95 s | 9 pellets of 18, 34 in the head; less and less after 4 m |
 | Machine gun | 100, trigger held, once the barrels turn (0.45 s) | R, 2.8 s | 22, 60 in the head |
-
 | Axe | no need | never | 100, 200 in the head, up to 2.2 m |
 
 They are described in `Source/MeylanOffice/Rules/game/arsenal.cpp`.
@@ -33,6 +51,8 @@ takes it when the hackers come, and hits with it (35) instead of punching (8). B
 
 The hackers bleed on the walls, the floors and the ceilings (`blood.cpp`), scream, and lose their head to the axe or the shotgun.
 Lolo and the player never bleed.
+
+### Hackers
 
 Some hackers are armed: one in the first wave, two in the second, three in the third, four in the last
 (the boss included). They only shoot at the player, never at Lolo, and stop to aim first: a click is heard, then there
@@ -47,6 +67,69 @@ is about a second to hide.
 The health of the player comes back after 4 seconds without a wound. At zero, the game is lost.
 See `hacker_gun.cpp` and `health.cpp` in the same folder.
 
+## Start the game on a Mac
+
+It needs Xcode, and Unreal Engine 5.9 installed with the Epic Games Launcher.
+
+    tools/run.sh            compiles, then starts the game
+    tools/make_assets.sh    makes the textures, sounds, furniture, trees, car, weapons, materials and level again (after a change in Import)
+
+If Unreal is not in `/Users/Shared/Epic Games/UE_5.9`, give its folder in `UNREAL_ENGINE`.
+
+## A version to share, for Windows
+
+Who receives it installs nothing. But it has to be **made on a Windows computer**: from a Mac, Unreal cannot.
+
+### Once: prepare the Windows computer
+
+1. Install the [Epic Games Launcher](https://store.epicgames.com/download), then in it, Unreal Engine **5.9**. It is large: keep about 100 GB free.
+2. Install [Visual Studio](https://visualstudio.microsoft.com/downloads/) 2022, version **17.14** or later, with these two workloads:
+   "Desktop development with C++" and "Game development with C++". Unreal 5.9 refuses some versions of the compiler: if it says so,
+   add "MSVC v143, x64/x86 (v14.44-17.14)" in "Individual components".
+3. Install [Git](https://git-scm.com/download/win), then get the project, in a folder with a short name:
+
+       git clone -b dev https://github.com/rmansuy/meylan-office-ue5.git C:\meylan
+
+   The project is private: GitHub asks for an account that may see it.
+
+### Each time: make the version
+
+1. Get the last changes: `git pull` in `C:\meylan`.
+2. Double-click on `tools\package_windows.bat`. The first time is long, the next ones are shorter.
+3. Send `Saved\Share\MeylanOffice-Windows.zip`.
+
+If Unreal is not in `C:\Program Files\Epic Games\UE_5.9`, open a command window and give its folder first:
+
+    set UNREAL_ENGINE=D:\Epic Games\UE_5.9
+    C:\meylan\tools\package_windows.bat
+
+### For those who receive it
+
+1. Extract the whole zip: the game does not start from inside it.
+2. Start `MeylanOffice.exe`.
+3. Windows may show "Windows protected your PC", because the game is not signed. If the file does come from a colleague:
+   "More info", then "Run anyway".
+
+It needs Windows 10 or 11, 64 bits, and a graphics card with DirectX 12 and Shader Model 6. If it is slow, lower Image in the options.
+
+This script was written on a Mac and has not run on Windows yet. The same steps were checked on a Mac.
+
+## A version to share, for Mac
+
+    tools/package.sh        makes Saved/Share/Mac/MeylanOffice.app
+
+It is not signed by Apple: on another Mac, the first start has to be allowed in System Settings, Privacy & Security.
+
+## Tests
+
+    tools/test.sh           all the unit tests
+    tools/test.sh rules     only the ones of the rules, without Unreal
+
+To check the pictures without playing,
+`tools/run.sh -MeylanAdvance=24 -MeylanFreeze -MeylanTour="player;lolo;hacker;4 5.2 6.7 100 -8"`
+takes a picture of each view in `Saved/Tour` and writes how long it takes to draw (see `ScreenTour.h`).
+`-MeylanMenu=title`, `pause` or `options` shows that page of the menu.
+
 ## Folders
 
 - `Content/Data`: the TrenchBroom map, its materials and its models. The office is built from them each
@@ -57,16 +140,16 @@ See `hacker_gun.cpp` and `health.cpp` in the same folder.
 - `Content/Data/voices.txt`: what Lolo and the player say. `tools/make_voices.py` records it, and the screams; the game shows the words.
 - `tools/make_sounds.py`: makes the sounds of the weapons and of the blows. `tools/make_music.cpp`: the music of the menu.
 - `Import/menu`: the poster of the first screen.
-- `Import/furniture`, `Import/trees`: the furniture and the trees; where they come from is in their `LICENSE.txt`.
-- `Content/Vehicles`, `Content/Weapons`: the car and the pistol that come with Unreal Engine, under the licence of Epic.
 - `Tests` and `Source/MeylanOffice/Tests`: the unit tests of the rules, and of the stage.
+
+## Where the models come from
+
+- `Import/furniture`, `Import/trees`: mostly from Poly Haven, in the public domain (CC0). The list is in their `LICENSE.txt`.
+- `Content/Data/models`: from the Furniture Kit of Kenney, in the public domain (CC0).
+- `Content/Vehicles`, `Content/Weapons`: the car and the pistol that come with Unreal Engine, under the licence of Epic.
 - `Import/people`: the bodies of Lolo and of the hackers, from the Microsoft Rocketbox library, under the MIT licence of their `LICENSE.txt`.
   Their pictures are smaller than the originals, and some were repainted: dark clothes, masks and gloves, a red jacket, "FIREWALL" labels.
 - `Content/Characters`: these bodies, and the mannequins that come with Unreal, only to be used with Unreal: they are the arms of the player
   and their animations are made to fit the bodies (`tools/make_assets.sh people`).
 
-## Checking without playing
-
-`tools/run.sh -MeylanAdvance=24 -MeylanFreeze -MeylanTour="player;lolo;hacker;4 5.2 6.7 100 -8"`
-takes a picture of each view in `Saved/Tour` and writes how long it takes to draw (see `ScreenTour.h`).
-`-MeylanMenu=title`, `pause` or `options` shows that page of the menu.
+A shared version carries these licences in its `Licences` folder.

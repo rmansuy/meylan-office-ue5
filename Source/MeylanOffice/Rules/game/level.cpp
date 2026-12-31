@@ -2,13 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
-#include <filesystem>
 #include <fstream>
 #include <numbers>
 #include <map>
 #include <sstream>
 #include <stdexcept>
 
+#include "core/file_path.h"
 #include "game/building.h"
 
 namespace {
@@ -94,13 +94,13 @@ void add_model(Level& level, const Model& model, const MapEntity& entity, const 
 }  // namespace
 
 Level Level::load(const std::string& path) {
-    std::ifstream file(path);
+    std::ifstream file(file_path(path));
     if (!file) throw std::runtime_error("cannot open " + path);
-    const auto folder = std::filesystem::path(path).parent_path();
+    const std::string folder = path.substr(0, path.find_last_of("/\\") + 1);
     const auto entities = MapLoader(file, path).load();
-    const auto materials = Materials::load((folder / "materials.txt").string());
+    const auto materials = Materials::load(folder + "materials.txt");
     try {
-        ModelLibrary models((folder / "models").string());
+        ModelLibrary models(folder + "models");
         return build(entities, materials, &models);
     } catch (const std::exception& error) {
         throw std::runtime_error(path + ": " + error.what());

@@ -3,8 +3,10 @@
 #include <fstream>
 #include <stdexcept>
 
+#include "core/file_path.h"
+
 VoiceLines VoiceLines::load(const std::string& path) {
-    std::ifstream file(path);
+    std::ifstream file(file_path(path));
     if (!file) throw std::runtime_error("Cannot open " + path);
     VoiceLines read;
     std::string sound;

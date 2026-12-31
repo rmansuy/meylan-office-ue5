@@ -5,6 +5,7 @@
 #include <fstream>
 #include <string>
 
+#include "core/file_path.h"
 #include "game/menu.h"
 #include "support.h"
 #include "tests.h"
@@ -141,6 +142,22 @@ void harder_hurts_more() {
     CHECK(walked[0] > 0 && walked[2] > walked[0]);
 }
 
+// As on a computer whose user has a name with an accent, and who never played.
+void files_with_accents() {
+    const auto folder = std::filesystem::temp_directory_path() / file_path("meylan-R\u00e9mi");
+    std::filesystem::remove_all(folder);
+    const std::u8string wide = (folder / "new" / "settings.txt").u8string();
+    const std::string path(wide.begin(), wide.end());
+    Settings chosen;
+    chosen.music = 3;
+    chosen.save(path);
+    CHECK(Settings::load(path).music == 3);
+    std::filesystem::copy("Content/Data", folder / "Data", std::filesystem::copy_options::recursive);
+    const std::u8string map = (folder / "Data" / "meylan.map").u8string();
+    CHECK(Level::load(std::string(map.begin(), map.end())).lolo.has_value());
+    std::filesystem::remove_all(folder);
+}
+
 }  // namespace
 
 void menu_tests() {
@@ -150,4 +167,5 @@ void menu_tests() {
     values_change_and_stop();
     settings_are_kept();
     harder_hurts_more();
+    files_with_accents();
 }
