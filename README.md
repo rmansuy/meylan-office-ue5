@@ -7,8 +7,7 @@ and try to carry Lolo away. You jump from a helicopter to stop them: beat the fo
 
 - [How to play](#how-to-play)
 - [Start the game on a Mac](#start-the-game-on-a-mac)
-- [A version to share, for Windows](#a-version-to-share-for-windows)
-- [Fabriquer le jeu sur un PC Windows : le guide en français](#fabriquer-le-jeu-sur-un-pc-windows)
+- [Make the game on a Windows PC](#make-the-game-on-a-windows-pc)
 - [A version to share, for Mac](#a-version-to-share-for-mac)
 - [Tests](#tests)
 - [Folders](#folders)
@@ -77,93 +76,72 @@ It needs Xcode, and Unreal Engine 5.9 installed with the Epic Games Launcher.
 
 If Unreal is not in `/Users/Shared/Epic Games/UE_5.9`, give its folder in `UNREAL_ENGINE`.
 
-## A version to share, for Windows
+## Make the game on a Windows PC
 
-Who receives it installs nothing. But it has to be **made on a Windows computer**: from a Mac, Unreal cannot.
+This guide is for someone who has never used Unreal. There is nothing to program: install two programs, double-click on a file,
+and the game is made. It takes long, but most of the time the PC works alone. Only one PC has to do it: the others receive the result.
+From a Mac, Unreal cannot make the Windows version.
 
-### Once: prepare the Windows computer
+**You need**: Windows 10 or 11 (64 bits), about 100 GB free on the disk, a good connection, the right to install programs, and, to play,
+a graphics card with DirectX 12 and Shader Model 6.
 
-1. Install the [Epic Games Launcher](https://store.epicgames.com/download), then in it, Unreal Engine **5.9**. It is large: keep about 100 GB free.
-2. Install [Visual Studio](https://visualstudio.microsoft.com/downloads/) 2022, version **17.14** or later, with these two workloads:
-   "Desktop development with C++" and "Game development with C++". Unreal 5.9 refuses some versions of the compiler: if it says so,
-   add "MSVC v143, x64/x86 (v14.44-17.14)" in "Individual components".
-3. Install [Git](https://git-scm.com/download/win), then get the project, in a folder with a short name:
+### 1. Install Unreal Engine 5.9
 
-       git clone -b dev https://github.com/rmansuy/meylan-office-ue5.git C:\meylan
+1. Install the [Epic Games Launcher](https://store.epicgames.com/download) and sign in (the account is free).
+2. Open **Unreal Engine** on the left, then **Library** at the top.
+3. Click on **+** next to "Engine versions", choose **5.9**, then **Install**. Keep the folder it proposes.
 
-   If GitHub refuses, the project is private: it needs an account that may see it.
+### 2. Install Visual Studio 2022
 
-### Each time: make the version
-
-1. Get the last changes: `git pull` in `C:\meylan`.
-2. Double-click on `tools\package_windows.bat`. The first time is long, the next ones are shorter.
-3. Send `Saved\Share\MeylanOffice-Windows.zip`.
-
-If Unreal is not in `C:\Program Files\Epic Games\UE_5.9`, open a command window and give its folder first:
-
-    set UNREAL_ENGINE=D:\Epic Games\UE_5.9
-    C:\meylan\tools\package_windows.bat
-
-### For those who receive it
-
-1. Extract the whole zip: the game does not start from inside it.
-2. Start `MeylanOffice.exe`.
-3. Windows may show "Windows protected your PC", because the game is not signed. If the file does come from a colleague:
-   "More info", then "Run anyway".
-
-It needs Windows 10 or 11, 64 bits, and a graphics card with DirectX 12 and Shader Model 6. If it is slow, lower Image in the options.
-
-This script was written on a Mac and has not run on Windows yet. The same steps were checked on a Mac.
-
-## Fabriquer le jeu sur un PC Windows
-
-Ce guide s'adresse à quelqu'un qui n'a jamais utilisé Unreal. Il n'y a rien à programmer : on installe deux logiciels, on double-clique
-sur un fichier, et on obtient le jeu. L'essentiel du temps, c'est le PC qui travaille seul.
-
-**Il faut** : Windows 10 ou 11 (64 bits), environ 100 Go libres sur le disque, une bonne connexion, le droit d'installer des logiciels,
-et, pour jouer, une carte graphique compatible DirectX 12.
-
-### 1. Installer Unreal Engine 5.9
-
-1. Installer l'[Epic Games Launcher](https://store.epicgames.com/download) et s'y connecter (le compte est gratuit).
-2. Ouvrir **Unreal Engine** à gauche, puis **Bibliothèque** en haut.
-3. Cliquer sur **+** à côté de « Versions du moteur », choisir **5.9**, puis **Installer**. Garder le dossier proposé.
-
-### 2. Installer Visual Studio 2022
-
-Clic droit sur le menu Démarrer, puis **Terminal** (ou **PowerShell**). Coller cette ligne et appuyer sur Entrée :
+Right-click on the Start menu, then **Terminal** (or **PowerShell**). Paste this line and press Enter:
 
 ```powershell
 winget install Microsoft.VisualStudio.2022.Community --override "--wait --passive --includeRecommended --add Microsoft.VisualStudio.Workload.NativeDesktop --add Microsoft.VisualStudio.Workload.NativeGame --add Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64 --add Microsoft.VisualStudio.Component.Windows11SDK.26100"
 ```
 
-Si cette ligne ne marche pas, ou si Visual Studio 2022 est déjà installé : ouvrir **Visual Studio Installer**, cliquer sur **Modifier**, puis cocher
-« Développement Desktop en C++ » et « Développement de jeux en C++ ».
+If this line does not work, or if Visual Studio 2022 is already there: open **Visual Studio Installer**, click on **Modify**, then tick
+"Desktop development with C++" and "Game development with C++". Unreal needs version 17.14 or later.
 
-Redémarrer le PC à la fin.
+Restart the PC at the end.
 
-### 3. Télécharger le projet
+### 3. Download the project
 
-1. Télécharger [le projet en zip](https://github.com/rmansuy/meylan-office-ue5/archive/refs/heads/dev.zip).
-   Si GitHub répond « 404 », le projet est privé : il faut un compte GitHub invité par le propriétaire, et avoir accepté l'invitation reçue par mail.
-2. Clic droit sur le zip, **Extraire tout**, et choisir le dossier `C:\meylan`. Un nom court est important : Windows refuse les chemins trop longs.
+1. Download [the project as a zip](https://github.com/rmansuy/meylan-office-ue5/archive/refs/heads/dev.zip).
+   If GitHub answers "404", the project is private: ask its owner for an invitation.
+2. Right-click on the zip, **Extract All**, and choose the folder `C:\meylan`. A short name matters: Windows refuses paths that are too long.
 
-### 4. Fabriquer le jeu
+### 4. Make the game
 
-1. Dans `C:\meylan`, ouvrir `meylan-office-ue5-dev`, puis `tools`.
-2. Double-cliquer sur **package_windows.bat**. Si Windows affiche un avertissement : « Informations complémentaires », puis « Exécuter quand même ».
-3. Laisser la fenêtre noire ouverte. La première fois est longue, et le PC peut ramer.
-4. À la fin, la fenêtre écrit **Done** et l'endroit du zip.
+1. In `C:\meylan`, open `meylan-office-ue5-dev`, then `tools`.
+2. Double-click on **package_windows.bat**. If Windows shows a warning: "More info", then "Run anyway".
+3. Leave the black window open. The first time is long, and the PC may be slow meanwhile.
+4. At the end, the window says **Done** and where the zip is.
 
-Si elle écrit **The game was not made**, faire une capture de la première ligne qui contient `error` et l'envoyer au propriétaire du projet.
+If it says **The game was not made**, take a picture of the first line with `error` in it and send it to the owner of the project.
+This script was written on a Mac and has not run on Windows yet; the same steps were checked on a Mac.
 
-### 5. Jouer
+If Unreal is in another folder than `C:\Program Files\Epic Games\UE_5.9`, open a **Command Prompt** (not PowerShell) and give it first:
 
-1. Le jeu est dans `C:\meylan\meylan-office-ue5-dev\Saved\Share\Windows` : lancer `MeylanOffice.exe`.
-2. Si le jeu rame, baisser **Image** dans les options.
-3. Pour le partager, envoyer `MeylanOffice-Windows.zip`, dans le dossier `Share` : les autres n'ont rien à installer.
+```bat
+set UNREAL_ENGINE=D:\Epic Games\UE_5.9
+C:\meylan\meylan-office-ue5-dev\tools\package_windows.bat
+```
 
-Les touches sont dans [How to play](#how-to-play). Le jeu est violent, avec beaucoup de sang.
+### 5. Play
+
+1. The game is in `C:\meylan\meylan-office-ue5-dev\Saved\Share\Windows`: start `MeylanOffice.exe`.
+2. If it is slow, lower **Image** in the options.
+
+The keys are in [How to play](#how-to-play). The game is violent, with a lot of blood.
+
+### 6. Share it
+
+Send `MeylanOffice-Windows.zip`, in the `Share` folder. Who receives it installs nothing:
+
+1. Extract the whole zip: the game does not start from inside it.
+2. Start `MeylanOffice.exe`.
+3. Windows may show "Windows protected your PC", because the game is not signed. If the file does come from someone you know:
+   "More info", then "Run anyway".
 
 ## A version to share, for Mac
 
