@@ -91,7 +91,7 @@ Who receives it installs nothing. But it has to be **made on a Windows computer*
 
        git clone -b dev https://github.com/rmansuy/meylan-office-ue5.git C:\meylan
 
-   The project is private: GitHub asks for an account that may see it.
+   If GitHub refuses, the project is private: it needs an account that may see it.
 
 ### Each time: make the version
 
@@ -144,9 +144,8 @@ Redémarrer le PC à la fin.
 
 ### 3. Télécharger le projet
 
-Le projet est privé : il faut un compte GitHub, invité par le propriétaire, et avoir accepté l'invitation reçue par mail.
-
 1. Télécharger [le projet en zip](https://github.com/rmansuy/meylan-office-ue5/archive/refs/heads/dev.zip).
+   Si GitHub répond « 404 », le projet est privé : il faut un compte GitHub invité par le propriétaire, et avoir accepté l'invitation reçue par mail.
 2. Clic droit sur le zip, **Extraire tout**, et choisir le dossier `C:\meylan`. Un nom court est important : Windows refuse les chemins trop longs.
 
 ### 4. Fabriquer le jeu
