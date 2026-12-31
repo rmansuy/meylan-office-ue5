@@ -73,7 +73,7 @@ void sounds_follow_the_story() {
     CHECK(heard["hero_jump"] == 1 && heard["lolo_help"] == 0);  // Lolo waits for the player to finish
     play(game, director, 6, false);
     CHECK(heard["lolo_help"] == 1 && heard["lost"] == 0 && heard["lolo_lost"] == 0);
-    for (const char* name : {"glass", "metal", "hit", "down", "won", "lolo_freed", "lolo_relieved", "lolo_won", "aim", "wound", "axe", "hero_axe", "gore", "scream_hurt", "scream_death", "scream_player"})
+    for (const char* name : {"glass", "metal", "hit", "down", "won", "lolo_freed", "lolo_relieved", "lolo_won", "aim", "wound", "axe", "hero_axe", "gore", "scream_hurt", "scream_death", "scream_player", "water", "splash", "hero_flood"})
         CHECK(has_sound(name));
 }
 
@@ -104,7 +104,7 @@ void boss_talks() {
 // Each recording has its words, to show them on the screen.
 void voices_have_words() {
     const VoiceLines words = VoiceLines::load("Content/Data/voices.txt");
-    CHECK(words.all().size() == 14);
+    CHECK(words.all().size() == 15);
     for (const auto& [sound, lines] : words.all()) {
         CHECK(sound.starts_with("lolo_") || sound.starts_with("hero_") || sound.starts_with("boss_"));
         const auto recorded = [&](std::size_t n) { return std::filesystem::exists("Import/sounds/" + sound + "_" + std::to_string(n) + ".wav"); };

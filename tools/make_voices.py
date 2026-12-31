@@ -24,6 +24,7 @@ PAUSE = " [[slnc 180]] "  # between two sentences, in milliseconds
 TONES = {
     "hero_jump": (145, 0.86),
     "hero_axe": (145, 0.86),
+    "hero_flood": (145, 0.86),
     "lolo_axe": (152, 1.09),
     "lolo_chop": (155, 1.09),
     "lolo_help": (155, 1.10),

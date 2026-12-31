@@ -11,6 +11,7 @@
 #include "game/arsenal.h"
 #include "game/dice.h"
 #include "game/difficulty.h"
+#include "game/flood.h"
 #include "game/gunshot.h"
 #include "game/health.h"
 #include "game/hit.h"
@@ -44,6 +45,7 @@ public:
 
     Camera camera() const;
     const Level& level() const { return level_; }
+    const Flood& flood() const { return flood_; }  // of the toilets
     const std::vector<Hit>& impacts() const { return impacts_; }  // that leave a mark, the last ones
     const std::vector<Hit>& hits() const { return hits_; }        // of the shot of this frame, if there is one
     const std::vector<Gunshot>& gunfire() const { return gunfire_; }  // of the hackers, during this frame
@@ -86,6 +88,7 @@ private:
     bool strike(const Wall& wall, Vec3 from, Vec3 direction, std::vector<Hit>& hits);  // true: it was a window, the bullet goes on
 
     Level level_;
+    Flood flood_;
     std::vector<Box> solids_;
     std::vector<Box> broken_;
     std::optional<Box> around_;  // the player stays in it; none: anywhere

@@ -15,6 +15,8 @@ constexpr float kBetweenLines = 5.0f;
 constexpr float kBetweenCries = 1.5f;  // once kidnapped
 constexpr float kBetweenBlades = 0.11f;
 constexpr float kBetweenEngines = 0.35f;
+constexpr float kBetweenGushes = 0.6f;
+constexpr float kWaterHeard = 9.0f;    // metres
 constexpr float kNoises = 0.6f;        // volume of all that is not a voice
 constexpr float kUnderVoice = 0.12f;   // and while somebody talks
 constexpr float kShotUnderVoice = 0.3f;  // the player must still feel the pistol
@@ -37,7 +39,8 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
         started_ = true;
         stride_ = 0;
         silence_ = kBeforeFirstLine;
-        rotor_ = engine_ = case_ = 0;
+        rotor_ = engine_ = case_ = water_ = 0;
+        wet_ = false;
         crying_.clear();
         return cues;
     }
@@ -55,6 +58,7 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
         const bool jumping = phase == Arrival::Phase::Aboard || phase == Arrival::Phase::Falling;
         if (!game.health().down()) hear_mission(*game.mission(), dt, talking || jumping || (game.arsenal().has(WeaponKind::Axe) && !has_axe_), cues);
     }
+    hear_water(game, dt, talking, cues);
     const bool voice = talking || std::any_of(cues.begin(), cues.end(), [](const SoundCue& cue) { return cue.voice(); });
     for (SoundCue& cue : cues) {
         if (cue.voice()) continue;
@@ -176,7 +180,8 @@ void SoundDirector::hear_steps(const Game& game, std::vector<SoundCue>& cues) {
     if (game.on_ground()) stride_ += std::hypot(game.feet().x - feet_.x, game.feet().z - feet_.z);
     if (stride_ > kPlayerStride) {
         stride_ = 0;
-        cues.push_back({"step", {}, 0.08f});
+        const bool wet = game.flood().wet(game.feet(), game.elapsed());
+        cues.push_back({wet ? "splash" : "step", {}, wet ? 0.30f : 0.08f});
     }
     if (!game.mission()) return;
     const auto& hackers = game.mission()->hackers();
@@ -184,8 +189,29 @@ void SoundDirector::hear_steps(const Game& game, std::vector<SoundCue>& cues) {
     for (std::size_t i = 0; i < walked_.size(); ++i)
         if (std::floor(hackers[i].body.walked() / kHackerStride) > std::floor(walked_[i] / kHackerStride)) {
             const Vec3 way = hackers[i].body.feet() - game.feet();
-            if (std::sqrt(dot(way, way)) < kStepsHeard) cues.push_back({"step", hackers[i].body.feet(), hackers[i].spec().steps});
+            if (std::sqrt(dot(way, way)) >= kStepsHeard) continue;
+            const bool wet = game.flood().wet(hackers[i].body.feet(), game.elapsed());
+            cues.push_back({wet ? "splash" : "step", hackers[i].body.feet(), hackers[i].spec().steps});
         }
+}
+
+// Only the closest toilet is heard. The player has a word to say the first time, when nobody else talks.
+void SoundDirector::hear_water(const Game& game, float dt, bool talking, std::vector<SoundCue>& cues) {
+    water_ -= dt;
+    float closest = kWaterHeard;
+    std::optional<Vec3> from;
+    for (const Flood::Source& source : game.flood().sources()) {
+        const Vec3 way = source.bowl() - game.feet();
+        if (const float far = std::sqrt(dot(way, way)); far < closest && std::abs(way.y) < 2) closest = far, from = source.bowl();
+    }
+    if (from && water_ <= 0) {
+        water_ = kBetweenGushes;
+        cues.push_back({"water", from, 0.6f});
+    }
+    if (wet_ || talking || game.won() || game.lost() || !game.flood().wet(game.feet(), game.elapsed())) return;
+    if (std::any_of(cues.begin(), cues.end(), [](const SoundCue& cue) { return cue.voice(); })) return;
+    wet_ = true;
+    cues.push_back({"hero_flood", {}, 1, false, true});
 }
 
 void SoundDirector::hear_vehicles(const Game& game, float dt, std::vector<SoundCue>& cues) {

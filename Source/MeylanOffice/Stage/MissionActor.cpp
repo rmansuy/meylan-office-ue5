@@ -10,6 +10,7 @@
 #include "Stage/BloodView.h"
 #include "Stage/CharacterView.h"
 #include "Stage/DebrisView.h"
+#include "Stage/FloodView.h"
 #include "Stage/MenuDesk.h"
 #include "Stage/OfficeActor.h"
 #include "Stage/PartsView.h"
@@ -38,6 +39,7 @@ AMissionActor::AMissionActor()
 	Add(Axes, TEXT("Axes"));
 	Add(DebrisMeshes, TEXT("Debris"));
 	Add(Stains, TEXT("Blood"));
+	Add(Water, TEXT("Water"));
 }
 
 AMissionActor::~AMissionActor() = default;
@@ -141,6 +143,7 @@ void AMissionActor::Tick(float Seconds)
 	ShowVehicles();
 	ShowAxes();
 	Stains->Show(Spilt);
+	Water->Show(Rules->flood(), Rules->elapsed());
 	Office->ShowWindows(Rules->broken());
 	DebrisMeshes->Show(Flying, Rules->impacts(), Eyes.position, Office->GetSurfaces());
 	if (!bMenu) PlaySounds(Step);

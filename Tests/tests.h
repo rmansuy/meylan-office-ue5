@@ -10,3 +10,4 @@ void looks_tests();
 void gunfire_tests();
 void menu_tests();
 void gore_tests();
+void flood_tests();

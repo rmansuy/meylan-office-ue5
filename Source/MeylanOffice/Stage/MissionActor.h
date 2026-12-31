@@ -16,6 +16,7 @@ class AOfficeActor;
 class UBloodView;
 class UCharacterView;
 class UDebrisView;
+class UFloodView;
 class UMenuDesk;
 class UPartsView;
 class USoundBox;
@@ -63,6 +64,8 @@ private:
 	TObjectPtr<UDebrisView> DebrisMeshes;
 	UPROPERTY()
 	TObjectPtr<UBloodView> Stains;
+	UPROPERTY()
+	TObjectPtr<UFloodView> Water;  // of the toilets
 	UPROPERTY(Transient)
 	TObjectPtr<USoundBox> Sounds;
 

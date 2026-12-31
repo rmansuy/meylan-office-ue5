@@ -39,6 +39,7 @@ private:
     void hear_gunfire(const Game& game, std::vector<SoundCue>& cues) const;  // of the hackers
     void hear_pain(const Game& game, float dt, std::vector<SoundCue>& cues);  // of the hackers and of the player
     void hear_steps(const Game& game, std::vector<SoundCue>& cues);
+    void hear_water(const Game& game, float dt, bool talking, std::vector<SoundCue>& cues);
     void hear_vehicles(const Game& game, float dt, std::vector<SoundCue>& cues);
     void hear_mission(const Mission& mission, float dt, bool talking, std::vector<SoundCue>& cues);
 
@@ -73,5 +74,6 @@ private:
     float stride_ = 0;   // metres walked by the player since the last step
     float silence_ = 0;  // seconds before Lolo talks again
     float case_ = 0;     // seconds before it touches the floor
-    float rotor_ = 0, engine_ = 0;  // seconds before they are heard again: short sounds, one after the other
+    bool wet_ = false;   // the player has already walked in the water
+    float rotor_ = 0, engine_ = 0, water_ = 0;  // seconds before they are heard again: short sounds, one after the other
 };

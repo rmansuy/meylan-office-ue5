@@ -142,4 +142,25 @@ def main():
         Sound(0.30).clack(rng, 0, 0.8, 1150 * r).clack(rng, 0.13, 1.0, 1500 * r).save("aim", take, 0.8)
 
 
+def make_water():
+    rng = random.Random(23)
+    for take in range(1, 4):
+        # Water that runs: each one comes as the one before goes, 0.6 s later.
+        water = Sound(1.2).noise(rng, 0, 60, 0.5, 2600, 500).noise(rng, 0, 60, 0.5, 900, 180)
+        for _ in range(26):
+            pitch = rng.uniform(260, 1100)
+            water.tone(rng.uniform(0, 1.1), rng.uniform(0.012, 0.045), rng.uniform(0.03, 0.12), pitch, pitch * rng.uniform(1.3, 1.9))
+        count = len(water.samples)
+        water.samples = [s * math.sin(math.pi * i / count) ** 2 for i, s in enumerate(water.samples)]
+        water.save("water", take, 0.5)
+        # A foot in a puddle.
+        r = rng.uniform(0.85, 1.15)
+        splash = Sound(0.45).noise(rng, 0, 0.03, 1.2, 1500 * r, 200).noise(rng, 0.03, 0.09, 1.0, 5200 * r, 900)
+        for _ in range(12):
+            pitch = rng.uniform(500, 1800)
+            splash.tone(rng.uniform(0.02, 0.3), rng.uniform(0.008, 0.02), rng.uniform(0.05, 0.16), pitch, pitch * 1.6)
+        splash.save("splash", take, 0.6)
+
+
 main()
+make_water()

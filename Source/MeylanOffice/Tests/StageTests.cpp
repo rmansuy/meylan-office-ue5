@@ -47,7 +47,7 @@ T* AddTo(AActor& Actor)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAssetsTest, "Meylan.Stage.Assets", Flags)
 bool FAssetsTest::RunTest(const FString&)
 {
-	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Materials/M_Flash"), TEXT("Materials/M_Puff"), TEXT("Materials/M_Mark"), TEXT("Materials/M_Blood"), TEXT("Meshes/SM_Block"),
+	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Materials/M_Flash"), TEXT("Materials/M_Puff"), TEXT("Materials/M_Mark"), TEXT("Materials/M_Blood"), TEXT("Materials/M_Puddle"), TEXT("Materials/M_Fall"), TEXT("Meshes/SM_Block"),
 		TEXT("Maps/Meylan"), TEXT("Textures/characters/lolo"), TEXT("Textures/menu/wanted")})
 		TestTrue(FString(Name) + TEXT(" exists"), FPackageName::DoesPackageExist(FString(TEXT("/Game/")) + Name));
 

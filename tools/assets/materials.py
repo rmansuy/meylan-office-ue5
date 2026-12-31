@@ -149,6 +149,7 @@ return lerp(float3(1.0, 0.28, 0.05), float3(1.0, 0.80, 0.45), saturate(light)) *
 def make_surface(name, instanced):
     graph = Graph("/Game/Materials/" + name)
     graph.material.set_editor_property("tangent_space_normal", False)
+    graph.material.set_editor_property("two_sided", True)
     if instanced:
         graph.material.set_editor_property("used_with_instanced_static_meshes", True)
         graph.material.set_editor_property("used_with_nanite", True)
@@ -220,6 +221,7 @@ def make_surface(name, instanced):
 def make_land():
     graph = Graph("/Game/Materials/M_Land")
     graph.material.set_editor_property("tangent_space_normal", False)
+    graph.material.set_editor_property("two_sided", True)
     relief = graph.node(unreal.MaterialExpressionTextureObject, texture=unreal.load_asset("/Game/Textures/surfaces/concrete"),
                         sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
     opened = graph.node(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
@@ -371,6 +373,77 @@ def make_blood():
     graph.result(code, "return", unreal.MaterialProperty.MP_BASE_COLOR)
     graph.result(code, "Alpha", unreal.MaterialProperty.MP_OPACITY)
     graph.result(graph.node(unreal.MaterialExpressionConstant, r=0.28), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    graph.finish()
+
+
+PUDDLE_CODE = NOISE_CODE + """
+// Way: how far the water runs to come here; Reach: how far it has come. Place is in centimetres.
+float2 at = Place.xy / 100;
+float ahead = Reach - Way + 0.55 * (Noise.At(at * 2.1) - 0.5) + 0.16 * (Noise.At(at * 7.3) - 0.5);
+float deep = saturate(ahead / 0.5);
+Alpha = smoothstep(0, 0.035, ahead) * 0.86;
+// Small waves that leave the toilets, crossed by others.
+float2 slope = 0;
+for (int i = 0; i < 4; ++i)
+{
+    float turn = i * 2.4 + 0.6, tight = 9 + i * 7;
+    float2 along = float2(cos(turn), sin(turn));
+    slope += along * cos(dot(at, along) * tight + 3 * Noise.At(at * 1.7 + i) - Time * (1.6 + 0.7 * i)) * 0.034;
+}
+Normal = normalize(float3(slope * (0.3 + 0.7 * deep), 1));
+float foam = (1 - smoothstep(0.02, 0.10, ahead)) * 0.35;
+return lerp(lerp(float3(0.30, 0.36, 0.38), float3(0.13, 0.22, 0.26), deep), 0.75, foam);
+"""
+
+
+def make_puddle():
+    """The water on the floor: a decal in the shape of a mesh, so that the floor keeps its light."""
+    graph = Graph("/Game/Materials/M_Puddle")
+    graph.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    graph.material.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    graph.material.set_editor_property("tangent_space_normal", False)
+    graph.material.set_editor_property("two_sided", True)
+    way = graph.node(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
+    graph.link(graph.node(unreal.MaterialExpressionTextureCoordinate), "", way, "")
+    code = graph.code("Puddle", PUDDLE_CODE, {"Place": graph.node(unreal.MaterialExpressionWorldPosition), "Way": way,
+                      "Reach": graph.scalar("Reach", 3), "Time": graph.node(unreal.MaterialExpressionTime)}, {"Alpha": 1, "Normal": 3})
+    graph.result(code, "return", unreal.MaterialProperty.MP_BASE_COLOR)
+    graph.result(code, "Alpha", unreal.MaterialProperty.MP_OPACITY)
+    graph.result(code, "Normal", unreal.MaterialProperty.MP_NORMAL)
+    graph.result(graph.node(unreal.MaterialExpressionConstant, r=0.05), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    graph.finish()
+
+
+FALL_CODE = NOISE_CODE + """
+// UV.x: around the bowl, in metres; UV.y: down from the edge, in metres; less than 0: the water in the bowl.
+float thick;
+if (UV.y < 0)
+{
+    float ripple = sin(length(UV + float2(0, 2)) * 90 - Time * 9);
+    thick = 0.62 + 0.10 * ripple;
+}
+else
+{
+    float fast = Time * 1.5;
+    float sheet = Noise.At(float2(UV.x * 26, UV.y * 3 - fast));
+    float threads = Noise.At(float2(UV.x * 70, UV.y * 5 - fast * 1.6));
+    thick = smoothstep(0.22, 0.75, sheet * 0.65 + threads * 0.45) * 0.80 + 0.05;
+}
+Alpha = saturate(thick);
+return lerp(float3(0.16, 0.26, 0.30), float3(0.75, 0.82, 0.85), smoothstep(0.55, 0.85, thick));
+"""
+
+
+def make_fall():
+    """The water that runs down the bowl."""
+    graph = Graph("/Game/Materials/M_Fall")
+    graph.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    graph.material.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    graph.material.set_editor_property("two_sided", True)
+    code = graph.code("Fall", FALL_CODE, {"UV": graph.node(unreal.MaterialExpressionTextureCoordinate), "Time": graph.node(unreal.MaterialExpressionTime)}, {"Alpha": 1})
+    graph.result(code, "return", unreal.MaterialProperty.MP_BASE_COLOR)
+    graph.result(code, "Alpha", unreal.MaterialProperty.MP_OPACITY)
+    graph.result(graph.node(unreal.MaterialExpressionConstant, r=0.08), "", unreal.MaterialProperty.MP_ROUGHNESS)
     graph.finish()
 
 

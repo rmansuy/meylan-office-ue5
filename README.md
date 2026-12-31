@@ -52,6 +52,9 @@ takes it when the hackers come, and hits with it (35) instead of punching (8). B
 The hackers bleed on the walls, the floors and the ceilings (`blood.cpp`), scream, and lose their head to the axe or the shotgun.
 Lolo and the player never bleed.
 
+The toilets of both floors overflow. The water spreads during the game, around the walls and out through the doors (`flood.cpp`).
+It is heard, and so are the feet of who walks in it: listen for the hackers. It slows nobody down.
+
 ### Hackers
 
 Some hackers are armed: one in the first wave, two in the second, three in the third, four in the last

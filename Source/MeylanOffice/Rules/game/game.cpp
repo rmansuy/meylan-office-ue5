@@ -32,7 +32,7 @@ constexpr float kBeyond = 10.0f;   // how far from where the others walk the pla
 
 }  // namespace
 
-Game::Game(Level level, std::uint32_t seed) : level_(std::move(level)), solids_(level_.solids()) {
+Game::Game(Level level, std::uint32_t seed) : level_(std::move(level)), flood_(level_), solids_(level_.solids()) {
     for (const Box& area : level_.walk_areas) {
         if (!around_) around_ = area;
         for (int axis = 0; axis < 3; ++axis) {

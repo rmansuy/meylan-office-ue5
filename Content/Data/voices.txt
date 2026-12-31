@@ -116,3 +116,10 @@ Nice gun! Did it come with a warranty?
 I have been in your printer for years! It was me! The paper jam was me!
 My mother is very proud of my certificates!
 Resistance is futile! And also a bit rude!
+
+# The first time the player walks in the water of the toilets.
+[hero_flood]
+Oh, come on! They hacked the toilets!
+Water, I hope. Please, let it be water.
+Somebody call a plumber. And a priest.
+I jumped from a helicopter for this?
