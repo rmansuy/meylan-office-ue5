@@ -9,6 +9,7 @@
 class UAnimSequence;
 class UMaterialInstanceDynamic;
 class UPartsView;
+class UPosedBones;
 class UPointLightComponent;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
@@ -33,11 +34,14 @@ public:
 private:
 	void Make();
 	void Take(WeaponKind Kind);
+	void HoldLong(WeaponKind Kind);  // the shotgun or the machine gun, with the left shoulder out of the view
 	void ShowFlash(const WeaponModel& Now, int32 Shot);
 	USceneComponent* GetWeapon() const;
 
 	UPROPERTY(Transient)
 	TObjectPtr<USkeletalMeshComponent> Arms;
+	UPROPERTY(Transient)
+	TObjectPtr<UPosedBones> Bones;  // that the arms follow with a long weapon
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> HoldPistol;
 	UPROPERTY(Transient)
@@ -58,4 +62,5 @@ private:
 	TObjectPtr<UPointLightComponent> Light;
 
 	WeaponKind Taken = WeaponKind::Count;  // none yet
+	bool bPlaced = false;  // the long weapons, in the hands
 };

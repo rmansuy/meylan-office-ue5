@@ -10,6 +10,7 @@ public:
     explicit WeaponModel(const Game& game);
 
     static Vec3 rest(WeaponKind kind);  // the top of the grip when nothing moves
+    static float aside(WeaponKind kind);  // how much it is turned to the left, in radians: a long one shows its side
 
     WeaponKind kind() const { return kind_; }
     const Mat4& moved() const { return moved_; }  // from the place at rest to the place now
