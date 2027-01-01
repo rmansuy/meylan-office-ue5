@@ -38,6 +38,7 @@ public:
     void recover(float dt);     // from a blast
     void shake(float amount);   // the eyes, by a grenade: up to 1
     void find_axe();
+    void start_with_pistol();  // and nothing else
 
     Camera camera() const;
     Vec3 feet() const { return feet_; }

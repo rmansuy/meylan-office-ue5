@@ -199,6 +199,7 @@ void Debris::bleed(const Game& game, const Hit& hit, float amount) {
     }
     for (int i = times(3); i > 0; --i) smoke(hit.place, hit.direction * dice_.between(0.3f, 1.6f) + anywhere() * 0.4f, hit.color, 0.09f, 0.5f);
 
+    if (!game.mission()) return;
     for (const Hacker& hacker : game.mission()->hackers()) {
         if (hacker.alive() || hacker.hurt < 1) continue;
         const Vec3 aside = hacker.body.feet() - hit.place;

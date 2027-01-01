@@ -31,11 +31,12 @@ void Guest::read(const Archive::Bytes& packet) {
     }
     data.sync(news.told);
     data.sync(news.story);
+    data.sync_choice(news.mode, Mode::Count);
     data.sync(news.player);
     data.sync(news.done);
     if (news.told <= told_) return;  // an old one, that comes late
     if (state_ == State::Waiting || news.story != story_) {
-        game_.copy_again(news.story);
+        game_.copy_again(news.story, news.mode);
         events_ = {};
         again_ = false;
     }
@@ -67,15 +68,17 @@ void Guest::play(const Controls& mine, float dt) {
     if (state_ == State::Waiting || state_ == State::OtherVersion) return;
     state_ = since_ > kSilence ? State::Silent : State::Playing;
     game_.show(std::exchange(events_, {}));
-    again_ = again_ || mine.restart;
-    for (Command& now : Command::split(mine, dt)) {
+    again_ = again_ || (mine.restart && game_.may_start_again());
+    for (Command& now : Command::split(mine, dt, seen_)) {
         now.controls.restart = false;
         asked_.push_back(now);
         ++last_;
         game_.predict(now);
     }
     while (asked_.size() > kMostWaiting) asked_.pop_front();
-    game_.glide(std::min(since_ / Host::kBetweenPackets, kFurther));
+    const float part = std::min(since_ / Host::kBetweenPackets, kFurther);
+    game_.glide(part);
+    seen_ = std::max(0.0f, game_.told() + (part - 1) * Host::kBetweenPackets);
 }
 
 Archive::Bytes Guest::packet() const {

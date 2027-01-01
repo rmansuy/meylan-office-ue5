@@ -36,7 +36,7 @@ struct AmmoSpec {
 class Archive;
 
 // The weapons of the player: which one is in the hands, what is left in each, reloading and changing.
-// The axe must be found first.
+// The axe must be found first; in a deathmatch, all but the pistol.
 class Arsenal {
 public:
     struct Wish {
@@ -47,21 +47,23 @@ public:
     };
 
     Arsenal();
+    static Arsenal only_pistol();
 
     static const WeaponSpec& spec(WeaponKind kind);
     static const AmmoSpec& ammo(WeaponKind kind);
 
     bool update(const Wish& wish, float dt);  // true when a shot leaves, or when a blow lands
-    void find_axe();                          // and takes it in the hands
-    bool needs_ammo() const;                  // less than what can be carried
+    void find(WeaponKind kind);               // and takes it in the hands; only ammunition for one they already have
+    bool needs_ammo() const;                  // for what they have, less than what can be carried
     void find_ammo();                         // a box, for all the weapons
     void start_wave(int wave);                // a few more shots, if it is a new one
-    bool has(WeaponKind kind) const { return kind != WeaponKind::Axe || has_axe_; }
+    bool has(WeaponKind kind) const { return has_[static_cast<std::size_t>(kind)]; }
 
     WeaponKind kind() const { return kind_; }
     const WeaponSpec& spec() const { return spec(kind_); }
     int rounds() const { return rounds_[static_cast<std::size_t>(kind_)]; }
     int spare() const { return spare_[static_cast<std::size_t>(kind_)]; }  // to reload with; less than 0: no end
+    int spare(WeaponKind kind) const { return spare_[static_cast<std::size_t>(kind)]; }
     bool out_of_ammo() const { return rounds() == 0 && spare() == 0; }
     bool reloading() const { return reload_left_ > 0; }
     float reloaded() const;    // from 0 when it starts to 1; 1 when not reloading
@@ -94,7 +96,7 @@ private:
     float spin_ = 0;
     float turned_ = 0;
     bool pulled_ = false;    // the trigger already did its work: it must be released first
-    bool has_axe_ = false;
+    std::array<bool, static_cast<std::size_t>(WeaponKind::Count)> has_{true, true, true, false};
     float strike_in_ = 0;    // seconds before the blow; 0: none
     int swings_ = 0;
     int clicks_ = 0;

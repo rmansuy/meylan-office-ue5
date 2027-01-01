@@ -73,7 +73,8 @@ void AMissionActor::BeginPlay()
 		Sounds = NewObject<USoundBox>(this);
 		Music = NewObject<UMusicBox>(this);
 		Sounds->LoadWords(FPaths::ProjectContentDir() / TEXT("Data/voices.txt"));
-		Rules = std::make_unique<Game>(Office->GetLevel(), FScreenTour().IsOn() ? 1 : FPlatformTime::Cycles());
+		Rules = std::make_unique<Game>(Office->GetLevel(), FScreenTour().IsOn() ? 1 : FPlatformTime::Cycles(), Tour.IsOn() ? Tour.GetMode() : UNetworkNews::GetMode(*GetWorld()));
+		for (int32 I = 1; I < Tour.GetPlayers(); ++I) Rules->join();
 	}
 	catch (const std::exception& Error)
 	{
@@ -119,7 +120,7 @@ void AMissionActor::RunMenu(APlayerController& Player, float Seconds)
 	if (Done == Menu::Action::Quit) UKismetSystemLibrary::QuitGame(this, &Player, EQuitPreference::Quit, false);
 	UNetworkNews& Network = *GetGameInstance()->GetSubsystem<UNetworkNews>();
 	Network.Watch(*GetWorld());
-	if (Done == Menu::Action::Host) return Network.Host(*this);
+	if (Done == Menu::Action::Host) return Network.Host(*this, Chosen.mode);
 	if (Done == Menu::Action::Join) Network.Join(Player, UTF8_TO_TCHAR(Chosen.address.c_str()));
 	if (Done == Menu::Action::GoToTitle && Link->IsOn()) return Network.Leave(*this);
 	if (Done == Menu::Action::PlayAgain || Done == Menu::Action::GoToTitle)
@@ -158,7 +159,7 @@ void AMissionActor::Tick(float Seconds)
 	const bool bRuns = !bMenu || Link->IsOn();
 	if (bRuns && !Tour.IsFrozen())
 	{
-		Controls Wanted = bMenu ? Controls() : Pawn->ReadControls(Rules->won() || Rules->lost());
+		Controls Wanted = bMenu ? Controls() : Pawn->ReadControls(Rules->over());
 		if (Desk)
 		{
 			const float Mouse = Desk->TakesMoves() ? 0 : Desk->GetMenu().settings().mouse / 10.0f;
@@ -199,7 +200,13 @@ void AMissionActor::Tick(float Seconds)
 void AMissionActor::ShowPeople(float Seconds)
 {
 	const Mission* Story = Rules->mission();
-	if (!Story) return;
+	if (!Story)  // a deathmatch: a guest only learns it from the other computer
+	{
+		if (LoloView) LoloView->SetVisibility(false, true);
+		for (const auto& [Number, View] : HackerViews) View->DestroyComponent();
+		HackerViews.Empty();
+		return;
+	}
 	LoloView->Show(Story->lolo(), Story->kidnapper() != nullptr, Seconds);
 	LoloView->SetVisibility(Story->state() != Mission::State::Lost && !GetRide().on(), true);  // otherwise in the truck, or on the motorbike
 
@@ -306,8 +313,8 @@ void AMissionActor::ShowAxes()
 		Parts.insert(Parts.end(), Waiting.parts().begin(), Waiting.parts().end());
 	};
 	const Level& Place = Rules->level();
-	Add(AxeModel::Owner::Player, Place.axe, Rules->axe_taken());
-	Add(AxeModel::Owner::Lolo, Place.lolo_axe, Rules->mission() && Rules->mission()->lolo().has_axe());
+	Add(AxeModel::Owner::Player, Place.axe, !Rules->axe_waits());
+	Add(AxeModel::Owner::Lolo, Place.lolo_axe, !Rules->mission() || Rules->mission()->lolo().has_axe());
 	Axes->Show(Parts);
 }
 

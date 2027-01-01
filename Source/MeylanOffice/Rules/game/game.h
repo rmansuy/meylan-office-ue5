@@ -9,6 +9,7 @@
 #include "core/vec3.h"
 #include "game/command.h"
 #include "game/controls.h"
+#include "game/deathmatch.h"
 #include "game/dice.h"
 #include "game/difficulty.h"
 #include "game/events.h"
@@ -18,19 +19,21 @@
 #include "game/hit.h"
 #include "game/level.h"
 #include "game/mission.h"
+#include "game/mode.h"
 #include "game/pickups.h"
 #include "game/player.h"
 #include "game/ride.h"
+#include "game/trail.h"
 #include "game/wreckage.h"
 
 class Archive;
 
-// If the level has Lolo, the game is the mission; otherwise, the players only walk around.
+// If the level has Lolo, the game is the mission, or a deathmatch; otherwise, the players only walk around.
 // What it tells about "the player" (feet, health, arsenal...) is about the one who plays on this computer.
 class Game {
 public:
     // seed: of the mission. Another one gives another story.
-    explicit Game(Level level, std::uint32_t seed = 1);
+    explicit Game(Level level, std::uint32_t seed = 1, Mode mode = Mode::Mission);
 
     static constexpr std::size_t kMostPlayers = 8;
 
@@ -41,6 +44,7 @@ public:
     std::size_t join();             // one more player, who starts next to the others: their number
     void leave(std::size_t player);  // the others keep their numbers
     void watch(std::size_t player);  // the one who plays on this computer: the first one, unless told
+    void set_mode(Mode mode);        // starts another game
     void set_difficulty(Difficulty difficulty);  // at any time; stays when the game starts again
 
     const std::vector<Player>& players() const { return players_; }  // at least one
@@ -71,6 +75,12 @@ public:
     const WeaponMotion& weapon() const { return me().weapon(); }
     const Arrival& arrival() const { return me().arrival(); }
     const Mission* mission() const { return mission_ ? &*mission_ : nullptr; }
+    Mode mode() const { return mode_; }
+    const Deathmatch* match() const { return match_ ? &*match_ : nullptr; }
+    std::optional<std::size_t> rival_in_sight() const;  // in a deathmatch: the player whom this one aims at
+    bool axe_waits() const;  // in its place, for the one who finds it
+    bool over() const { return won() || lost() || (match_ && match_->over()); }
+    bool may_start_again() const { return match_ ? match_->may_start_again() : over(); }
     bool won() const;
     const Ride& ride() const { return ride_; }  // once the game is won
     bool lost() const;
@@ -83,26 +93,34 @@ public:
 
     // On the others: a copy of its game, that decides nothing.
     void begin_copy(float dt);                      // each frame, before what follows
-    void copy_again(std::uint32_t story);           // another game starts
+    void copy_again(std::uint32_t story, Mode mode);  // another game starts
     void copy(Archive& data, std::size_t player);   // player: the number of the one who plays here
     void show(const Events& events);
     void predict(const Command& command);           // what the player of this computer does, without waiting
     void glide(float part);                         // the others, see Glide
+    float told() const { return told_; }            // when, in the game, the last packet was true
 
 private:
     void restart();
-    Player newcomer() const;  // next to the others
+    Player newcomer();  // next to the others, or far from them in a deathmatch
+    Player fighter();
+    std::vector<Vec3> arena() const;  // the places where they come back
+    Controls allowed(Player& player, const Command& command);
     Player::Room room() const { return {solids_, mission_ ? &mission_->truck() : nullptr, around_}; }
-    void obey(Player& player, const Controls& controls, float dt);
+    void obey(Player& player, const Command& command);
     void handle_grenades(Player& player, bool toss, float dt);  // without what they do
     void shoot(Player& player);
     void shoot(const Player& player, Vec3 from, Vec3 direction, const Damage& damage);
     void strike(Player& player);  // with the axe
+    // What happens between the players, in a deathmatch.
+    std::optional<float> wound_rival(const Player& player, Vec3 from, Vec3 direction, float max_distance, const Damage& damage);
+    void wound(Player& victim, int damage, Vec3 from, const Player& by, WeaponKind weapon);
     void look_for_axe(Player& player);
     void look_for_pickups(Player& player);
     static bool use(Player& player, PickupKind kind);  // false when they do not need it
     bool sees(const Player& player, Vec3 place) const;  // no wall before it
     int number(const Player& player) const { return static_cast<int>(&player - players_.data()); }
+    Box body_seen(std::size_t player) const;  // where the one who acts now sees them
     void be_shot(Gunshot& shot);
     void update_grenades(Player& player, bool toss, float dt);
     void blow_up(const Player& player, Vec3 place);  // player: whose grenade it was
@@ -127,7 +145,13 @@ private:
     std::optional<Box> around_;  // the players stay in it; none: anywhere
     std::vector<Player> players_;
     std::size_t me_ = 0;
+    Mode mode_ = Mode::Mission;
+    std::uint32_t seed_;
     std::optional<Mission> mission_;
+    std::optional<Deathmatch> match_;
+    std::vector<Vec3> arena_;     // once there has been a deathmatch
+    std::vector<Trail> trails_;   // of the players, in a deathmatch
+    float seen_ = -1;             // of the command that is obeyed, see Command
     std::vector<Hit> impacts_, hits_, stray_;
     std::vector<Gunshot> gunfire_;
     std::vector<Vec3> blasts_;

@@ -75682,3 +75682,45 @@
 "origin" "-156 185 -16"
 "angle" "90"
 }
+// entity 1520
+{
+"classname" "pickup"
+"item" "shotgun"
+"origin" "-1104 -608 -16"
+"angle" "30"
+}
+// entity 1521
+{
+"classname" "pickup"
+"item" "shotgun"
+"origin" "736 640 -16"
+"angle" "120"
+}
+// entity 1522
+{
+"classname" "pickup"
+"item" "shotgun"
+"origin" "-320 -208 416"
+"angle" "60"
+}
+// entity 1523
+{
+"classname" "pickup"
+"item" "shotgun"
+"origin" "256 -480 209"
+"angle" "200"
+}
+// entity 1524
+{
+"classname" "pickup"
+"item" "machine_gun"
+"origin" "544 -160 416"
+"angle" "20"
+}
+// entity 1525
+{
+"classname" "pickup"
+"item" "machine_gun"
+"origin" "-176 -16 -16"
+"angle" "140"
+}

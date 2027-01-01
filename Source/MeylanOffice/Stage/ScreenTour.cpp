@@ -28,13 +28,15 @@ FScreenTour::FScreenTour()
 	if (Name == TEXT("options")) Page = Menu::Page::Options;
 	FParse::Value(Line, TEXT("MeylanNight="), Night);
 	FParse::Value(Line, TEXT("MeylanRide="), Ride);
+	FParse::Value(Line, TEXT("MeylanPlayers="), Players);
+	if (FParse::Param(Line, TEXT("MeylanDeathmatch"))) Played = Mode::Deathmatch;
 	bFrozen = FParse::Param(Line, TEXT("MeylanFreeze"));
 }
 
 Camera FScreenTour::Look(const Game& Rules) const
 {
 	const Mission* Story = Rules.mission();
-	if (ShowsPlayer() || !Story) return Rules.camera();
+	if (ShowsPlayer()) return Rules.camera();
 	const FString& View = Current();
 	TArray<FString> Parts;
 	if (View.ParseIntoArrayWS(Parts) == 5)
@@ -42,6 +44,7 @@ Camera FScreenTour::Look(const Game& Rules) const
 		const auto Part = [&](int32 I) { return FCString::Atof(*Parts[I]); };
 		return {{Part(0), Part(1), Part(2)}, FMath::DegreesToRadians(Part(3)), FMath::DegreesToRadians(Part(4))};
 	}
+	if (!Story) return Rules.camera();
 	Vec3 At = Story->lolo().body().feet();
 	float Yaw = Story->lolo().body().yaw(), Far = 2.6f;
 	if (View.StartsWith(TEXT("hacker")))  // the last one, or the one with this number: hacker0, hacker1...

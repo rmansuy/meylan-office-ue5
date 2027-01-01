@@ -94,8 +94,13 @@ void Player::recover(float dt) { shaken_ = std::max(0.0f, shaken_ - dt / kShakeT
 void Player::shake(float amount) { shaken_ = std::max(shaken_, std::clamp(amount, 0.0f, 1.0f)); }
 
 void Player::find_axe() {
-    arsenal_.find_axe();
+    arsenal_.find(WeaponKind::Axe);
     news_ = kNews;
+}
+
+void Player::start_with_pistol() {
+    arsenal_ = Arsenal::only_pistol();
+    grenades_ = Grenades(0);
 }
 
 void Player::fly(Vec3 steering, bool faster, const Room& room, float dt) {

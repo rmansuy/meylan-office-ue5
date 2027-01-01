@@ -8,7 +8,7 @@
 #include "game/game.h"
 
 // The blood of the hackers on the walls, on the floors and on the furniture. Only to be seen: it
-// follows the game, and changes nothing in it. Lolo and the player never bleed.
+// follows the game, and changes nothing in it. Lolo never bleeds; the players only do in a deathmatch.
 class Blood {
 public:
     struct Stain {
@@ -31,8 +31,18 @@ private:
     void spray(const Game& game, Vec3 from, Vec3 way, float aside, int drops, float smallest, float largest);
     void add(const Stain& stain);
 
+    struct Victim {
+        int number;
+        int health, full;
+        Vec3 feet;
+        float size;
+        bool headless;
+        Vec3 away;  // which way the blood goes, when no shot tells it
+    };
+    void bleed(const Game& game, const Victim& victim, std::map<int, int>& now);
+
     std::vector<Stain> stains_;
-    std::map<int, int> health_;  // of each hacker, one frame before
+    std::map<int, int> health_;  // of each hacker or player, one frame before
     Dice dice_;
     float elapsed_ = 0;
 };

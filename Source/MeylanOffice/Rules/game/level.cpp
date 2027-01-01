@@ -241,11 +241,12 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             if (axe) throw std::runtime_error("the map has two axes for the same person");
             axe = AxePlace{MapLoader::position(entity.property("origin")), yaw_from(entity.property("angle"))};
         } else if (kind == "pickup") {
-            constexpr std::array<const char*, static_cast<std::size_t>(PickupKind::Count)> kNames{"first_aid", "ammo", "vest", "grenades"};
+            constexpr std::array<const char*, static_cast<std::size_t>(PickupKind::Count)> kNames{"first_aid", "ammo", "vest", "grenades", "shotgun", "machine_gun", "axe"};
             const std::string item = entity.property("item");
             const auto found = std::find(kNames.begin(), kNames.end(), item);
-            if (found == kNames.end()) throw std::runtime_error("a pickup needs an \"item\": first_aid, ammo, vest or grenades, not \"" + item + "\"");
-            level.pickups.push_back({static_cast<PickupKind>(found - kNames.begin()), MapLoader::position(entity.property("origin")), yaw_from(entity.property("angle"))});
+            if (found == kNames.end() || item == "axe") throw std::runtime_error("a pickup needs an \"item\": first_aid, ammo, vest, grenades, shotgun or machine_gun, not \"" + item + "\"");
+            const auto what = static_cast<PickupKind>(found - kNames.begin());
+            (what < PickupKind::Shotgun ? level.pickups : level.weapons).push_back({what, MapLoader::position(entity.property("origin")), yaw_from(entity.property("angle"))});
         } else if (kind == "truck_path") {
             int step = 0;
             std::istringstream(entity.property("step")) >> step;

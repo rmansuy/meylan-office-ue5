@@ -20,6 +20,8 @@ public:
         float turned = 0;  // radians
     };
 
+    explicit Grenades(int left = kPerWave) : left_(left) {}
+
     // False when there is none left, or when the last one has just been thrown.
     bool toss(Vec3 from, Vec3 ahead, Vec3 carried);  // carried: the speed of the one who throws
     void update(const std::vector<Box>& walls, float dt);
@@ -46,7 +48,7 @@ private:
 
     std::vector<Grenade> flying_;
     std::vector<Vec3> blasts_;
-    int left_ = kPerWave;
+    int left_;
     int wave_ = 1;  // the first three are for the first wave
     int thrown_ = 0;
     int bounces_ = 0;

@@ -135,7 +135,7 @@ void all_can_be_taken() {
         game.update(again, kStep);
         CHECK(game.pickups().taken() == 0 && game.pickups().there(0) && game.health().vest() == 0);
     }
-    for (int one : count) CHECK(one >= 2);
+    for (std::size_t i = 0; i < static_cast<std::size_t>(PickupKind::Shotgun); ++i) CHECK(count[i] >= 2);  // the weapons are for a deathmatch
 }
 
 }  // namespace

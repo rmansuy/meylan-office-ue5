@@ -12,6 +12,8 @@
 //   -MeylanFreeze       then stops the time
 //   -MeylanNight=0.8    at this time, from 0, the afternoon, to 1, the middle of the night
 //   -MeylanRide=6       the end of a game that is won, that many seconds after the motorbike is seen
+//   -MeylanPlayers=3    that many players, who only stand there but the first one
+//   -MeylanDeathmatch   everyone against everyone
 //   -MeylanMenu=title   with this page of the menu: title, multiplayer, pause or options
 class FScreenTour
 {
@@ -23,6 +25,8 @@ public:
 	float GetAdvance() const { return Advance; }
 	float GetNight() const { return Night; }  // less than 0: the one of the game
 	float GetRide() const { return Ride; }  // seconds; less than 0: the game goes on
+	Mode GetMode() const { return Played; }
+	int32 GetPlayers() const { return Players; }
 	Menu::Page GetMenu() const { return Page; }
 	bool ShowsPlayer() const { return !IsOn() || Current() == TEXT("player"); }
 
@@ -38,6 +42,8 @@ private:
 	float Night = -1;
 	float Ride = -1;
 	Menu::Page Page = Menu::Page::Closed;
+	Mode Played = Mode::Mission;
+	int32 Players = 1;
 	int32 Number = 0;
 	int32 Frames = 0;
 	TArray<float> Times;     // milliseconds, from one picture to the next

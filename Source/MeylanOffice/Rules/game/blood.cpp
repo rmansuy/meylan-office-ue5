@@ -59,33 +59,41 @@ void Blood::follow(const Game& game, float dt) {
         const Vec3 edge{0.03f, 0.03f, 0.03f};
         std::erase_if(stains_, [&](const Stain& stain) { return stain.place.y > room.min.y + 0.05f && room.overlaps(stain.place - edge, stain.place + edge); });
     }
-    if (!game.mission()) return;
-
     std::map<int, int> now;
-    for (const Hacker& hacker : game.mission()->hackers()) {
-        now[hacker.number] = hacker.health;
-        const auto before = health_.find(hacker.number);
-        const int lost = (before == health_.end() ? hacker.spec().health : before->second) - hacker.health;
-        if (lost <= 0) continue;
-        const Vec3 feet = hacker.body.feet();
-        auto shot = game.hits().end();  // the closest one: a grenade hurts several of them
-        const auto away = [&](const Hit& hit) { const Vec3 way = hit.place - feet; return way.x * way.x + way.z * way.z; };
-        for (auto hit = game.hits().begin(); hit != game.hits().end(); ++hit)
-            if (hit->kind == HitKind::Hacker && (shot == game.hits().end() || away(*hit) < away(*shot))) shot = hit;
-        const float size = hacker.spec().size;
-        Vec3 way = shot != game.hits().end() ? shot->direction : feet - game.mission()->lolo().body().feet();  // or a blow of Lolo
-        way = normalize(way + Vec3{0, 0.001f, 0});
-        const Vec3 wound = shot != game.hits().end() ? Vec3{feet.x, shot->place.y, feet.z} : feet + Vec3{0, kChest * size, 0};
-        spray(game, wound, way, 0.35f, std::clamp(lost / 18, 1, 5), 0.22f, 0.50f);  // behind them
-        spray(game, wound, {0, -1, 0}, 0.6f, 2, 0.10f, 0.28f);
-        if (hacker.alive()) continue;
-        spray(game, wound, way, 0.8f, 6, 0.45f, 0.95f);
-        spray(game, wound, {0, -0.2f, 0}, 1, 6, 0.20f, 0.60f);  // all around
-        if (hacker.headless) spray(game, feet + Vec3{0, kNeck * size, 0}, {0, 1, 0}, 0.5f, 5, 0.35f, 0.80f);  // up to the ceiling
-        const Vec3 flat = normalize(Vec3{way.x, 0, way.z} + Vec3{0, 0, 0.001f});
-        const std::size_t count = stains_.size();
-        spray(game, feet + flat * kLying + Vec3{0, 0.5f, 0}, {0, -1, 0}, 0, 1, 0.75f, 1.05f);
-        if (stains_.size() > count || count == kMost) stains_.back().pool = true;
-    }
+    if (game.mission())
+        for (const Hacker& hacker : game.mission()->hackers()) {
+            const Vec3 feet = hacker.body.feet();
+            bleed(game, {hacker.number, hacker.health, hacker.spec().health, feet, hacker.spec().size, hacker.headless, feet - game.mission()->lolo().body().feet()}, now);  // or a blow of Lolo
+        }
+    if (game.match())
+        for (std::size_t i = 0; i < game.players().size(); ++i) {
+            const Player& player = game.players()[i];
+            if (!player.gone()) bleed(game, {static_cast<int>(i), static_cast<int>(std::ceil(player.health().left())), static_cast<int>(Health::kFull), player.feet(), 1, false, player.feet() - player.health().from()}, now);
+        }
     health_ = std::move(now);
+}
+
+void Blood::bleed(const Game& game, const Victim& victim, std::map<int, int>& now) {
+    now[victim.number] = victim.health;
+    const auto before = health_.find(victim.number);
+    const int lost = (before == health_.end() ? victim.full : before->second) - victim.health;
+    if (lost <= 0) return;
+    const Vec3 feet = victim.feet;
+    auto shot = game.hits().end();  // the closest one: a grenade hurts several of them
+    const auto away = [&](const Hit& hit) { const Vec3 way = hit.place - feet; return way.x * way.x + way.z * way.z; };
+    for (auto hit = game.hits().begin(); hit != game.hits().end(); ++hit)
+        if (hit->kind == HitKind::Hacker && (shot == game.hits().end() || away(*hit) < away(*shot))) shot = hit;
+    const float size = victim.size;
+    const Vec3 way = normalize((shot != game.hits().end() ? shot->direction : victim.away) + Vec3{0, 0.001f, 0});
+    const Vec3 wound = shot != game.hits().end() ? Vec3{feet.x, shot->place.y, feet.z} : feet + Vec3{0, kChest * size, 0};
+    spray(game, wound, way, 0.35f, std::clamp(lost / 18, 1, 5), 0.22f, 0.50f);  // behind them
+    spray(game, wound, {0, -1, 0}, 0.6f, 2, 0.10f, 0.28f);
+    if (victim.health > 0) return;
+    spray(game, wound, way, 0.8f, 6, 0.45f, 0.95f);
+    spray(game, wound, {0, -0.2f, 0}, 1, 6, 0.20f, 0.60f);  // all around
+    if (victim.headless) spray(game, feet + Vec3{0, kNeck * size, 0}, {0, 1, 0}, 0.5f, 5, 0.35f, 0.80f);  // up to the ceiling
+    const Vec3 flat = normalize(Vec3{way.x, 0, way.z} + Vec3{0, 0, 0.001f});
+    const std::size_t count = stains_.size();
+    spray(game, feet + flat * kLying + Vec3{0, 0.5f, 0}, {0, -1, 0}, 0, 1, 0.75f, 1.05f);
+    if (stains_.size() > count || count == kMost) stains_.back().pool = true;
 }

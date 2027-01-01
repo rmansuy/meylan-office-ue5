@@ -39,19 +39,30 @@ The game begins with a menu. Its options are kept for the next time:
 
 ### Play with friends
 
-Up to eight players protect Lolo together, on computers of the same network (the same Wi-Fi, for example):
+Up to eight players, on computers of the same network (the same Wi-Fi, for example), protect Lolo together or fight each
+other in a deathmatch:
 
-1. One player chooses MULTIPLAYER, then HOST A GAME. Their address is written at the top of the screen, for example
+1. One player chooses MULTIPLAYER, the MODE, then HOST A GAME. Their address is written at the top of the screen, for example
    `192.168.1.12`.
 2. The others choose MULTIPLAYER, type this address (or paste it with Cmd+V or Ctrl+V), then JOIN. They can come at
-   any time, and arrive under a parachute.
+   any time. To protect Lolo, they arrive under a parachute.
 
 - Everybody needs **the same version of the game**, with the same map.
 - The first time, the system may ask whether the game can use the network: accept, on the computer of the host above
   all. If nobody can join, look at its firewall: the game uses the port 7777 (UDP).
-- A player who is down comes back with the next truck. When all are down, the hackers have won.
+- When you protect Lolo, a player who is down comes back with the next truck. When all are down, the hackers have won.
 - The game never stops, even when a player opens the menu. When the host leaves, it is over for everybody.
 - The address is only good on this network: playing through the Internet does not exist yet.
+
+**Deathmatch.** Everyone against everyone for 10 minutes: whoever has the most kills wins.
+
+- Everyone starts with the pistol only. The shotguns, the machine guns, the axe, the grenades, the ammunition, the vests and
+  the first aid kits are in the building and the car park. Each one is there again 20 seconds to one minute after it is taken.
+- A player who is down comes back 3 seconds later, far from the others, with the pistol. Nothing hurts them for 2 seconds, or
+  until they attack.
+- Weapons hurt players less than hackers (65%). Hold Tab to see the scores.
+- The time waits while there is only one player, and everything starts again when the second one comes.
+- At the end, the scores stay for 5 seconds; then any player can press R to play again.
 
 ### Weapons
 
@@ -263,6 +274,7 @@ To check the pictures without playing,
 `tools/run.sh -MeylanAdvance=24 -MeylanFreeze -MeylanTour="player;lolo;hacker;4 5.2 6.7 100 -8"`
 takes a picture of each view in `Saved/Tour` and writes how long it takes to draw (see `ScreenTour.h`).
 `-MeylanMenu=title`, `multiplayer`, `pause` or `options` shows that page of the menu.
+`-MeylanDeathmatch -MeylanPlayers=3` shows a deathmatch with three players, who only stand there.
 `-MeylanNight=0.8` shows another time, from 0, the afternoon, to 1, the middle of the night.
 `-MeylanRide=6` shows the end of a game that is won, 6 seconds after the motorbike is seen.
 

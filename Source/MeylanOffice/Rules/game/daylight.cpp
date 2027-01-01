@@ -29,8 +29,8 @@ float Daylight::of_wave(int wave, int waves) {
 }
 
 void Daylight::follow(const Game& game, float dt) {
-    if (!game.mission()) return;
-    const float wanted = game.won() ? 1 : of_wave(game.mission()->wave(), Mission::waves());
+    if (!game.mission() && !game.match()) return;
+    const float wanted = game.match() ? kDusk * (1 - game.match()->left() / Deathmatch::kLasts) : game.won() ? 1 : of_wave(game.mission()->wave(), Mission::waves());
     if (elapsed_ < 0 || game.elapsed() < elapsed_) night_ = wanted;  // a new game
     elapsed_ = game.elapsed();
     if (game.ride().on()) night_ = wanted;  // behind the dark
