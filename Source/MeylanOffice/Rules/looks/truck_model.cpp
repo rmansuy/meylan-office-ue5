@@ -30,6 +30,7 @@ std::vector<Box> painted() {
 }  // namespace
 
 TruckModel::TruckModel(const Truck& truck) {
+    if (truck.state() == Truck::State::Away) return;
     static const std::vector<Box> kPainted = painted();
     const Mat4 place = translation(truck.place()) * rotation_y(truck.yaw());
     parts_.push_back({place, kPainted});

@@ -50,6 +50,8 @@ void truck_stays_in_its_room(const Truck& truck) {
     const Vec3 size = Truck::kSize;
     for (const TruckModel::Part& part : model.parts())
         for (const Box& box : part.boxes) CHECK(box.max.x < size.x / 2 + 0.01f && box.min.x > -size.x / 2 - 0.01f && box.max.z < size.z / 2 && box.min.z > -size.z / 2 && box.max.y < size.y);
+    const TruckModel away{Truck()};  // before the first wave
+    CHECK(away.meshes().empty() && away.parts().empty());
     CHECK(model.meshes().size() == 7);  // the body, two doors and four wheels
     for (const MeshPart& part : model.meshes()) CHECK(std::filesystem::exists("Content/" + std::string(part.mesh) + ".uasset"));
 }
@@ -133,7 +135,8 @@ void looks_follow_the_game() {
     CHECK(CharacterModel::place(Lolo(), true).m[13] > CharacterModel::place(Lolo(), false).m[13] + 1);  // on a shoulder
     CHECK(!CharacterModel::hacker(HackerKind::Regular).head() && !CharacterModel::hacker(HackerKind::Regular).boxes().empty());
 
-    const Mission mission(meylan());
+    Mission mission(meylan());
+    while (mission.truck().state() == Truck::State::Away) mission.update(1.0f / 60);
     truck_stays_in_its_room(mission.truck());
     const Arrival arrival({0, 0, 0}, 0, 30);
     helicopter_leaves_room_for_the_player(arrival);

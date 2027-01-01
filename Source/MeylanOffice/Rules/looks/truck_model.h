@@ -16,7 +16,7 @@ public:
         std::vector<Box> boxes;
     };
 
-    explicit TruckModel(const Truck& truck);
+    explicit TruckModel(const Truck& truck);  // nothing while it is away
 
     const std::vector<MeshPart>& meshes() const { return meshes_; }
     const std::vector<Part>& parts() const { return parts_; }  // the paintings and the lights
