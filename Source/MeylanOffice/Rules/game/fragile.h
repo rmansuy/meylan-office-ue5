@@ -10,7 +10,7 @@
 
 // A thing of the building that breaks: a screen, a lamp, a chair, a mug...
 struct Fragile {
-    enum class Kind { Screen, Lamp, Rack, Plant, Chair, Desk, Cabinet, Sofa, Basin, Carton, Cup, Poster, Cable, Extinguisher, Count };
+    enum class Kind { Screen, Lamp, Rack, Plant, Chair, Desk, Cabinet, Sofa, Basin, Carton, Cup, Poster, Cable, Extinguisher, Gadget, Count };
 
     struct Spec {
         int strength;     // as the health of a hacker: what it takes before it breaks

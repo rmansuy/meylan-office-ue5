@@ -20,7 +20,7 @@ def import_models(kind_of_models):
     source = os.path.join(IMPORT, kind_of_models.lower())
     for name in sorted(os.listdir(source)):
         folder, target = os.path.join(source, name), "/Game/%s/%s" % (kind_of_models, name)
-        if not os.path.isdir(folder) or os.environ.get("MEYLAN_ONLY", name) not in name:
+        if not os.path.isdir(folder) or name not in os.environ.get("MEYLAN_ONLY", name).split(","):
             continue
         if unreal.EditorAssetLibrary.does_directory_exist(target):
             unreal.EditorAssetLibrary.delete_directory(target)

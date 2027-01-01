@@ -14,6 +14,26 @@ T* Load(const FString& Folder, const FString& Name)
 	if (!Found) UE_LOG(LogMeylan, Error, TEXT("%s is missing: run tools/make_assets.sh"), *Path);
 	return Found;
 }
+
+// How a relief is laid: the size of its picture, how much it changes the color, and whether it is scattered.
+struct FGrain
+{
+	float Metres = 0.5f;
+	float Contrast = 0.18f;
+	bool bLoose = false;
+};
+
+FGrain GrainOf(Relief Bumps)
+{
+	switch (Bumps)
+	{
+	case Relief::Tiles: return {2.5f, 0.8f, false};
+	case Relief::Asphalt: return {3.5f, 0.75f, true};
+	case Relief::Lino: return {1.5f, 1, true};
+	case Relief::Paint: return {2.5f, 0.6f, true};
+	default: return {};
+	}
+}
 }
 
 UMaterialInterface* USurfaceLibrary::Find(const FSurfaceKey& Key, bool bInstanced)
@@ -44,6 +64,10 @@ UMaterialInterface* USurfaceLibrary::Make(const FSurfaceKey& Key, bool bInstance
 		const FString Name = UTF8_TO_TCHAR(relief_name(Key.Bumps));
 		Material->SetTextureParameterValue(TEXT("Relief"), Load<UTexture2D>(TEXT("Textures/surfaces"), Name));
 		Material->SetScalarParameterValue(TEXT("Bumps"), 1);
+		const FGrain Grain = GrainOf(Key.Bumps);
+		Material->SetScalarParameterValue(TEXT("Repeats"), 1 / Grain.Metres);
+		Material->SetScalarParameterValue(TEXT("Contrast"), Grain.Contrast);
+		Material->SetScalarParameterValue(TEXT("Loose"), Grain.bLoose);
 	}
 	Material->SetScalarParameterValue(TEXT("Grass"), Key.Bumps == Relief::Grass);
 	Material->SetScalarParameterValue(TEXT("Tiles"), Key.bTiled);

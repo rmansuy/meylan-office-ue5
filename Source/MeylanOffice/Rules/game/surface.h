@@ -4,7 +4,7 @@
 #include <string>
 
 // The small bumps of a surface; each one but None has a picture in data/surfaces.
-enum class Relief { None, Carpet, Wood, Plaster, Metal, Concrete, Fabric, Grass, Count };
+enum class Relief { None, Carpet, Wood, Plaster, Metal, Concrete, Fabric, Grass, Tiles, Asphalt, Lino, Paint, Count };
 
 const char* relief_name(Relief relief);
 std::optional<Relief> relief_from(const std::string& name);

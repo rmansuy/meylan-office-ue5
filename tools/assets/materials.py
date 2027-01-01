@@ -40,19 +40,28 @@ if (Grass > 0.5) C = Noise.Meadow(World.xz);
 float4 Bump = float4(0, 0, 0, 0.5);
 if (Bumps > 0.5) {
     Bump = 0;
-    float3 Weights = pow(abs(N), 6), At = World * 2;
+    float3 Weights = pow(abs(N), 6), At = World * Repeats;
     float3 DX = ddx(At), DY = ddy(At);
     Weights /= Weights.x + Weights.y + Weights.z;
     int Side = int(Grain + 0.5);
+    // Loose: each place takes another part of the picture, so that nothing is seen twice.
+    float Part = Noise.At(float2(World.x + World.y * 0.7, World.z - World.y * 0.7) * 0.6) * 8, Which = floor(Part);
+    float2 Here = sin(float2(3, 7) * Which), Next = sin(float2(3, 7) * (Which + 1));
     for (int Axis = 0; Axis < 3; ++Axis) {
+        if (Weights[Axis] < 0.01) continue;
         int A = (Axis + 1) % 3, B = (Axis + 2) % 3;
         if (B == Side) { B = A; A = Side; }
-        float3 Seen = Relief.SampleGrad(ReliefSampler, float2(At[A], At[B]), float2(DX[A], DX[B]), float2(DY[A], DY[B])).rgb;
+        float2 Spot = float2(At[A], At[B]), SX = float2(DX[A], DX[B]), SY = float2(DY[A], DY[B]);
+        float3 Seen = Relief.SampleGrad(ReliefSampler, Spot + Here * Loose, SX, SY).rgb;
+        if (Loose > 0.5) {
+            float3 Other = Relief.SampleGrad(ReliefSampler, Spot + Next, SX, SY).rgb;
+            Seen = lerp(Seen, Other, smoothstep(0.2, 0.8, frac(Part) - 0.1 * dot(Seen - Other, 1)));
+        }
         Bump[A] += (Seen.r * 2 - 1) * Weights[Axis];
         Bump[B] += (Seen.g * 2 - 1) * Weights[Axis];
         Bump.w += Seen.b * Weights[Axis];
     }
-    C *= 0.82 + 0.36 * Bump.w;
+    C *= 1 + Contrast * (2 * Bump.w - 1);
 }
 if (Panels > 0.5 && N.y < -0.5) {  // ceiling panels of 62.5 cm in a metal grid
     float2 At = frac(World.xz / 0.625 + 0.5) - 0.5, Away = abs(At) * 0.625, Blur = fwidth(World.xz) + 1e-4;
@@ -189,7 +198,7 @@ def make_surface(name, instanced):
         "Color": (color, ""), "Look": (look, ""), "Grain": (grain, ""), "UV": (uv, ""),
         "Relief": (relief, ""), "PictureColor": (picture, "RGB"),
     }
-    for parameter in ("Bumps", "Grass", "Tiles", "Panels", "Glow", "HasPicture", "Screen"):
+    for parameter in ("Bumps", "Grass", "Tiles", "Panels", "Glow", "HasPicture", "Screen", "Repeats", "Contrast", "Loose"):
         inputs[parameter] = (graph.scalar(parameter), "")
 
     three, one = unreal.CustomMaterialOutputType.CMOT_FLOAT3, unreal.CustomMaterialOutputType.CMOT_FLOAT1

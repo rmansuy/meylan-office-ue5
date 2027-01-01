@@ -22,7 +22,9 @@ def import_all():
         for texture in import_files(os.path.join(IMPORT, folder), "/Game/Textures/" + folder):
             if folder == "surfaces":  # slopes and heights, not colors
                 texture.set_editor_property("srgb", False)
-                texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
+                small = texture.blueprint_get_size_x() <= 256
+                texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP if small
+                                            else unreal.TextureCompressionSettings.TC_BC7)
             unreal.EditorAssetLibrary.save_loaded_asset(texture)
     import_files(os.path.join(IMPORT, "sounds"), "/Game/Sounds")
     import_files(os.path.join(IMPORT, "music"), "/Game/Music")

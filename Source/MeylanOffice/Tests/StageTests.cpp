@@ -142,7 +142,7 @@ bool FFurnitureTest::RunTest(const FString&)
 		}
 		const FVector Base = FUnits::Place(Where.base);
 		TestEqual(Name + TEXT(" stands on the floor"), Whole.Min.Z, Base.Z, 0.5);
-		if (Name == TEXT("pottedPlant") || Name.StartsWith(TEXT("chair"))) continue;  // they keep their proportions
+		if (Name == TEXT("pottedPlant") || Name == TEXT("extinguisher") || Name == TEXT("stationery") || Name.StartsWith(TEXT("chair"))) continue;  // they keep their proportions
 		const bool bSideways = FMath::Abs(FMath::Sin(Where.yaw)) > 0.5f;
 		const FVector Room = FVector(bSideways ? Where.size.x : Where.size.z, bSideways ? Where.size.z : Where.size.x, Where.size.y) * 100;
 		TestEqual(Name + TEXT(" fills its room"), Whole.GetSize(), Room, 0.5f);

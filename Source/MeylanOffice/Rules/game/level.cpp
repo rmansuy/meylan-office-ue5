@@ -5,6 +5,7 @@
 #include <fstream>
 #include <numbers>
 #include <map>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 
@@ -91,22 +92,23 @@ void add_model(Level& level, const Model& model, const MapEntity& entity, const 
     }
 }
 
-// A pole, and an arm that looks where its "angle" says: along one of the axes.
-void add_street_lamp(Level& level, Vec3 foot, float yaw, float height, const Materials& materials) {
-    const Vec3 ahead{std::round(std::sin(yaw)), 0, std::round(-std::cos(yaw))}, aside{ahead.z, 0, ahead.x};
-    const auto add = [&](std::vector<Box>& boxes, float from, float to, float half, float low, float high, const char* name, float round) {
-        const Material material = materials.find(name);
-        const Vec3 a = foot + ahead * from - aside * half, b = foot + ahead * to + aside * half;
-        Box box{{std::min(a.x, b.x), foot.y + low, std::min(a.z, b.z)}, {std::max(a.x, b.x), foot.y + high, std::max(a.z, b.z)}, material.color, false, material.surface};
-        box.shape = material.shape;
-        boxes.push_back(round > 0 ? box.rounded(round) : box);
-    };
-    add(level.outside, -0.07f, 0.07f, 0.07f, 0, height, "dark_round", 0);
-    add(level.scenery, -0.12f, 0.12f, 0.12f, 0, 0.35f, "dark_round", 0);
-    add(level.scenery, 0, 1.3f, 0.035f, height - 0.10f, height - 0.03f, "dark", 0.02f);
-    add(level.scenery, 0.9f, 1.55f, 0.14f, height - 0.11f, height - 0.01f, "dark", 0.03f);
-    add(level.night_lights, 0.95f, 1.50f, 0.11f, height - 0.125f, height - 0.112f, "lamp", 0);
-    level.street_lamps.push_back(foot + ahead * 1.22f + Vec3{0, height - 0.16f, 0});
+// Things that only have a fine model, those of the engine: nothing else can be drawn in their place.
+bool only_fine(const std::string& model) {
+    static const std::set<std::string> kNames{"clock", "camera", "extinguisher", "stationery", "drawers"};
+    return kNames.contains(model);
+}
+
+// A lantern on a pole.
+void add_street_lamp(Level& level, Vec3 foot, float height, const Materials& materials) {
+    constexpr float kBulb = 0.84f, kPole = 0.10f;  // compared with the height; metres
+    const Material dark = materials.find("dark_round"), lamp = materials.find("lamp");
+    Box pole{foot - Vec3{kPole, 0, kPole}, foot + Vec3{kPole, height, kPole}, dark.color, false, dark.surface};
+    pole.hidden = true;
+    level.outside.push_back(pole);
+    level.outdoors.push_back({"street_lamp", foot, {2 * kPole, height, 2 * kPole}, 0, 0, 0, dark.color});
+    const Vec3 bulb = foot + Vec3{0, height * kBulb, 0}, half{0.05f, 0.07f, 0.05f};
+    level.night_lights.push_back({bulb - half, bulb + half, lamp.color, false, lamp.surface});
+    level.street_lamps.push_back(bulb);
 }
 
 // The blocks added from first on, by one entity.
@@ -153,8 +155,10 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
         const std::string kind = entity.property("classname");
         // Blocks are solid wherever they are, in the world itself, a group or a layer, but not the scenery.
         std::vector<Box>& boxes = kind == "scenery" ? level.scenery : kind == "outside" ? level.outside : kind == "walk_area" ? level.walk_areas : level.boxes;
-        const std::string model = kind == "furniture" ? entity.property("model") : "";
-        if (!model.empty()) {
+        const std::string model = kind == "furniture" || kind == "scenery" ? entity.property("model") : "";
+        if (only_fine(model)) {
+            level.furniture.push_back(place_of(model, entity, materials));
+        } else if (!model.empty()) {
             if (!models) throw std::runtime_error("no folder to find the model \"" + model + "\" in");
             add_model(level, models->find(model), entity, materials);
         }
@@ -228,7 +232,7 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             float height = 0;
             std::istringstream(entity.property("height")) >> height;
             if (height < 128) throw std::runtime_error("a street_lamp needs a \"height\" of at least 128");
-            add_street_lamp(level, MapLoader::position(entity.property("origin")), yaw_from(entity.property("angle")), MapLoader::metres(height), materials);
+            add_street_lamp(level, MapLoader::position(entity.property("origin")), MapLoader::metres(height), materials);
         } else if (kind == "floor_text") {
             level.labels.push_back(label_from(entity));
         }

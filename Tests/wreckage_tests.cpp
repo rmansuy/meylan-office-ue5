@@ -31,7 +31,7 @@ void building_is_full_of_them() {
         for (std::size_t block : fragile.blocks) CHECK(!level.boxes[block].glass && fragile.away((level.boxes[block].min + level.boxes[block].max) * 0.5f) == 0);
     }
     for (int kind = 0; kind < static_cast<int>(Kind::Count); ++kind) CHECK(count[static_cast<Kind>(kind)] > 0);
-    CHECK(count[Kind::Screen] > 80 && count[Kind::Lamp] > 200 && count[Kind::Chair] > 190 && count[Kind::Desk] > 90 && count[Kind::Plant] >= 51 && count[Kind::Cup] > 60);
+    CHECK(count[Kind::Screen] > 80 && count[Kind::Lamp] > 200 && count[Kind::Chair] > 190 && count[Kind::Desk] > 90 && count[Kind::Plant] >= 51 && count[Kind::Cup] > 60 && count[Kind::Gadget] > 12 && count[Kind::Extinguisher] > 10);
 }
 
 void each_one_breaks_in_its_own_way() {
