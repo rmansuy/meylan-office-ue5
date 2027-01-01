@@ -42,6 +42,7 @@ void AMissionHud::DrawHUD()
 
 	if (Leaving && Leaving->on())
 	{
+		DrawDark(Leaving->dark());
 		DrawWords(Words);
 		if (!Leaving->over()) return;
 		DrawLine(TEXT("LOLO IS SAFE. THE END"), 0.78f, 0.10f, White);
@@ -73,6 +74,12 @@ void AMissionHud::DrawHUD()
 		DrawHealth(Now->health());
 	}
 	DrawMessages(*Now, *Story);
+	if (Leaving) DrawDark(Leaving->dark());
+}
+
+void AMissionHud::DrawDark(float Dark)
+{
+	if (Dark > 0) DrawRect(FLinearColor(0, 0, 0, Dark), 0, 0, Canvas->ClipX, Canvas->ClipY);
 }
 
 void AMissionHud::DrawBoss(const Hacker& Boss)

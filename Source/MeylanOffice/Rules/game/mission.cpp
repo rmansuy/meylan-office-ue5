@@ -177,7 +177,7 @@ void Mission::update(float dt, std::optional<Vec3> player) {
     player_ = player;
     if (!player) player_seen_.reset();
     to_player_age_ += dt;
-    truck_.update(dt);  // it also leaves after the end
+    truck_.update(dt);  // it also leaves with Lolo, after the end
     if (state_ != State::Playing) return;
 
     to_lolo_age_ += dt;
@@ -223,8 +223,7 @@ void Mission::update(float dt, std::optional<Vec3> player) {
 void Mission::send_hackers(float dt) {
     if (to_send_ == 0 && hackers_left() > 0) return;  // the wave is fighting
     if (to_send_ == 0 && wave_ == waves()) {
-        truck_.leave();
-        state_ = State::Won;
+        state_ = State::Won;  // nobody is left to drive the truck away
         return;
     }
     if (to_send_ == 0) {

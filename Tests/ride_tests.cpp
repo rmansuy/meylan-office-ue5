@@ -29,6 +29,24 @@ void they_leave_after_the_words() {
     CHECK(ride.place().x > 150 && ride.place().x < 188);  // still on the road
 }
 
+void it_is_dark_between_the_office_and_the_road() {
+    Ride ride(meylan());
+    CHECK(ride.dark() == 0);
+    float before = 0;
+    for (float t = 0; t < Ride::kMessage - 2; t += kStep) ride.update(kStep);
+    CHECK(ride.dark() == 0);  // time to see that the game is won
+    for (; !ride.on(); ride.update(kStep)) {
+        CHECK(ride.dark() >= before && ride.dark() - before < 0.06f);
+        before = ride.dark();
+    }
+    CHECK(before > 0.98f && ride.dark() == 1);  // when the picture changes
+    for (before = 1; ride.time() < Ride::kLeaves - 1; ride.update(kStep)) {
+        CHECK(ride.dark() <= before && before - ride.dark() < 0.06f);
+        before = ride.dark();
+    }
+    CHECK(ride.dark() == 0);  // all is seen before they leave
+}
+
 void the_picture_follows_them() {
     Ride ride(meylan());
     ride.update(Ride::kMessage);
@@ -66,6 +84,7 @@ void the_motorbike_stands_on_its_wheels() {
 
 void ride_tests() {
     they_leave_after_the_words();
+    it_is_dark_between_the_office_and_the_road();
     the_picture_follows_them();
     no_road_no_ride();
     the_motorbike_stands_on_its_wheels();

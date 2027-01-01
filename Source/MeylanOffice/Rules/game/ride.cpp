@@ -10,6 +10,9 @@ constexpr float kFaster = 3.0f;      // metres per second, each second
 constexpr float kFastest = 9.0f;     // metres per second
 constexpr float kRoadEnd = 178.0f;   // metres to the east: the road stops a little further
 constexpr float kLane = 1.2f;        // on the right of the road
+constexpr float kFades = 1.8f;       // seconds before it is dark
+constexpr float kBlack = 1.0f;       // seconds: the motor is heard before the motorbike is seen
+constexpr float kShows = 2.0f;       // seconds before all is seen again
 constexpr float kSecondView = 0.9f;  // seconds after they leave
 
 float smooth(float from, float to, float value) {
@@ -44,6 +47,11 @@ float Ride::rolled() const {
 Vec3 Ride::place() const { return road_.value_or(Vec3{}) + Vec3{rolled(), 0, 0}; }
 
 float Ride::yaw() const { return kEast; }
+
+float Ride::dark() const {
+    if (!coming()) return 0;
+    return on() ? 1 - smooth(kBlack, kBlack + kShows, time()) : smooth(-kFades, 0, time());
+}
 
 Camera Ride::camera() const {
     const Vec3 start = road_.value_or(Vec3{});
