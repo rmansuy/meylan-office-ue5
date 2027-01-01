@@ -176,6 +176,7 @@ void AMissionActor::Tick(float Seconds)
 	const Camera Eyes = Look();
 	Pawn->Show(*Rules, Eyes, Tour.ShowsPlayer() && !bTitle && !GetRide().on(), Office->GetSurfaces());
 	Tour.Tick(Seconds);
+	if (Desk) MouseCheck.Tick(*Player, *Desk, *Rules, Seconds);
 	ShowPeople(Step);
 	ShowPlayers(Step);
 	ShowVehicles();

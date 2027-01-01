@@ -269,6 +269,7 @@ It is not signed by Apple: on another Mac, the first start has to be allowed in 
 
     tools/test.sh           all the unit tests
     tools/test.sh rules     only the ones of the rules, without Unreal
+    tools/test.sh window    the real game for 20 seconds: it must take the keys and the mouse again when it loses them
 
 To check the pictures without playing,
 `tools/run.sh -MeylanAdvance=24 -MeylanFreeze -MeylanTour="player;lolo;hacker;4 5.2 6.7 100 -8"`
