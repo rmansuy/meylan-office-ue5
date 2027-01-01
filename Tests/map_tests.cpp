@@ -304,7 +304,7 @@ void models_replace_blocks() {
         CHECK(fits);
     }
     CHECK(fine["clock"] > 8 && fine["camera"] > 4 && fine["extinguisher"] > 10 && fine["stationery"] > 20 && fine["drawers"] > 15 &&
-          fine["monitor"] == 72 && fine["serverRack"] == 13 && fine.size() == 7);
+          fine["monitor"] == 72 && fine["serverRack"] == 13 && fine["tv"] == 22 && fine.size() == 8);
 
     CHECK(outside == 0 && level.land);  // only the land goes further than the blocks of the map
 

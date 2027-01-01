@@ -36,6 +36,7 @@ const FLook Looks[] = {
 	{"bathroomSink", TEXT("sink"), 0, EFit::Fill, 1},
 	{"drawers", TEXT("drawers"), 0, EFit::Fill, 1},
 	{"monitor", TEXT("monitor"), 0, EFit::Fill, 1},
+	{"tv", TEXT("tv"), 0, EFit::Fill, 1},
 	{"serverRack", TEXT("rack"), 0, EFit::Fill, 1},
 	{"clock", TEXT("clock"), 0, EFit::Fill, 1},
 	{"camera", TEXT("camera"), 0, EFit::Fill, 1},

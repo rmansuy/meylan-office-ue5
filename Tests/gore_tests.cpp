@@ -7,6 +7,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "game/blood.h"
 #include "game/debris.h"
@@ -26,6 +27,25 @@ Game at(Vec3 place, float yaw = 0) {
     level.player_yaw = yaw;
     level.player_drop = 0;
     return Game(level);
+}
+
+// Close to where the hackers pass: their ways change with the map.
+std::vector<Vec3> where_they_pass() {
+    std::vector<Vec3> places;
+    for (const Vec3 place : {Vec3{-12.6f, 0.05f, -3}, Vec3{-12.6f, 0.05f, -1}, Vec3{4.8f, 0.05f, -3}, Vec3{6, 0.05f, -5}, Vec3{6, 0.05f, -1.5f}}) {
+        Game game = at(place);
+        bool close = false;
+        while (!close && game.elapsed() < 30 && !game.health().down()) {
+            game.update({}, 1.0f / 30);
+            for (const Hacker& hacker : game.mission()->hackers()) {
+                const Vec3 way = hacker.body.feet() - game.feet();
+                close = close || dot(way, way) < 9;
+            }
+        }
+        if (close) places.push_back(place);
+    }
+    if (places.empty()) throw std::runtime_error("no hacker comes close to the player");
+    return places;
 }
 
 void axe_must_be_found() {
@@ -165,8 +185,9 @@ void fight(Game& game, WeaponKind kind, float seconds, Follow follow) {
     }
 }
 
-void blood_goes_everywhere() {
-    Game game = at({4.8f, 0.05f, -3});  // in the entrance hall
+// True when some went on the walls: they are not close to every fight.
+bool blood_goes_everywhere(Vec3 place) {
+    Game game = at(place);
     Blood blood;
     Debris debris;
     SoundDirector sounds;
@@ -181,7 +202,7 @@ void blood_goes_everywhere() {
     });
     const auto count = [&](auto what) { return std::count_if(blood.stains().begin(), blood.stains().end(), what); };
     CHECK(drops && count([](const Blood::Stain& s) { return s.pool; }) > 0);
-    CHECK(count([](const Blood::Stain& s) { return s.out.y == 0; }) > 2);  // on the walls
+    const bool walls = count([](const Blood::Stain& s) { return s.out.y == 0; }) > 2;
     CHECK(count([](const Blood::Stain& s) { return s.out.y > 0; }) > 5);
     for (const Blood::Stain& stain : blood.stains()) {
         CHECK(std::abs(dot(stain.out, stain.out) - 1) < 0.01f && stain.size > 0 && stain.size < 1.1f);
@@ -193,10 +214,11 @@ void blood_goes_everywhere() {
     game.update(again, 0);
     blood.follow(game, 0);
     CHECK(blood.stains().empty());
+    return walls;
 }
 
 void they_scream() {
-    Game game = at({4.8f, 0.05f, -3});
+    Game game = at(where_they_pass().front());
     SoundDirector sounds;
     std::map<std::string, int> heard;
     fight(game, WeaponKind::Pistol, 40, [&] {
@@ -217,6 +239,7 @@ void gore_tests() {
     axe_kills();
     lolo_takes_the_axe();
     axes_have_a_shape();
-    blood_goes_everywhere();
+    const std::vector<Vec3> places = where_they_pass();
+    CHECK(std::count_if(places.begin(), places.end(), blood_goes_everywhere) > 0);
     they_scream();
 }
