@@ -484,6 +484,54 @@ bool FWalkTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStrideTest, "Meylan.Stage.PeopleDoNotSlide", Flags)
+bool FStrideTest::RunTest(const FString&)
+{
+	FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	constexpr float Frame = 1.0f / 60;
+	// Along the way of the first hackers of a game: a foot on the ground stays where it is.
+	Mission Story(Office->GetLevel(), 1);
+	TMap<int32, UCharacterView*> Views;
+	struct FFeet { FVector Last[2]; FVector Body; };
+	TMap<int32, FFeet> Before;
+	TMap<int32, TArray<double>> Slides;
+	for (int32 I = 0; I < 60 * 40; ++I)
+	{
+		Story.update(Frame);
+		for (const Hacker& Who : Story.hackers())
+		{
+			UCharacterView*& View = Views.FindOrAdd(Who.number);
+			if (!View)
+			{
+				View = AddTo<UCharacterView>(*Office);
+				View->DressHacker(Who.kind, Office->GetSurfaces());
+				if (Who.armed) View->Arm(Who.gun().weapon, Office->GetSurfaces());
+			}
+			View->Show(Who, Frame);
+			View->TickAnimation(Frame, false);
+			View->RefreshBoneTransforms();
+			const FVector Body = View->GetComponentLocation();
+			FFeet Now{{View->GetBoneLocation(TEXT("Bip01-L-Foot")), View->GetBoneLocation(TEXT("Bip01-R-Foot"))}, Body};
+			if (const FFeet* Last = Before.Find(Who.number))
+			{
+				const double Moved = FVector::Dist2D(Body, Last->Body);
+				const int32 Down = Now.Last[0].Z < Now.Last[1].Z ? 0 : 1;  // the other one is in the air
+				if (Moved > 0.03 && FMath::IsNearlyEqual(Body.Z, Last->Body.Z, 0.01)) Slides.FindOrAdd(Who.number).Add(FVector::Dist2D(Now.Last[Down], Last->Last[Down]) / Moved);
+			}
+			Before.Add(Who.number, Now);
+		}
+	}
+	TestTrue(TEXT("several of them walk"), Slides.Num() >= 3);
+	for (auto& [Number, Slide] : Slides)
+	{
+		Slide.Sort();
+		const double Usual = Slide[Slide.Num() / 2];
+		TestTrue(FString::Printf(TEXT("the feet of hacker %d slide by %.0f%% of the way"), Number, Usual * 100), Usual < 0.25);
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLoloTest, "Meylan.Stage.LoloCarried", Flags)
 bool FLoloTest::RunTest(const FString&)
 {

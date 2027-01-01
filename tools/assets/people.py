@@ -9,7 +9,8 @@ from assets.materials import make_model_material
 TARGET = "/Game/Characters/People"
 MANNEQUINS = "/Game/Characters/Mannequins/"
 ANIMATIONS = ("Unarmed/BS_Idle_Walk_Run", "Unarmed/Attack/MM_Attack_01", "Unarmed/Attack/MM_Attack_02", "Unarmed/Jump/MM_Fall_Loop",
-              "Pistol/MF_Pistol_Idle_ADS", "Pistol/MF_Pistol_Walk_Fwd", "Rifle/MF_Rifle_Idle_ADS", "Rifle/MF_Rifle_Walk_Fwd")
+              "Pistol/MF_Pistol_Idle_ADS", "Pistol/MF_Pistol_Walk_Fwd", "Rifle/MF_Rifle_Idle_ADS", "Rifle/MF_Rifle_Walk_Fwd",
+              "Pistol/MF_Pistol_Jog_Fwd", "Rifle/MF_Rifle_Jog_Fwd")
 # An example of Unreal has the only one who crouches: make_assets.sh turns it on.
 EXAMPLES = "/MoverExamples/Characters/Mannequins/"
 CROUCHING = ("Animations/Manny/MM_Unarmed_Crouch_Idle",)
@@ -30,11 +31,11 @@ def import_people():
         skeleton = skeleton or mesh.skeleton
         dress(mesh, os.path.join(source, name), name)
         unreal.log_warning("MADE person %s: %s, materials %s" % (name, mesh.get_bounds().box_extent.to_tuple(), [str(slot.material_slot_name) for slot in mesh.materials]))
+    fit_all_animations()
+
+
+def fit_all_animations():
     fit_animations(MANNEQUINS, ["Anims/" + name for name in ANIMATIONS])
-    import_crouching()
-
-
-def import_crouching():
     fit_animations(EXAMPLES, CROUCHING)
 
 

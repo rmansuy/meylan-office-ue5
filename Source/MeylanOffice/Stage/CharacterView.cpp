@@ -24,7 +24,20 @@ T* Load(const FString& Name)
 	return LoadObject<T>(nullptr, *(People + Name + TEXT(".") + FPaths::GetBaseFilename(Name)));
 }
 
-constexpr float ArmedStride = 150;    // centimetres per second, of the walk with a weapon
+// How fast the feet that are on the ground go backwards in each animation, in centimetres per second: as
+// fast as the body goes forwards, or they slide. Measured on these bodies by the test PeopleDoNotSlide.
+constexpr float PistolWalk = 284, PistolRun = 520, RifleWalk = 257, RifleRun = 542;
+constexpr float Runs = 380, WalksAgain = 340;
+// Of the walk without a weapon: the speed it is asked for, and the one of its feet.
+const FVector2f Strides[] = {{0, 0}, {300, 268}, {350, 281}, {400, 298}, {500, 439}, {600, 512}};
+
+float StrideAt(float Asked)
+{
+	for (int32 I = 1; I < UE_ARRAY_COUNT(Strides); ++I)
+		if (Asked <= Strides[I].X) return FMath::GetMappedRangeValueClamped(FVector2f(Strides[I - 1].X, Strides[I].X), FVector2f(Strides[I - 1].Y, Strides[I].Y), Asked);
+	return Strides[UE_ARRAY_COUNT(Strides) - 1].Y;
+}
+
 constexpr float Standing = 25;
 
 // The bodies look to the right of their component.
@@ -63,6 +76,9 @@ void UCharacterView::Arm(WeaponKind Kind, USurfaceLibrary& Surfaces)
 	const bool bPistol = Kind == WeaponKind::Pistol;
 	Aiming = Load<UAnimSequence>(bPistol ? TEXT("Anims/MF_Pistol_Idle_ADS") : TEXT("Anims/MF_Rifle_Idle_ADS"));
 	ArmedWalk = Load<UAnimSequence>(bPistol ? TEXT("Anims/MF_Pistol_Walk_Fwd") : TEXT("Anims/MF_Rifle_Walk_Fwd"));
+	ArmedRun = Load<UAnimSequence>(bPistol ? TEXT("Anims/MF_Pistol_Jog_Fwd") : TEXT("Anims/MF_Rifle_Jog_Fwd"));
+	WalkStride = bPistol ? PistolWalk : RifleWalk;
+	RunStride = bPistol ? PistolRun : RifleRun;
 	PlayAnimation(Aiming, true);
 	Playing = Aiming;
 	TickAnimation(0, false);
@@ -221,17 +237,20 @@ void UCharacterView::Walk(const Character& Body, float Seconds)
 	if (Playing != Walking)
 	{
 		Playing = Walking;
-		SetPlayRate(1);
 		PlayAnimation(Walking, true);
 	}
-	if (UAnimSingleNodeInstance* Node = GetSingleNodeInstance()) Node->SetBlendSpacePosition(FVector(0, Speed / GetComponentScale().X, 0));  // direction, then speed: long legs make fewer steps
+	const float Asked = Speed / GetComponentScale().X;  // long legs make fewer steps
+	if (UAnimSingleNodeInstance* Node = GetSingleNodeInstance()) Node->SetBlendSpacePosition(FVector(0, Asked, 0));  // direction, then speed
+	SetPlayRate(Asked > Standing ? Asked / StrideAt(Asked) : 1);
 }
 
 void UCharacterView::WalkArmed(bool bAiming)
 {
-	UAnimSequence* Wanted = bAiming || Speed < Standing ? Aiming : ArmedWalk;
+	const float Asked = Speed / GetComponentScale().X;
+	const bool bRun = Asked > (Playing == ArmedRun ? WalksAgain : Runs);
+	UAnimSequence* Wanted = bAiming || Speed < Standing ? Aiming : bRun ? ArmedRun : ArmedWalk;
 	if (Playing != Wanted) PlayAnimation(Wanted, true), Playing = Wanted;
-	SetPlayRate(Wanted == ArmedWalk ? Speed / GetComponentScale().X / ArmedStride : 1);
+	SetPlayRate(Wanted == Aiming ? 1 : Asked / (bRun ? RunStride : WalkStride));
 }
 
 void UCharacterView::Crouch()
