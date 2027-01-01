@@ -59,6 +59,11 @@ Lolo and the player never bleed.
 The toilets of both floors overflow. The water spreads during the game, around the walls and out through the doors (`flood.cpp`).
 It is heard, and so are the feet of who walks in it: listen for the hackers. It slows nobody down.
 
+### The night
+
+The game begins in the afternoon, and each wave comes later: the sun goes down, and the last wave fights at dusk, under
+the moon. It is never black before the end. See `daylight.cpp`; `SkyView.cpp` shows it.
+
 ### Hackers
 
 They come in by the entrance, or by the emergency exit: a small red door under the building, that leads to the west stairs
@@ -175,6 +180,7 @@ To check the pictures without playing,
 `tools/run.sh -MeylanAdvance=24 -MeylanFreeze -MeylanTour="player;lolo;hacker;4 5.2 6.7 100 -8"`
 takes a picture of each view in `Saved/Tour` and writes how long it takes to draw (see `ScreenTour.h`).
 `-MeylanMenu=title`, `pause` or `options` shows that page of the menu.
+`-MeylanNight=0.8` shows another time, from 0, the afternoon, to 1, the middle of the night.
 
 ## Folders
 

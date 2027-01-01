@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "Stage/ScreenTour.h"
 #include "game/blood.h"
+#include "game/daylight.h"
 #include "game/debris.h"
 #include "game/game.h"
 #include "game/music_director.h"
@@ -17,6 +18,7 @@ class AOfficeActor;
 class UBloodView;
 class UCharacterView;
 class UDebrisView;
+class USkyView;
 class UGrenadeView;
 class UFloodView;
 class UMenuDesk;
@@ -68,6 +70,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<UGrenadeView> Thrown;
 	UPROPERTY()
+	TObjectPtr<USkyView> Sky;
+	UPROPERTY()
 	TObjectPtr<UBloodView> Stains;
 	UPROPERTY()
 	TObjectPtr<UFloodView> Water;  // of the toilets
@@ -84,6 +88,7 @@ private:
 	MusicDirector Conductor;
 	Debris Flying;
 	Blood Spilt;
+	Daylight Day;
 	FScreenTour Tour;
 	float TitleTime = 0;  // seconds since the first screen came
 };

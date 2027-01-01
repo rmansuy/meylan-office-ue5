@@ -3,9 +3,11 @@
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/BlendSpace.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/LightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Engine/DirectionalLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -23,6 +25,7 @@
 #include "Stage/OutdoorLibrary.h"
 #include "Stage/OfficeActor.h"
 #include "Stage/PartsView.h"
+#include "Stage/SkyView.h"
 #include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
 #include "Stage/WeaponView.h"
@@ -327,6 +330,32 @@ bool FGrenadeTest::RunTest(const FString&)
 	Thrown.update(Floor, 1.0f / 60);
 	for (int32 I = 0; I < 30; ++I) Shown();
 	TestEqual(TEXT("that goes away"), View->GetLight(), 0.0f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkyTest, "Meylan.Stage.Night", Flags)
+bool FSkyTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	ADirectionalLight* Sun = Stage.GetWorld().SpawnActor<ADirectionalLight>();
+	Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+	USkyView* View = AddTo<USkyView>(*Office);
+	const auto Lights = [&] {
+		TArray<USceneComponent*> Parts;
+		View->GetChildrenComponents(true, Parts);
+		int32 Count = 0;
+		for (USceneComponent* Part : Parts) Count += Part->IsVisible();
+		return Count;
+	};
+	View->Show(Daylight(0));
+	TestTrue(TEXT("the sun shines down"), Sun->GetActorForwardVector().Z < -0.5);
+	TestEqual(TEXT("no moon and no stars by day"), Lights(), 0);
+	View->Show(Daylight(Daylight::kDusk));
+	TestEqual(TEXT("the moon and the stars at dusk"), Lights(), 2);
+	TestFalse(TEXT("the sun makes no shadow any more"), static_cast<bool>(Sun->GetLightComponent()->CastShadows));
+	View->Show(Daylight(0));
+	TestTrue(TEXT("the day comes back"), Lights() == 0 && Sun->GetLightComponent()->CastShadows);
 	return true;
 }
 

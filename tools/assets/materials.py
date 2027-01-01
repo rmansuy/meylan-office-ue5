@@ -329,6 +329,34 @@ def make_fire():
     make_sprite("M_Fire", PUFF_CODE.replace("return float3(Red, Green, Blue);", "return float3(Red, Green, Blue) * (4 + 46 * Alpha * Alpha);"), ["Strength", "Seed"], True)
 
 
+STARS_CODE = """
+// A grid of squares on the sky, with at most one star in each of them.
+float3 way = normalize(Way);
+float2 at = float2(atan2(way.y, way.x) * 57.3 * cos(asin(way.z) * 0.9), asin(way.z) * 57.3) * 0.75;
+float2 square = floor(at);
+float3 h = frac(sin(float3(dot(square, float2(12.9898, 78.233)), dot(square, float2(39.346, 11.135)), dot(square, float2(73.156, 52.235)))) * 43758.5453);
+float away = length(at - square - 0.2 - 0.6 * h.xy);
+float large = 0.045 + 0.05 * h.z * h.z * h.z;
+float light = pow(saturate(1 - away / large), 2) * (0.25 + 2.2 * pow(h.z, 6)) * step(0.35, h.x);
+return light * lerp(float3(1, 0.86, 0.72), float3(0.72, 0.84, 1), h.y) * saturate(way.z * 6) * Night * Bright;
+"""
+
+
+def make_stars():
+    """On a sphere around everything."""
+    graph = Graph("/Game/Materials/M_Stars")
+    graph.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    graph.material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    graph.material.set_editor_property("two_sided", True)
+    graph.material.set_editor_property("disable_depth_test", False)
+    way = graph.node(unreal.MaterialExpressionCameraVectorWS)
+    back = graph.node(unreal.MaterialExpressionMultiply, const_b=-1.0)
+    graph.link(way, "", back, "A")
+    code = graph.code("Stars", STARS_CODE, {"Way": back, "Night": graph.scalar("Night", 1), "Bright": graph.scalar("Bright", 1)}, {})
+    graph.result(code, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    graph.finish()
+
+
 def make_mark():
     make_sprite("M_Mark", MARK_CODE, ["Seed", "Steel"])
 
