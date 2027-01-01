@@ -13,11 +13,12 @@ public:
     enum class Action { None, Play, Resume, PlayAgain, GoToTitle, Quit };
 
     struct Line {
-        enum class Kind { Play, Resume, PlayAgain, Options, GoToTitle, Quit, Back, Difficulty, Music, Voices, Noises, Mouse, Image, FullScreen };
+        enum class Kind { Play, Multiplayer, Resume, PlayAgain, Options, GoToTitle, Quit, Back, Difficulty, Music, Voices, Noises, Mouse, Image, FullScreen };
         Kind kind;
         std::string name;
         std::string value;          // empty: nothing to choose
         std::optional<float> part;  // from 0 to 1, for the ones with a bar
+        bool locked = false;        // not ready yet: seen, but never chosen
     };
 
     explicit Menu(const Settings& settings = {}) : settings_(settings) { settings_.repair(); }
@@ -30,7 +31,7 @@ public:
     int chosen() const { return chosen_; }
     const Settings& settings() const { return settings_; }
 
-    void choose(int line);     // nothing when there is no such line
+    void choose(int line);     // nothing when there is no such line, or when it is locked
     void move(int lines);      // down when positive; from the last one to the first
     void change(int steps);    // the value of the chosen line
     void slide_to(float part);  // the same, for a line with a bar

@@ -71,7 +71,7 @@ Menu::Action UMenuDesk::ReadKeys(const APlayerController& Player)
 	if (!Player.IsInputKeyDown(EKeys::LeftMouseButton)) Sliding = -1;
 	if (Sliding >= 0) Shown.slide_to(FMenuView::PartAt(Mouse, Sliding, Shown, Screen));
 	else if (bMoved) Shown.choose(Line);
-	if (Line < 0 || !Pressed({EKeys::LeftMouseButton})) return Menu::Action::None;
+	if (Line < 0 || Shown.lines()[Line].locked || !Pressed({EKeys::LeftMouseButton})) return Menu::Action::None;
 	Shown.choose(Line);
 	if (Shown.lines()[Line].part)
 	{

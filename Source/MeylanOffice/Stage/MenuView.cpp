@@ -10,6 +10,7 @@ namespace
 const FLinearColor White(1, 1, 1);
 const FLinearColor Gold(1.0f, 0.46f, 0.01f);
 const FLinearColor Dim(0.55f, 0.55f, 0.55f);
+const FLinearColor Locked(0.20f, 0.21f, 0.23f);
 
 // All the lengths are parts of half the height of the screen.
 constexpr double Left = 0.16;
@@ -29,7 +30,7 @@ void Fill(UCanvas& Canvas, const FBox2D& Place, FLinearColor Color)
 
 FBox2D FMenuView::LinePlace(int32 Line, const Menu& Shown, FVector2D Screen)
 {
-	const double Half = Screen.Y / 2, First = Shown.page() == Menu::Page::Title ? 1.06 : Shown.page() == Menu::Page::Pause ? 0.76 : 0.66;
+	const double Half = Screen.Y / 2, First = Shown.page() == Menu::Page::Title ? 1.02 : Shown.page() == Menu::Page::Pause ? 0.76 : 0.66;
 	const FVector2D Corner(Half * Left, Half * (First + Line * Step));
 	return FBox2D(Corner, Corner + FVector2D(Wide, Tall) * Half);
 }
@@ -79,11 +80,12 @@ void FMenuView::Draw(UCanvas& Canvas, const Menu& Shown)
 			Fill(Canvas, Place, FLinearColor(1, 1, 1, 0.10f));
 			Fill(Canvas, FBox2D(Place.Min, FVector2D(Place.Min.X + 0.012 * Half, Place.Max.Y)), Gold);
 		}
-		const FLinearColor Color = bChosen ? White : Dim;
+		const FLinearColor Color = Line.locked ? Locked : bChosen ? White : Dim;
 		FHudText::Draw(Canvas, UTF8_TO_TCHAR(Line.name.c_str()), FVector2D(Place.Min.X + 0.05 * Half, Middle), 0.055f, Color, FHudText::ESide::Left);
 		if (Line.value.empty()) continue;
 		const FString Value = UTF8_TO_TCHAR(Line.value.c_str());
-		if (Line.part)
+		if (Line.locked) DrawLocked(Canvas, Value, FVector2D(Place.Min.X + ValueLeft * Half, Middle));
+		else if (Line.part)
 		{
 			const FBox2D Bar = BarPlace(I, Shown, Screen);
 			const double End = FMath::Lerp(Bar.Min.X, Bar.Max.X, static_cast<double>(*Line.part));
@@ -96,6 +98,21 @@ void FMenuView::Draw(UCanvas& Canvas, const Menu& Shown)
 	}
 	const TCHAR* Help = Shown.page() == Menu::Page::Title ? TEXT("Mouse, or arrows and Enter") : TEXT("Mouse, or arrows and Enter.  Escape: back");
 	FHudText::Draw(Canvas, Help, FVector2D(Half * (Left + 0.05), Half * 1.90), 0.032f, Dim, FHudText::ESide::Left);
+}
+
+// A padlock, then the reason.
+void FMenuView::DrawLocked(UCanvas& Canvas, const FString& Why, FVector2D Left)
+{
+	const double Half = Canvas.ClipY / 2;
+	const auto Part = [&](double X, double Y, double Wide, double High) {
+		const FVector2D Corner = Left + FVector2D(X, Y) * Half;
+		Fill(Canvas, FBox2D(Corner, Corner + FVector2D(Wide, High) * Half), Locked);
+	};
+	Part(0, -0.006, 0.044, 0.034);
+	Part(0.007, -0.030, 0.006, 0.024);
+	Part(0.031, -0.030, 0.006, 0.024);
+	Part(0.007, -0.036, 0.030, 0.006);
+	FHudText::Draw(Canvas, Why, Left + FVector2D(0.075 * Half, 0), 0.042f, Locked, FHudText::ESide::Left);
 }
 
 void FMenuView::DrawTitle(UCanvas& Canvas)

@@ -68,6 +68,27 @@ void lines_go_round() {
     CHECK(menu.chosen() == 0);
 }
 
+// It is seen, but nothing chooses it: keys go over it, a click on it starts nothing.
+void multiplayer_is_locked() {
+    Menu menu;
+    menu.open(Menu::Page::Title);
+    const auto lines = menu.lines();
+    int locked = -1;
+    for (int i = 0; i < static_cast<int>(lines.size()); ++i)
+        if (lines[i].kind == Kind::Multiplayer) locked = i;
+    CHECK(locked == 1 && lines[1].locked && lines[1].value == "COMING SOON");
+    menu.choose(locked);
+    CHECK(menu.chosen() == 0);
+    menu.move(1);
+    CHECK(menu.chosen() == 2);
+    menu.move(-1);
+    CHECK(menu.chosen() == 0);
+    for (int i = 0; i < 12; ++i) {
+        menu.move(i < 6 ? 1 : -1);
+        CHECK(!menu.lines()[menu.chosen()].locked);
+    }
+}
+
 void values_change_and_stop() {
     Menu menu;
     menu.open(Menu::Page::Options);
@@ -164,6 +185,7 @@ void menu_tests() {
     menu_leads_to_the_game_and_back();
     options_come_back_where_they_were_opened();
     lines_go_round();
+    multiplayer_is_locked();
     values_change_and_stop();
     settings_are_kept();
     harder_hurts_more();
