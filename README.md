@@ -8,6 +8,7 @@ and try to carry Lolo away. You jump from a helicopter to stop them: beat the fo
 - [How to play](#how-to-play)
 - [Start the game on a Mac](#start-the-game-on-a-mac)
 - [Make the game on a Windows PC](#make-the-game-on-a-windows-pc)
+- [Make the game on Linux](#make-the-game-on-linux)
 - [A version to share, for Mac](#a-version-to-share-for-mac)
 - [Tests](#tests)
 - [Folders](#folders)
@@ -26,7 +27,7 @@ and try to carry Lolo away. You jump from a helicopter to stop them: beat the fo
 | G | Throw a grenade |
 | Escape or P | Pause and options |
 | Backspace | Start again at any time |
-| Cmd+Q on a Mac, Alt+F4 on Windows | Quit, as QUIT in the menu does |
+| Cmd+Q on a Mac, Alt+F4 on Windows and Linux | Quit, as QUIT in the menu does |
 
 The game begins with a menu. Its options are kept for the next time:
 
@@ -179,6 +180,50 @@ Send `MeylanOffice-Windows.zip`, in the `Share` folder. Who receives it installs
 2. Start `MeylanOffice.exe`.
 3. Windows may show "Windows protected your PC", because the game is not signed. If the file does come from someone you know:
    "More info", then "Run anyway".
+
+## Make the game on Linux
+
+**You need**: a 64-bit Linux, best Ubuntu 22.04, with glibc 2.28 and a kernel 4.18 or later; about 100 GB free on the disk; 32 GB of memory are
+advised. To play: a graphics card with 8 GB of its own memory (RTX 2000, RX 6000 or later) and a recent Vulkan driver: 570 or later
+for NVIDIA, Mesa 25 for AMD.
+
+1. Download **Unreal Engine 5.9** from [Unreal Engine for Linux](https://www.unrealengine.com/en-US/linux) (the account is free), and extract it (the name of the file may differ):
+
+   ```bash
+   mkdir -p ~/UnrealEngine && unzip ~/Downloads/Linux_Unreal_Engine_5.9*.zip -d ~/UnrealEngine
+   ```
+
+2. Install the compiler of Unreal, clang 20.1.8, if it is not already in the engine:
+
+   ```bash
+   bash ~/UnrealEngine/Engine/Build/BatchFiles/Linux/SetupToolchain.sh
+   ```
+
+3. Download the project:
+
+   ```bash
+   git clone https://github.com/rmansuy/meylan-office-ue5.git ~/meylan-office-ue5
+   ```
+
+4. Make the game. The first time is long:
+
+   ```bash
+   ~/meylan-office-ue5/tools/package_linux.sh
+   ```
+
+   If Unreal is in another folder, give it first: `UNREAL_ENGINE=/opt/UnrealEngine ~/meylan-office-ue5/tools/package_linux.sh`.
+
+5. Play:
+
+   ```bash
+   ~/meylan-office-ue5/Saved/Share/Linux/MeylanOffice.sh
+   ```
+
+To share it, send `Saved/Share/MeylanOffice-Linux.tar.gz`. Who receives it installs nothing: `tar -xzf MeylanOffice-Linux.tar.gz`, then
+`MeylanOffice/MeylanOffice.sh`.
+
+This script was written on a Mac and has not run on Linux yet. What Linux needs comes from
+[the guide of Unreal](https://dev.epicgames.com/documentation/en-us/unreal-engine/linux-development-requirements-for-unreal-engine).
 
 ## A version to share, for Mac
 
