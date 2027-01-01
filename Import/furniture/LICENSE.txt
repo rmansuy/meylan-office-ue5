@@ -1,7 +1,7 @@
-All these models, but the last two, are under CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+All these models, but those of Sketchfab, are under CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
 
 Poly Haven, https://polyhaven.com/models
-  desk: metal_office_desk             table: wooden_table_02           table_coffee: modern_coffee_table_01
+  table: wooden_table_02           table_coffee: modern_coffee_table_01
   sofa: sofa_02                       shelves: wooden_display_shelves_01  chair_cushion: dining_chair_02
   plant_tall: potted_plant_01         plant_low: potted_plant_02
   clock: wall_clock                   camera: security_camera_01       extinguisher: korean_fire_extinguisher_01, without its stand
@@ -16,3 +16,7 @@ Sketchfab, under CC-BY 4.0: http://creativecommons.org/licenses/by/4.0/ (one of 
     https://sketchfab.com/3d-models/basic-pc-monitors-58a2dba70e4f4752962ee98a9d6827be
   rack: "Server Rack" by Spellkaze (https://sketchfab.com/Spellkaze)
     https://sketchfab.com/3d-models/server-rack-62f6779cb7e448b19aaf58544c3c7218
+  desk: "Office Desk With Drawers" by Blaž Mraz (https://sketchfab.com/Mraz3D); what nobody sees inside its legs was removed
+    https://sketchfab.com/3d-models/office-desk-with-drawers-e96769051078452bba7057473eceb587
+  tv: "Flat Screen Television" by HippoStance (https://sketchfab.com/hippostance), without its feet
+    https://sketchfab.com/3d-models/flat-screen-television-f90d4fb91dd34b6791e8d66d00f96591

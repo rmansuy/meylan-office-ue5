@@ -101,7 +101,7 @@ void add_model(Level& level, const Model& model, const MapEntity& entity, const 
 
 // Things that only have a fine model, those of the engine: nothing else can be drawn in their place.
 bool only_fine(const std::string& model) {
-    static const std::set<std::string> kNames{"clock", "camera", "extinguisher", "stationery", "drawers", "monitor", "serverRack"};
+    static const std::set<std::string> kNames{"clock", "camera", "extinguisher", "stationery", "drawers", "monitor", "serverRack", "tv"};
     return kNames.contains(model);
 }
 

@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <optional>
+#include <stdexcept>
 #include <string>
 
 #include "game/blood.h"
@@ -66,9 +68,26 @@ void kills_hackers_and_spares_lolo() {
     CHECK(game.mission()->hackers().size() >= 2);
     const Vec3 target = game.mission()->hackers().front().body.feet();
     Level close = level;  // the same story, the player three metres away from where the hacker will be
-    close.player_start = target + Vec3{0, 0, 3.5f};
-    Game story(close);
-    while (story.elapsed() < game.elapsed() - 2.2f) story.update({}, kStep);
+    const auto before = [&](Vec3 aside) {
+        close.player_start = target + aside;
+        Game story(close);
+        while (story.elapsed() < game.elapsed() - 2.2f) story.update({}, kStep);
+        return story;
+    };
+    // On a side where the player can stand, and where the hacker still comes.
+    std::optional<Game> found;
+    for (const Vec3 aside : {Vec3{0, 0, 3.5f}, Vec3{3.5f, 0, 0}, Vec3{0, 0, -3.5f}, Vec3{-3.5f, 0, 0}}) {
+        try {
+            Game trial = before(aside);
+            for (float t = 0; t < 2.2f; t += kStep) trial.update({}, kStep);
+            const Vec3 way = trial.mission()->hackers().at(0).body.feet() - trial.feet();
+            if (dot(way, way) < 16) found = before(aside);
+        } catch (const std::exception&) {}  // inside a wall, or nobody there yet
+        if (found) break;
+    }
+    CHECK(found.has_value());
+    if (!found) return;
+    Game& story = *found;
     SoundDirector director;
     Debris debris;
     Blood blood;

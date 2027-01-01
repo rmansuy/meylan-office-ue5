@@ -42,7 +42,7 @@ std::optional<Fragile::Kind> Fragile::kind_of(bool furniture, const std::string&
     if (model == "desk" || model == "table" || model == "tableCoffee") return Kind::Desk;
     if (model == "loungeSofa") return Kind::Sofa;
     if (model == "toilet" || model == "bathroomSink") return Kind::Basin;
-    if (model == "monitor") return Kind::Screen;
+    if (model == "monitor" || model == "tv") return Kind::Screen;
     if (model == "serverRack") return Kind::Rack;
     if (!model.empty()) return Kind::Cabinet;
     if (some("screen_")) return Kind::Screen;
