@@ -11,6 +11,7 @@
 //   -MeylanAdvance=20   plays that many seconds before the first picture, without the player
 //   -MeylanFreeze       then stops the time
 //   -MeylanNight=0.8    at this time, from 0, the afternoon, to 1, the middle of the night
+//   -MeylanRide=6       the end of a game that is won, that many seconds after the motorbike is seen
 //   -MeylanMenu=title   with this page of the menu: title, pause or options
 class FScreenTour
 {
@@ -21,6 +22,7 @@ public:
 	bool IsFrozen() const { return bFrozen; }
 	float GetAdvance() const { return Advance; }
 	float GetNight() const { return Night; }  // less than 0: the one of the game
+	float GetRide() const { return Ride; }  // seconds; less than 0: the game goes on
 	Menu::Page GetMenu() const { return Page; }
 	bool ShowsPlayer() const { return !IsOn() || Current() == TEXT("player"); }
 
@@ -34,6 +36,7 @@ private:
 	float Advance = 0;
 	bool bFrozen = false;
 	float Night = -1;
+	float Ride = -1;
 	Menu::Page Page = Menu::Page::Closed;
 	int32 Number = 0;
 	int32 Frames = 0;

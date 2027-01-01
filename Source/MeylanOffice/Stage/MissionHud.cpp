@@ -24,17 +24,28 @@ void AMissionHud::DrawHUD()
 	Super::DrawHUD();
 	const Game* Now = nullptr;
 	const UMenuDesk* Desk = nullptr;
+	const Ride* Leaving = nullptr;
 	FString Words;
 	for (const AMissionActor* Actor : TActorRange<AMissionActor>(GetWorld()))
 	{
 		Now = Actor->GetGame();
 		Words = Actor->GetWords();
 		Desk = Actor->GetDesk();
+		Leaving = &Actor->GetRide();
 	}
 	if (!Now || !Canvas) return;
 	if (Desk && Desk->IsOpen())
 	{
 		FMenuView::Draw(*Canvas, Desk->GetMenu());
+		return;
+	}
+
+	if (Leaving && Leaving->on())
+	{
+		DrawWords(Words);
+		if (!Leaving->over()) return;
+		DrawLine(TEXT("LOLO IS SAFE. THE END"), 0.78f, 0.10f, White);
+		DrawLine(TEXT("Press R to play again"), 0.64f, 0.045f, White);
 		return;
 	}
 

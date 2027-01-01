@@ -18,6 +18,7 @@ FString UMusicBox::Track(MusicDirector::Mood Mood, int32 Fights)
 	{
 	case MusicDirector::Mood::Calm: return {};
 	case MusicDirector::Mood::Boss: return TEXT("boss_1");
+	case MusicDirector::Mood::Ending: return TEXT("ending_1");
 	case MusicDirector::Mood::Fight: break;
 	}
 	return FString::Printf(TEXT("fight_%d"), 1 + FMath::Max(0, Fights - 1) % FightTracks);

@@ -17,6 +17,7 @@
 #include "Stage/PartsView.h"
 #include "Stage/PlayerPawn.h"
 #include "Stage/MusicBox.h"
+#include "Stage/RideView.h"
 #include "Stage/SkyView.h"
 #include "Stage/SoundBox.h"
 #include "Stage/SurfaceLibrary.h"
@@ -43,6 +44,7 @@ AMissionActor::AMissionActor()
 	Add(DebrisMeshes, TEXT("Debris"));
 	Add(Thrown, TEXT("Grenades"));
 	Add(Sky, TEXT("Sky"));
+	Add(Leaving, TEXT("Ride"));
 	Add(Stains, TEXT("Blood"));
 	Add(Water, TEXT("Water"));
 }
@@ -83,6 +85,8 @@ void AMissionActor::BeginPlay()
 		Desk->Start(Tour.IsOn() ? Tour.GetMenu() : Menu::Page::Title);
 		Rules->set_difficulty(Desk->GetMenu().settings().difficulty);
 	}
+	Shown = Ride(Office->GetLevel());
+	if (Tour.GetRide() >= 0) Shown.update(Ride::kMessage + Tour.GetRide());
 	for (float Time = 0; Time < Tour.GetAdvance(); Time += 1.0f / 60) Rules->update({}, 1.0f / 60);
 }
 
@@ -116,7 +120,9 @@ void AMissionActor::RunMenu(APlayerController& Player, float Seconds)
 Camera AMissionActor::Look() const
 {
 	const bool bTitle = Desk && Desk->IsOpen() && !UGameplayStatics::IsGamePaused(this);
-	return bTitle ? TitleView::camera(TitleTime) : Tour.Look(*Rules);
+	if (bTitle) return TitleView::camera(TitleTime);
+	const bool bPlayer = !Tour.IsOn() || Tour.ShowsPlayer();
+	return GetRide().on() && bPlayer ? GetRide().camera() : Tour.Look(*Rules);
 }
 
 void AMissionActor::Tick(float Seconds)
@@ -144,10 +150,11 @@ void AMissionActor::Tick(float Seconds)
 	}
 
 	const Camera Eyes = Look();
-	Pawn->Show(*Rules, Eyes, Tour.ShowsPlayer() && !bTitle, Office->GetSurfaces());
+	Pawn->Show(*Rules, Eyes, Tour.ShowsPlayer() && !bTitle && !GetRide().on(), Office->GetSurfaces());
 	Tour.Tick(Seconds);
 	ShowPeople(Step);
 	ShowVehicles();
+	Leaving->Show(GetRide(), Office->GetSurfaces());
 	ShowAxes();
 	Thrown->Show(Rules->grenades(), Step, Office->GetSurfaces());
 	Day.follow(*Rules, bMenu ? 0 : Step);
@@ -164,7 +171,7 @@ void AMissionActor::ShowPeople(float Seconds)
 	const Mission* Story = Rules->mission();
 	if (!Story) return;
 	LoloView->Show(Story->lolo(), Story->kidnapper() != nullptr, Seconds);
-	LoloView->SetVisibility(Story->state() != Mission::State::Lost, true);  // otherwise in the truck
+	LoloView->SetVisibility(Story->state() != Mission::State::Lost && !GetRide().on(), true);  // otherwise in the truck, or on the motorbike
 
 	TSet<int32> Here;
 	for (const Hacker& Who : Story->hackers())

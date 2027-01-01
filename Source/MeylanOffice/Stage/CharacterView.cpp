@@ -4,6 +4,7 @@
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/BlendSpace.h"
 #include "Engine/SkeletalMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 #include "Stage/BlockMesh.h"
 #include "Stage/HackerGunView.h"
@@ -16,7 +17,7 @@
 namespace
 {
 const FString People = TEXT("/Game/Characters/People/");
-const FName Head(TEXT("Bip01-Head")), Chest(TEXT("Bip01-Spine2")), Neck(TEXT("Bip01-Neck")), RightHand(TEXT("Bip01-R-Hand"));
+const FName Head(TEXT("Bip01-Head")), PlayerHead(TEXT("head")), Chest(TEXT("Bip01-Spine2")), Neck(TEXT("Bip01-Neck")), RightHand(TEXT("Bip01-R-Hand"));
 
 template <typename T>
 T* Load(const FString& Name)
@@ -85,6 +86,28 @@ void UCharacterView::Arm(WeaponKind Kind, USurfaceLibrary& Surfaces)
 	RefreshBoneTransforms();
 	Gun = NewObject<UHackerGunView>(GetOwner(), NAME_None, RF_Transient);
 	Gun->Take(Kind, *this, Surfaces);
+}
+
+void UCharacterView::PaintPlayer(USkeletalMeshComponent& Player)
+{
+	for (int32 I = 0; I < Player.GetNumMaterials(); ++I)
+		if (UMaterialInstanceDynamic* Material = Player.CreateDynamicMaterialInstance(I))
+		{
+			Material->SetVectorParameterValue(TEXT("Paint Tint"), FLinearColor(0.035f, 0.045f, 0.06f));
+			Material->SetVectorParameterValue(TEXT("LogoTint"), FLinearColor::Black);
+			Material->SetScalarParameterValue(TEXT("MetalPaintRoughness"), 0.7f);
+			Material->SetScalarParameterValue(TEXT("MetalPaintMetallic"), 0);
+		}
+}
+
+void UCharacterView::DressPlayer(USurfaceLibrary& Surfaces)
+{
+	SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple")));
+	PaintPlayer(*this);
+	const CharacterModel Drawn = CharacterModel::player();
+	FBlockMesh Helmet;
+	for (const Box& Block : Drawn.boxes()) Helmet.Add(Block);
+	Attach(Helmet, PlayerHead, Surfaces);
 }
 
 void UCharacterView::DressLolo(USurfaceLibrary& Surfaces)

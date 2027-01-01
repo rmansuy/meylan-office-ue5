@@ -1,7 +1,7 @@
 // Cuts the music of the game out of recorded songs: each piece starts again without being noticed.
-//     clang++ -std=c++20 -O3 tools/cut_music.cpp -o Intermediate/cut_music && Intermediate/cut_music <folder>
+//     clang++ -std=c++20 -O3 tools/cut_music.cpp -o Intermediate/cut_music && Intermediate/cut_music <folder> [name]
 // then tools/make_assets.sh import
-// The folder has the songs of Import/music/LICENSE.txt, as recon.wav, fight.wav and hellfire.wav: 44100 Hz, 16 bits, stereo. Needs macOS.
+// The folder has the songs of Import/music/LICENSE.txt, as recon.wav, fight.wav, hellfire.wav and serenade.wav: 44100 Hz, 16 bits, stereo. Needs macOS.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -23,6 +23,13 @@ struct Sound {
     std::size_t size() const { return left.size(); }
 };
 
+struct Opening {  // the beginning of a song, that fades at the end
+    const char* song;
+    const char* name;
+    int seconds, fade;
+    float level;  // decibels, on average
+};
+
 struct Piece {
     const char* song;
     const char* name;
@@ -38,6 +45,8 @@ constexpr Piece kPieces[] = {
     {"hellfire", "boss_1", 140, 1, 24, 32, 44, -15},
     {"recon", "menu_1", 150, 0, 12, 20, 32, -24},
 };
+
+constexpr Opening kEnding{"serenade", "ending_1", 66, 5, -19};
 
 Sound load(const std::string& path) {
     std::ifstream file(path, std::ios::binary);
@@ -105,11 +114,34 @@ void save(const std::string& path, const Sound& sound) {
         for (float s : {sound.left[i], sound.right[i]}) put(static_cast<std::int16_t>(std::clamp(s, -1.0f, 1.0f) * 32767));
 }
 
+void finish(const std::string& piece, Sound& sound, double power, float level) {
+    const float gain = std::pow(10.0f, level / 20) / static_cast<float>(std::sqrt(power / static_cast<double>(sound.size())));
+    for (std::vector<float>* side : {&sound.left, &sound.right})
+        for (float& s : *side) s *= gain;
+    const std::string name = "Import/music/" + piece;
+    save(name + ".wav", sound);
+    if (std::system(("afconvert -f flac -d flac " + name + ".wav " + name + ".flac").c_str()) != 0) std::exit(1);  // smaller, with nothing lost
+    std::remove((name + ".wav").c_str());
+}
+
 }  // namespace
 
 int main(int count, char** words) {
-    if (count != 2) return std::fprintf(stderr, "cut_music <folder of the songs>\n"), 1;
+    if (count < 2 || count > 3) return std::fprintf(stderr, "cut_music <folder of the songs> [name]\n"), 1;
+    const auto wanted = [&](const char* name) { return count == 2 || std::strcmp(words[2], name) == 0; };
+    if (wanted(kEnding.name)) {
+        Sound song = load(std::string(words[1]) + "/" + kEnding.song + ".wav");
+        for (std::vector<float>* side : {&song.left, &song.right}) {
+            side->resize(std::min<std::size_t>(side->size(), kEnding.seconds * kRate));
+            const int last = kEnding.fade * kRate;
+            for (int i = 0; i < last; ++i) (*side)[side->size() - last + i] *= 1 - static_cast<float>(i) / last;
+        }
+        double power = 0;
+        for (std::size_t i = 0; i < song.size(); ++i) power += (song.left[i] * song.left[i] + song.right[i] * song.right[i]) / 2;
+        finish(kEnding.name, song, power, kEnding.level);
+    }
     for (const Piece& piece : kPieces) {
+        if (!wanted(piece.name)) continue;
         const Sound song = load(std::string(words[1]) + "/" + piece.song + ".wav");
         const auto heard = bands(song);
         const double bar = 4 * 60 / piece.beats_a_minute, whole = static_cast<double>(song.size()) / kRate;
@@ -134,13 +166,7 @@ int main(int count, char** words) {
             out.right.push_back(mixed(song.right));
             power += (out.left[i] * out.left[i] + out.right[i] * out.right[i]) / 2;
         }
-        const float gain = std::pow(10.0f, piece.level / 20) / static_cast<float>(std::sqrt(power / static_cast<double>(size)));
-        for (std::vector<float>* side : {&out.left, &out.right})
-            for (float& s : *side) s *= gain;
-        const std::string name = std::string("Import/music/") + piece.name;
-        save(name + ".wav", out);
-        if (std::system(("afconvert -f flac -d flac " + name + ".wav " + name + ".flac").c_str()) != 0) return 1;  // smaller, with nothing lost
-        std::remove((name + ".wav").c_str());
+        finish(piece.name, out, power, piece.level);
         std::printf("%s: %s from %.1f s, %.1f s long, %.3f apart\n", piece.name, piece.song, first * bar, length * bar, least);
     }
 }

@@ -14,7 +14,7 @@ struct Hour {
     float night, high, around;
 };
 constexpr std::array<Hour, 5> kHours{{{0, 52, 35}, {0.27f, 27, -12}, {0.54f, 9, -38}, {0.8f, -4, -52}, {1, -20, -70}}};
-constexpr float kMoonHigh = 34, kMoonAround = 118;
+constexpr float kMoonHigh = 27, kMoonAround = 93;
 
 Vec3 towards(float high, float around) {
     constexpr float kDegree = 3.1415927f / 180;

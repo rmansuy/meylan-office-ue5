@@ -17,6 +17,10 @@ In the public domain (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0
 - https://opengameart.org/content/male-gruntyelling-sounds
 - https://kenney.nl/assets/impact-sounds
 
+The motorbike of the end (ride_1), cut by tools/make_ride.py, is in the public domain (CC0) too:
+
+- "Starting a motorcycle" by Joseph Sardin, https://bigsoundbank.com/starting-a-motorcycle-s0884.html
+
 The blasts and the bounces of the grenades (blast_*, bounce_*) are mixed from these ones by tools/make_blast.py.
 
 The voices (hero_*, lolo_*, boss_*) are not those of real people: tools/make_voices.py makes them with the model
