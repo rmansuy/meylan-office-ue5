@@ -88,6 +88,8 @@ void lolo_is_saved_after_all_the_waves() {
     }
     CHECK(shown == Mission::waves() && trucks == shown);  // one for each wave
     CHECK(mission.state() == Mission::State::Won);
+    for (int i = 0; i < 900; ++i) mission.update(1.0f / 30);
+    CHECK(mission.truck().state() == Truck::State::Parked);  // nobody drives the last one away
 }
 
 // Some come by the emergency exit, the others by the entrance.

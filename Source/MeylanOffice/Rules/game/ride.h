@@ -22,10 +22,11 @@ public:
     float time() const { return won_ - kMessage; }             // seconds since it is seen
     Vec3 place() const;                                        // of the motorbike, on the ground
     float yaw() const;
+    float dark() const;                                        // 1 when nothing is seen, between the office and the road
     float rolled() const;                                      // metres since the beginning
     Camera camera() const;
 
-    static constexpr float kMessage = 4.0f;  // seconds to read that the game is won
+    static constexpr float kMessage = 7.0f;  // seconds to enjoy that the game is won, the last ones in the dark
     static constexpr float kLeaves = 5.5f;   // the motor runs before that, then they go
     static constexpr float kEnd = 17.0f;
 

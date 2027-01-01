@@ -31,6 +31,7 @@ private:
 	void DrawTextAt(const FString& Text, FVector2D Place, float Size, FLinearColor Color);
 	void DrawMarker(const FString& Text, Vec3 Place, float Size, FLinearColor Color);
 	void DrawWords(const FString& Words);  // what is being said, at the bottom
+	void DrawDark(float Dark);  // over the whole screen
 	void DrawBoss(const Hacker& Boss);
 	void DrawHealth(const Health& Now);
 	void DrawWound(const Health& Now, const Camera& Eyes);  // red edges, and where the shot came from

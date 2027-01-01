@@ -77,7 +77,7 @@ until the evening (`sky_life.cpp`). When the night falls, the street lamps come 
 ### The night
 
 The game begins in the afternoon, and each wave comes later: the sun goes down, and the last wave fights at dusk, under
-the moon. Once the game is won, the player and Lolo leave on a motorbike
+the moon. Once the game is won, there is a moment to enjoy it, then the picture fades and the player and Lolo leave on a motorbike
 (`ride.cpp`), and the night is black, with a full moon. See `daylight.cpp`; `SkyView.cpp` shows it.
 
 ### Hackers

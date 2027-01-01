@@ -7,7 +7,7 @@
 namespace {
 
 constexpr float kSpeed = 1.0f / 90;     // of the whole afternoon, per second: nobody sees the sun move
-constexpr float kAfterwards = 1.0f / 8;  // once the game is won
+constexpr float kAfterwards = 1.0f / 30;  // once the game is won
 
 // Where the sun is: how high, in degrees, and where it goes around, from the north to the east.
 struct Hour {
@@ -33,6 +33,7 @@ void Daylight::follow(const Game& game, float dt) {
     const float wanted = game.won() ? 1 : of_wave(game.mission()->wave(), Mission::waves());
     if (elapsed_ < 0 || game.elapsed() < elapsed_) night_ = wanted;  // a new game
     elapsed_ = game.elapsed();
+    if (game.ride().on()) night_ = wanted;  // behind the dark
     go_to(wanted, game.won() ? kAfterwards : kSpeed, dt);
 }
 
