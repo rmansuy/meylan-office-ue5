@@ -3,13 +3,12 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Stage/PartsView.h"
-#include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
 #include "looks/machine_gun_model.h"
+#include "looks/pistol_model.h"
 #include "looks/shotgun_model.h"
 
 namespace
@@ -28,30 +27,16 @@ FTransform UHackerGunView::InHand(const USkeletalMeshComponent& Body)
 	return FTransform(Straight, Grip).GetRelativeTransform(Wrist);
 }
 
-void UHackerGunView::Take(WeaponKind Kind, USkeletalMeshComponent& Body, USurfaceLibrary& Surfaces)
+void UHackerGunView::Take(WeaponKind Kind, USkeletalMeshComponent& Body)
 {
 	Taken = Kind;
-	Library = &Surfaces;
 	SetupAttachment(&Body, Hand);
 	SetRelativeTransform(InHand(Body));
 	RegisterComponent();
 	AActor* Owner = GetOwner();
-	if (Kind == WeaponKind::Pistol)
-	{
-		USkeletalMeshComponent* Pistol = NewObject<USkeletalMeshComponent>(Owner, NAME_None, RF_Transient);
-		Pistol->SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Weapons/Pistol/Meshes/SKM_Pistol.SKM_Pistol")));
-		if (UMaterialInstanceDynamic* Material = Pistol->CreateDynamicMaterialInstance(0)) Material->SetVectorParameterValue(TEXT("Team.WeaponTint"), FLinearColor(0.05f, 0.055f, 0.065f));
-		Pistol->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Pistol->SetupAttachment(this);
-		Pistol->SetRelativeRotation(FRotator(0, -90, 0));  // the weapons of Unreal look along +Y
-		Pistol->RegisterComponent();
-	}
-	else
-	{
-		Blocks = NewObject<UPartsView>(Owner, NAME_None, RF_Transient);
-		Blocks->SetupAttachment(this);
-		Blocks->RegisterComponent();
-	}
+	Gun = NewObject<UPartsView>(Owner, NAME_None, RF_Transient);
+	Gun->SetupAttachment(this);
+	Gun->RegisterComponent();
 
 	Fire = NewObject<UStaticMeshComponent>(Owner, NAME_None, RF_Transient);
 	Fire->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")));
@@ -74,15 +59,15 @@ void UHackerGunView::Take(WeaponKind Kind, USkeletalMeshComponent& Body, USurfac
 
 FVector UHackerGunView::GetMuzzle() const
 {
-	if (Taken == WeaponKind::Pistol) return FVector(20, 0, 5);
-	return FUnits::Place(Taken == WeaponKind::Shotgun ? ShotgunModel::muzzle() : MachineGunModel::muzzle());
+	return FUnits::Place(Taken == WeaponKind::Pistol ? PistolModel::muzzle() : Taken == WeaponKind::Shotgun ? ShotgunModel::muzzle() : MachineGunModel::muzzle());
 }
 
 void UHackerGunView::Show(float Flash, bool bShooting, float Seconds)
 {
 	if (bShooting) Turned = FMath::Fmod(Turned + BarrelSpeed * Seconds, UE_TWO_PI);
-	if (Blocks && Taken == WeaponKind::Shotgun) Blocks->Show(ShotgunModel(0).parts(), *Library);
-	if (Blocks && Taken == WeaponKind::MachineGun) Blocks->Show(MachineGunModel(Turned).parts(), *Library);
+	if (Taken == WeaponKind::Pistol) Gun->Show(PistolModel(0).parts());
+	if (Taken == WeaponKind::Shotgun) Gun->Show(ShotgunModel(0).parts());
+	if (Taken == WeaponKind::MachineGun) Gun->Show(MachineGunModel(Turned).parts());
 
 	if (Flash > LastFlash) ++Shots;
 	LastFlash = Flash;

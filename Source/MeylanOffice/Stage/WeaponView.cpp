@@ -4,7 +4,6 @@
 
 #include "Animation/AnimSequence.h"
 #include "Components/PointLightComponent.h"
-#include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -15,6 +14,7 @@
 #include "Stage/Units.h"
 #include "looks/axe_model.h"
 #include "looks/machine_gun_model.h"
+#include "looks/pistol_model.h"
 #include "looks/shotgun_model.h"
 #include "looks/weapon_model.h"
 
@@ -28,11 +28,12 @@ const FVector RifleGrip(-14.9, 14.9, 139.6);
 const FQuat Ahead(FVector::UpVector, -UE_HALF_PI);
 // Of the long weapons in the right hand, so that the left one holds them too.
 const FTransform InHands(FRotator(0, -4, 0), FVector(3, 0, -1));
+// Then each one moves, to have what the left hand holds in it: the pump, the front handle.
+const FVector PumpInHand(0, -1.5, -3.5), HandleInHand(0, -5, 3);
 // Of the axe in the two hands: it leans forwards and to the left.
 const FRotator AxeLeans(-20, 0, -20);
 const FVector AxeGrip(1, 0, -3);
 constexpr double BladeTurned = -48;  // degrees around the handle: its side is seen
-constexpr double SlideWay = 3.6;    // centimetres
 constexpr float FlashLight = 9000;
 }
 
@@ -54,23 +55,17 @@ void UWeaponView::Make()
 	for (const TCHAR* Bone : {TEXT("neck_01"), TEXT("thigh_l"), TEXT("thigh_r")}) Arms->HideBoneByName(Bone, PBO_None);
 	UCharacterView::PaintPlayer(*Arms);
 
-	Pistol = NewObject<UPoseableMeshComponent>(Owner, NAME_None, RF_Transient);
-	Pistol->SetSkinnedAssetAndUpdate(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Weapons/Pistol/Meshes/SKM_Pistol.SKM_Pistol")));
-	if (UMaterialInstanceDynamic* Material = Pistol->CreateDynamicMaterialInstance(0)) Material->SetVectorParameterValue(TEXT("Team.WeaponTint"), FLinearColor(0.05f, 0.055f, 0.065f));
-	Pistol->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Pistol->SetCastShadow(false);
-	Pistol->SetupAttachment(Arms, TEXT("HandGrip_R"));
-	Pistol->RegisterComponent();
-	SlideAtRest = Pistol->GetBoneLocationByName(TEXT("Slide"), EBoneSpaces::ComponentSpace);
-
-	for (TObjectPtr<UPartsView>* Long : {&Shotgun, &MachineGun, &Axe})
+	for (TObjectPtr<UPartsView>* Made : {&Pistol, &Shotgun, &MachineGun, &Axe})
 	{
-		*Long = NewObject<UPartsView>(Owner, NAME_None, RF_Transient);
-		(*Long)->bShadows = false;
-		(*Long)->SetupAttachment(Arms, TEXT("HandGrip_R"));
-		(*Long)->SetRelativeTransform(FTransform(FRotator(0, 90, 0)) * InHands);  // the weapons of Unreal look along +Y
-		(*Long)->RegisterComponent();
+		*Made = NewObject<UPartsView>(Owner, NAME_None, RF_Transient);
+		(*Made)->bShadows = false;
+		(*Made)->SetupAttachment(Arms, TEXT("HandGrip_R"));
+		(*Made)->SetRelativeTransform(FTransform(FRotator(0, 90, 0)) * InHands);  // the weapons of Unreal look along +Y
+		(*Made)->RegisterComponent();
 	}
+	Pistol->SetRelativeTransform(FTransform(FRotator(0, 90, 0), FVector(0, 0, 1)));
+	Shotgun->SetRelativeTransform(FTransform(PumpInHand) * Shotgun->GetRelativeTransform());
+	MachineGun->SetRelativeTransform(FTransform(HandleInHand) * MachineGun->GetRelativeTransform());
 
 	Flash = NewObject<UStaticMeshComponent>(Owner, NAME_None, RF_Transient);
 	Flash->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")));
@@ -100,8 +95,8 @@ USceneComponent* UWeaponView::GetWeapon() const
 FVector UWeaponView::GetMuzzle() const
 {
 	if (!Arms) return FVector::ZeroVector;
-	const FVector There = Taken == WeaponKind::Pistol ? Pistol->GetSocketLocation(TEXT("Muzzle"))
-		: GetWeapon()->GetComponentTransform().TransformPosition(FUnits::Place(Taken == WeaponKind::Shotgun ? ShotgunModel::muzzle() : MachineGunModel::muzzle()));
+	const Vec3 End = Taken == WeaponKind::Pistol ? PistolModel::muzzle() : Taken == WeaponKind::Shotgun ? ShotgunModel::muzzle() : MachineGunModel::muzzle();
+	const FVector There = GetWeapon()->GetComponentTransform().TransformPosition(FUnits::Place(End));
 	return GetComponentTransform().InverseTransformPosition(There);
 }
 
@@ -112,23 +107,22 @@ void UWeaponView::Take(WeaponKind Kind)
 	Arms->PlayAnimation(Kind == WeaponKind::Pistol || Kind == WeaponKind::Axe ? HoldPistol : HoldRifle, true);
 }
 
-void UWeaponView::Show(const WeaponModel& Now, int32 Shot, USurfaceLibrary& Surfaces)
+void UWeaponView::Show(const WeaponModel& Now, int32 Shot)
 {
 	if (!Arms) Make();
 	Take(Now.kind());
 	const FVector Grip = Now.kind() == WeaponKind::Pistol || Now.kind() == WeaponKind::Axe ? PistolGrip : RifleGrip;
 	const FTransform AtRest(Ahead, FUnits::Place(WeaponModel::rest(Now.kind())) - Ahead.RotateVector(Grip));
 	Arms->SetRelativeTransform(AtRest * FUnits::Transform(Now.moved()));
-	if (Now.kind() == WeaponKind::Pistol)
-		Pistol->SetBoneLocationByName(TEXT("Slide"), SlideAtRest - FVector(0, SlideWay * Now.slide_back(), 0), EBoneSpaces::ComponentSpace);
-	if (Now.kind() == WeaponKind::Shotgun) Shotgun->Show(ShotgunModel(Now.pump_back()).parts(), Surfaces);
+	if (Now.kind() == WeaponKind::Pistol) Pistol->Show(PistolModel(Now.slide_back()).parts());
+	if (Now.kind() == WeaponKind::Shotgun) Shotgun->Show(ShotgunModel(Now.pump_back()).parts());
 	if (Now.kind() == WeaponKind::Axe)
 	{
 		const FQuat Turned = FQuat(FRotator(-FMath::RadiansToDegrees(Now.wrist()), 0, 0)) * FQuat(AxeLeans) * FQuat(FRotator(0, BladeTurned, 0));
 		Axe->SetRelativeTransform(FTransform(Turned, AxeGrip) * FTransform(FRotator(0, 90, 0)));
-		Axe->Show(AxeModel(AxeModel::Owner::Player).parts(), Surfaces);
+		Axe->Show(AxeModel(AxeModel::Owner::Player).parts());
 	}
-	if (Now.kind() == WeaponKind::MachineGun) MachineGun->Show(MachineGunModel(Now.turned()).parts(), Surfaces);
+	if (Now.kind() == WeaponKind::MachineGun) MachineGun->Show(MachineGunModel(Now.turned()).parts());
 
 	Arms->SetVisibility(true);
 	for (USceneComponent* Weapon : std::initializer_list<USceneComponent*>{Pistol, Shotgun, MachineGun, Axe}) Weapon->SetVisibility(Weapon == GetWeapon(), true);

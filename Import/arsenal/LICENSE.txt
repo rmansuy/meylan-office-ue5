@@ -1,0 +1,13 @@
+These models are under CC Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+They were cut in parts and made smaller for this game, and the writings on the pistol and the shotgun were removed.
+
+pistol: "desert eagle (FREE MODEL)" by javadbayat (https://sketchfab.com/javadbayat)
+  https://sketchfab.com/3d-models/desert-eagle-free-model-32838f1430494894911b077ab281b6a7
+shotgun: "Remington 870 Police Magnum 12 Gauge Shotgun" by 8sianDude (https://sketchfab.com/haoliu95)
+  https://sketchfab.com/3d-models/remington-870-police-magnum-12-gauge-shotgun-eea11de7e9d24b6683962b8388c319eb
+minigun: "Minigun M-134" by Nik Vega (https://sketchfab.com/nik_vega)
+  https://sketchfab.com/3d-models/minigun-m-134-2961cd5d09844921b045761108956470
+axe, axe_blue: "Fire Axe" by Everton Bohnenberger (https://sketchfab.com/BOHNEN); the second one was painted in blue
+  https://sketchfab.com/3d-models/fire-axe-4e41ee098eee47369e64aae760c8ec75
+grenade: "M67 Fragmentation Grenade" by FJH (https://sketchfab.com/FJH)
+  https://sketchfab.com/3d-models/m67-fragmentation-grenade-26eda181849f4d188f69105302fd7b65

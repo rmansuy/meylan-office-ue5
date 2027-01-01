@@ -72,7 +72,7 @@ void UCharacterView::DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces)
 	SetRelativeScale3D(FVector(HackerSpec::of(Kind).size));
 }
 
-void UCharacterView::Arm(WeaponKind Kind, USurfaceLibrary& Surfaces)
+void UCharacterView::Arm(WeaponKind Kind)
 {
 	const bool bPistol = Kind == WeaponKind::Pistol;
 	Aiming = Load<UAnimSequence>(bPistol ? TEXT("Anims/MF_Pistol_Idle_ADS") : TEXT("Anims/MF_Rifle_Idle_ADS"));
@@ -85,7 +85,7 @@ void UCharacterView::Arm(WeaponKind Kind, USurfaceLibrary& Surfaces)
 	TickAnimation(0, false);
 	RefreshBoneTransforms();
 	Gun = NewObject<UHackerGunView>(GetOwner(), NAME_None, RF_Transient);
-	Gun->Take(Kind, *this, Surfaces);
+	Gun->Take(Kind, *this);
 }
 
 void UCharacterView::PaintPlayer(USkeletalMeshComponent& Player)
@@ -117,7 +117,7 @@ void UCharacterView::DressLolo(USurfaceLibrary& Surfaces)
 	for (const TCHAR* Name : {TEXT("01"), TEXT("02")}) Punches.Add(Load<UAnimSequence>(FString(TEXT("Anims/MM_Attack_")) + Name));
 	Wear(CharacterModel::lolo(), Surfaces);
 	HideBoneByName(Head, PBO_None);  // the one with the picture is in its place
-	TakeAxe(Surfaces);
+	TakeAxe();
 	SetReceivesDecals(false);  // no blood on Lolo
 	TArray<USceneComponent*> Parts;
 	GetChildrenComponents(true, Parts);
@@ -125,7 +125,7 @@ void UCharacterView::DressLolo(USurfaceLibrary& Surfaces)
 		if (UPrimitiveComponent* Solid = Cast<UPrimitiveComponent>(Part)) Solid->SetReceivesDecals(false);
 }
 
-void UCharacterView::TakeAxe(USurfaceLibrary& Surfaces)
+void UCharacterView::TakeAxe()
 {
 	// The hand is measured while it holds a pistol: the handle goes through it as the grip does.
 	PlayAnimation(Load<UAnimSequence>(TEXT("Anims/MF_Pistol_Idle_ADS")), true);
@@ -136,7 +136,7 @@ void UCharacterView::TakeAxe(USurfaceLibrary& Surfaces)
 	Axe->SetupAttachment(this, RightHand);
 	Axe->SetRelativeTransform(UHackerGunView::InHand(*this));
 	Axe->RegisterComponent();
-	Axe->Show(AxeModel(AxeModel::Owner::Lolo).parts(), Surfaces);
+	Axe->Show(AxeModel(AxeModel::Owner::Lolo).parts());
 	Axe->SetHiddenInGame(true, true);
 }
 
