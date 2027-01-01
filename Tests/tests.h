@@ -12,3 +12,4 @@ void menu_tests();
 void gore_tests();
 void flood_tests();
 void tactics_tests();
+void grenade_tests();

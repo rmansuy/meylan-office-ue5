@@ -50,6 +50,7 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
     hear_cases(game, dt, cues);
     hear_weapon(game.arsenal(), cues);
     hear_gunfire(game, cues);
+    hear_grenades(game, cues);
     hear_pain(game, dt, cues);
     hear_steps(game, cues);
     hear_vehicles(game, dt, cues);
@@ -65,7 +66,7 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
     for (SoundCue& cue : cues) {
         if (cue.voice()) continue;
         cue.volume *= kNoises;
-        if (voice) cue.volume *= cue.name.starts_with("scream") ? kPainUnderVoice : !cue.place && cue.name == game.arsenal().spec().sound ? kShotUnderVoice : kUnderVoice;
+        if (voice) cue.volume *= cue.name.starts_with("scream") || cue.name == "blast" ? kPainUnderVoice : !cue.place && cue.name == game.arsenal().spec().sound ? kShotUnderVoice : kUnderVoice;
     }
     remember(game);
     return cues;
@@ -87,6 +88,8 @@ void SoundDirector::remember(const Game& game) {
     walked_.clear();
     aiming_.clear();
     health_.clear();
+    thrown_ = game.grenades().thrown();
+    bounces_ = game.grenades().bounces();
     wounds_ = game.health().wounds();
     down_ = game.health().down();
     if (!game.mission()) return;
@@ -154,6 +157,16 @@ void SoundDirector::hear_gunfire(const Game& game, std::vector<SoundCue>& cues) 
     if (!game.stray().empty()) cues.push_back({game.stray().front().kind == HitKind::Glass ? "glass" : "wall", game.stray().front().place, 0.7f});
     if (game.health().wounds() > wounds_) cues.push_back({"wound", {}, 0.9f});
     if (game.health().down() && !down_) cues.push_back({"lost", {}, 0.6f});
+}
+
+void SoundDirector::hear_grenades(const Game& game, std::vector<SoundCue>& cues) const {
+    const Grenades& grenades = game.grenades();
+    if (grenades.thrown() > thrown_) cues.push_back({"axe", {}, 0.7f});  // the arm
+    if (grenades.bounces() > bounces_ && !grenades.flying().empty()) cues.push_back({"bounce", grenades.flying().back().place, 0.7f});
+    for (const Vec3& place : grenades.blasts()) cues.push_back({"blast", place, 1});
+    if (grenades.blasts().empty()) return;
+    for (const Hit& hit : game.hits())
+        if (hit.kind == HitKind::Glass) return cues.push_back({"glass", hit.place, 1});
 }
 
 // One scream at a time for each of them; the last one is always heard, but not without a head.

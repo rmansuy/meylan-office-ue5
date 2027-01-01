@@ -28,6 +28,9 @@ constexpr float kLostBullet = 60.0f;  // metres: it goes to the sky
 constexpr float kFallTime = 0.7f;     // seconds, once they are down
 constexpr float kEyesDown = 0.35f;
 constexpr float kSteering = 3.0f;  // under the parachute
+constexpr float kShakeTime = 0.6f;  // seconds
+constexpr float kShakeFelt = 16.0f; // metres
+constexpr float kShake = 0.035f;    // radians
 constexpr float kBeyond = 10.0f;   // how far from where the others walk the player may go
 
 }  // namespace
@@ -70,6 +73,8 @@ void Game::restart() {
     pitch_ = arrival_.flying() ? kLookingDown : 0;
     fall_speed_ = 0;
     arsenal_ = {};
+    grenades_ = {};
+    shaken_ = 0;
     news_ = 0;
     shots_ = 0;
     weapon_ = {};
@@ -78,7 +83,10 @@ void Game::restart() {
     on_ground_ = false;
 }
 
-Camera Game::camera() const { return {feet_ + Vec3{0, kEyes + (kEyesDown - kEyes) * fallen_ * fallen_ - climbing_, 0}, yaw_, pitch_}; }
+Camera Game::camera() const {
+    return {feet_ + Vec3{0, kEyes + (kEyesDown - kEyes) * fallen_ * fallen_ - climbing_, 0},
+            yaw_ + kShake * shaken_ * shaken_ * std::sin(elapsed_ * 61), std::clamp(pitch_ + kShake * shaken_ * shaken_ * std::sin(elapsed_ * 47), -kMaxPitch, kMaxPitch)};
+}
 
 void Game::update(const Controls& asked, float dt) {
     hits_.clear();
@@ -142,6 +150,65 @@ void Game::update(const Controls& asked, float dt) {
     weapon_.update(controls.turn, pitch_ - pitch_before, on_ground_ && dt > 0 ? moved / dt : 0, dt);
 
     if (arsenal_.update({controls.shoot, controls.reload, controls.take, controls.next_weapon}, dt)) arsenal_.spec().reach > 0 ? strike() : shoot();
+    update_grenades(controls.grenade, dt > 0 ? (feet_ - before) * (1 / dt) : Vec3{}, dt);
+}
+
+void Game::update_grenades(bool toss, Vec3 carried, float dt) {
+    shaken_ = std::max(0.0f, shaken_ - dt / kShakeTime);
+    if (mission_) grenades_.start_wave(mission_->wave());
+    if (toss && arrival_.phase() != Arrival::Phase::Aboard && !won() && !lost()) {
+        const Camera eyes = camera();
+        grenades_.toss(eyes.position, eyes.forward(), carried);
+    }
+    // They go through the windows, not through the walls.
+    for (const Grenades::Grenade& grenade : grenades_.flying()) {
+        const float far = std::sqrt(dot(grenade.speed, grenade.speed));
+        if (far < 4) continue;
+        const Vec3 way = grenade.speed * (1 / far);
+        const auto wall = wall_ahead(grenade.place, way);
+        if (wall && !wall->truck && solids_[wall->what].glass && wall->distance < far * dt + 0.1f) strike(*wall, grenade.place, way, hits_);
+    }
+    grenades_.update(solids_, dt);
+    for (const Vec3& place : grenades_.blasts()) blow_up(place);
+}
+
+bool Game::open_between(Vec3 from, Vec3 to) const {
+    const Vec3 way = to - from;
+    const float far = std::sqrt(dot(way, way));
+    if (far < 0.05f) return true;
+    const auto wall = wall_ahead(from, way * (1 / far));
+    return !wall || wall->distance > far - 0.05f;
+}
+
+void Game::blow_up(Vec3 ground) {
+    const Vec3 place = ground + Vec3{0, 0.25f, 0};
+    // The windows first: they stop nothing.
+    for (std::size_t i = solids_.size(); i-- > 0;) {
+        if (!solids_[i].glass) continue;
+        const Vec3 middle = (solids_[i].min + solids_[i].max) * 0.5f, way = middle - place;
+        const float far = std::sqrt(dot(way, way));
+        if (far > Grenades::kBreaks || far < 0.05f) continue;
+        const auto wall = wall_ahead(place, way * (1 / far));
+        if (wall && !wall->truck && wall->what == i) strike(*wall, place, way * (1 / far), hits_);
+    }
+    if (mission_) {
+        mission_->hear_shot(place);
+        const std::vector<Hacker> all = mission_->hackers();
+        for (const Hacker& hacker : all) {
+            if (!hacker.alive()) continue;
+            const Vec3 chest = hacker.body.feet() + Vec3{0, (1.2f - hacker.lower()) * hacker.spec().size, 0}, way = chest - place;
+            const float far = std::sqrt(dot(way, way));
+            const int damage = Grenades::damage(far);
+            if (damage == 0 || (!open_between(place, chest) && !open_between(place, hacker.body.feet() + Vec3{0, 0.3f, 0}))) continue;
+            mission_->hurt(hacker.number, damage, far < Grenades::kSevers);
+            const Vec3 along = far > 0.05f ? way * (1 / far) : Vec3{0, 1, 0};
+            hits_.push_back({chest, along * -1.0f, along, HitKind::Hacker, kBlood});
+        }
+    }
+    const Vec3 chest = feet_ + Vec3{0, 1.1f, 0}, way = chest - place;
+    const float far = std::sqrt(dot(way, way));
+    shaken_ = std::max(shaken_, std::clamp(1 - far / kShakeFelt, 0.0f, 1.0f));
+    if (const int damage = Grenades::damage_to_player(far); damage > 0 && !health_.down() && (open_between(place, chest) || open_between(place, feet_ + Vec3{0, 0.3f, 0}))) health_.hurt(damage, place);
 }
 
 void Game::fly(Vec3 steering, bool faster, float dt) {

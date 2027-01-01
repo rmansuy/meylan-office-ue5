@@ -17,6 +17,7 @@ class AOfficeActor;
 class UBloodView;
 class UCharacterView;
 class UDebrisView;
+class UGrenadeView;
 class UFloodView;
 class UMenuDesk;
 class UMusicBox;
@@ -64,6 +65,8 @@ private:
 	TObjectPtr<UPartsView> Axes;  // that nobody has taken
 	UPROPERTY()
 	TObjectPtr<UDebrisView> DebrisMeshes;
+	UPROPERTY()
+	TObjectPtr<UGrenadeView> Thrown;
 	UPROPERTY()
 	TObjectPtr<UBloodView> Stains;
 	UPROPERTY()

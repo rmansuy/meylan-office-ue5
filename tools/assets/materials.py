@@ -279,7 +279,7 @@ for (int i = 0; i < 4; ++i)
     part *= 0.55;
 }
 float soft = saturate(1 - length(p) * (1 + 0.35 * bumps));
-Alpha = saturate(soft * soft * (1.1 + bumps)) * Strength * 0.55;
+Alpha = saturate(soft * soft * (1.1 + bumps)) * saturate((1 - length(p)) * 4) * Strength * 0.55;
 return float3(Red, Green, Blue);
 """
 
@@ -298,25 +298,35 @@ return lerp(around, float3(0.012, 0.012, 0.014), hole);
 """
 
 
-def make_sprite(name, text, parts):
-    """A flat picture for an instanced plane. parts: what its numbers are, after the color."""
+def make_sprite(name, text, parts, burns=False):
+    """A flat picture for an instanced plane. parts: what its numbers are, after the color. burns: it makes its own light."""
     graph = Graph("/Game/Materials/" + name)
-    graph.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-    graph.material.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    if burns:
+        graph.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+        graph.material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    else:
+        graph.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+        graph.material.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
     graph.material.set_editor_property("two_sided", True)
     graph.material.set_editor_property("used_with_instanced_static_meshes", True)
     inputs = {"UV": graph.node(unreal.MaterialExpressionTextureCoordinate)}
     for number, part in enumerate(["Red", "Green", "Blue"] + parts):
         inputs[part] = graph.node(unreal.MaterialExpressionPerInstanceCustomData, data_index=number)
     code = graph.code(name, text, inputs, {"Alpha": 1})
-    graph.result(code, "return", unreal.MaterialProperty.MP_BASE_COLOR)
+    graph.result(code, "return", unreal.MaterialProperty.MP_EMISSIVE_COLOR if burns else unreal.MaterialProperty.MP_BASE_COLOR)
     graph.result(code, "Alpha", unreal.MaterialProperty.MP_OPACITY)
-    graph.result(graph.node(unreal.MaterialExpressionConstant, r=0.9), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    if not burns:
+        graph.result(graph.node(unreal.MaterialExpressionConstant, r=0.9), "", unreal.MaterialProperty.MP_ROUGHNESS)
     graph.finish()
 
 
 def make_puff():
     make_sprite("M_Puff", PUFF_CODE, ["Strength", "Seed"])
+
+
+def make_fire():
+    """The same shape, white hot in the middle."""
+    make_sprite("M_Fire", PUFF_CODE.replace("return float3(Red, Green, Blue);", "return float3(Red, Green, Blue) * (4 + 46 * Alpha * Alpha);"), ["Strength", "Seed"], True)
 
 
 def make_mark():

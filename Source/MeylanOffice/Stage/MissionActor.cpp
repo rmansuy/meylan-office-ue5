@@ -11,6 +11,7 @@
 #include "Stage/CharacterView.h"
 #include "Stage/DebrisView.h"
 #include "Stage/FloodView.h"
+#include "Stage/GrenadeView.h"
 #include "Stage/MenuDesk.h"
 #include "Stage/OfficeActor.h"
 #include "Stage/PartsView.h"
@@ -39,6 +40,7 @@ AMissionActor::AMissionActor()
 	Add(Parachute, TEXT("Parachute"));
 	Add(Axes, TEXT("Axes"));
 	Add(DebrisMeshes, TEXT("Debris"));
+	Add(Thrown, TEXT("Grenades"));
 	Add(Stains, TEXT("Blood"));
 	Add(Water, TEXT("Water"));
 }
@@ -145,6 +147,7 @@ void AMissionActor::Tick(float Seconds)
 	ShowPeople(Step);
 	ShowVehicles();
 	ShowAxes();
+	Thrown->Show(Rules->grenades(), Step, Office->GetSurfaces());
 	Stains->Show(Spilt);
 	Water->Show(Rules->flood(), Rules->elapsed());
 	Office->ShowWindows(Rules->broken());

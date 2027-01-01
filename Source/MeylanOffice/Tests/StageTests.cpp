@@ -16,6 +16,7 @@
 #include "ProceduralMeshComponent.h"
 #include "Stage/CharacterView.h"
 #include "Stage/DebrisView.h"
+#include "Stage/GrenadeView.h"
 #include "Stage/FurnitureLibrary.h"
 #include "Stage/HackerGunView.h"
 #include "Stage/MusicBox.h"
@@ -48,7 +49,7 @@ T* AddTo(AActor& Actor)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAssetsTest, "Meylan.Stage.Assets", Flags)
 bool FAssetsTest::RunTest(const FString&)
 {
-	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Materials/M_Flash"), TEXT("Materials/M_Puff"), TEXT("Materials/M_Mark"), TEXT("Materials/M_Blood"), TEXT("Materials/M_Puddle"), TEXT("Materials/M_Fall"), TEXT("Meshes/SM_Block"),
+	for (const TCHAR* Name : {TEXT("Materials/M_Surface"), TEXT("Materials/M_SurfaceInstanced"), TEXT("Materials/M_Glass"), TEXT("Materials/M_Flash"), TEXT("Materials/M_Puff"), TEXT("Materials/M_Fire"), TEXT("Materials/M_Mark"), TEXT("Materials/M_Blood"), TEXT("Materials/M_Puddle"), TEXT("Materials/M_Fall"), TEXT("Meshes/SM_Block"),
 		TEXT("Maps/Meylan"), TEXT("Textures/characters/lolo"), TEXT("Textures/menu/wanted")})
 		TestTrue(FString(Name) + TEXT(" exists"), FPackageName::DoesPackageExist(FString(TEXT("/Game/")) + Name));
 
@@ -298,6 +299,34 @@ bool FDebrisTest::RunTest(const FString&)
 	TestTrue(TEXT("teeth of glass in place of a pane"), Triangles() > Whole + 10);
 	Office->ShowWindows({});
 	TestEqual(TEXT("as before in a new game"), Triangles(), Whole);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGrenadeTest, "Meylan.Stage.Grenades", Flags)
+bool FGrenadeTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	UGrenadeView* View = AddTo<UGrenadeView>(*Office);
+	const std::vector<Box> Floor{{{-9, -1, -9}, {9, 0, 9}, {}}};
+	Grenades Thrown;
+	Thrown.toss({0, 1.6f, 0}, {0, 0, -1}, {});
+	const auto Shown = [&] {
+		View->Show(Thrown, 1.0f / 60, Office->GetSurfaces());
+		TArray<USceneComponent*> Parts;
+		View->GetChildrenComponents(true, Parts);
+		int32 Count = 0;
+		for (USceneComponent* Part : Parts) Count += Part->IsA<UProceduralMeshComponent>() && Part->IsVisible();
+		return Count;
+	};
+	TestEqual(TEXT("one in the air"), Shown(), 1);
+	TestEqual(TEXT("no light yet"), View->GetLight(), 0.0f);
+	while (Thrown.blasts().empty()) Thrown.update(Floor, 1.0f / 60);
+	TestEqual(TEXT("none any more"), Shown(), 0);
+	TestEqual(TEXT("the light of the blast"), View->GetLight(), 1.0f);
+	Thrown.update(Floor, 1.0f / 60);
+	for (int32 I = 0; I < 30; ++I) Shown();
+	TestEqual(TEXT("that goes away"), View->GetLight(), 0.0f);
 	return true;
 }
 

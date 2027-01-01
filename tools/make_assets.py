@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True
 
 from assets.common import IMPORT, import_files
 from assets.level import make_level
-from assets.materials import make_block, make_blood, make_fall, make_glass, make_land, make_mark, make_puddle, make_puff, make_surface
+from assets.materials import make_block, make_blood, make_fall, make_fire, make_glass, make_land, make_mark, make_puddle, make_puff, make_surface
 from assets.models import import_furniture, import_trees, import_vehicles, import_weapon
 from assets.people import import_crouching, import_people
 
@@ -35,6 +35,7 @@ def make_materials():
     make_block()
     make_land()
     make_puff()
+    make_fire()
     make_mark()
     make_blood()
     make_puddle()
