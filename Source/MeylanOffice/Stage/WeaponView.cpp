@@ -50,17 +50,25 @@ constexpr float FlashLight = 9000;
 
 UWeaponView::UWeaponView() { SetRelativeScale3D(FVector(Smaller)); }
 
+USkeletalMeshComponent* UWeaponView::MakeArms()
+{
+	USkeletalMeshComponent* Made = NewObject<USkeletalMeshComponent>(GetOwner(), NAME_None, RF_Transient);
+	Made->SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple")));
+	Made->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Made->SetCastShadow(false);
+	Made->SetReceivesDecals(false);  // the blood of the walls
+	Made->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	Made->SetupAttachment(this);
+	Made->RegisterComponent();
+	UCharacterView::PaintPlayer(*Made);
+	return Made;
+}
+
 void UWeaponView::Make()
 {
 	AActor* Owner = GetOwner();
-	Arms = NewObject<USkeletalMeshComponent>(Owner, NAME_None, RF_Transient);
-	Arms->SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple")));
-	Arms->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Arms->SetCastShadow(false);
-	Arms->SetReceivesDecals(false);  // the blood of the walls
-	Arms->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-	Arms->SetupAttachment(this);
-	Arms->RegisterComponent();
+	Arms = MakeArms();
+	LongArms = MakeArms();
 	HoldPistol = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Mannequins/Anims/Pistol/MF_Pistol_Idle_ADS.MF_Pistol_Idle_ADS"));
 	HoldRifle = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Mannequins/Anims/Rifle/MF_Rifle_Idle_ADS.MF_Rifle_Idle_ADS"));
 	Bones = NewObject<UPosedBones>(Owner, NAME_None, RF_Transient);
@@ -70,8 +78,8 @@ void UWeaponView::Make()
 	Bones->SetupAttachment(this);
 	Bones->RegisterComponent();
 	for (const TCHAR* Bone : {TEXT("neck_01"), TEXT("thigh_l"), TEXT("thigh_r")})
-		for (USkinnedMeshComponent* One : std::initializer_list<USkinnedMeshComponent*>{Arms, Bones}) One->HideBoneByName(Bone, PBO_None);
-	UCharacterView::PaintPlayer(*Arms);
+		for (USkinnedMeshComponent* One : std::initializer_list<USkinnedMeshComponent*>{Arms, LongArms, Bones}) One->HideBoneByName(Bone, PBO_None);
+	LongArms->SetLeaderPoseComponent(Bones);
 
 	for (TObjectPtr<UPartsView>* Made : {&Pistol, &Shotgun, &MachineGun, &Axe})
 	{
@@ -123,8 +131,6 @@ void UWeaponView::Take(WeaponKind Kind)
 	if (Taken == Kind) return;
 	Taken = Kind;
 	const bool bShort = Kind == WeaponKind::Pistol || Kind == WeaponKind::Axe;
-	Arms->SetLeaderPoseComponent(nullptr);
-	for (USkinnedMeshComponent* One : std::initializer_list<USkinnedMeshComponent*>{Arms, Bones}) One->UnHideBoneByName(RightArm);
 	Arms->PlayAnimation(bShort ? HoldPistol : HoldRifle, true);
 	if (!bShort) HoldLong(Kind);
 }
@@ -132,6 +138,7 @@ void UWeaponView::Take(WeaponKind Kind)
 void UWeaponView::HoldLong(WeaponKind Kind)
 {
 	const FName Shoulder(TEXT("clavicle_l")), Arm(TEXT("upperarm_l")), Forearm(TEXT("lowerarm_l")), Hand(TEXT("hand_l"));
+	for (USkinnedMeshComponent* One : std::initializer_list<USkinnedMeshComponent*>{LongArms, Bones}) One->UnHideBoneByName(RightArm);
 	Arms->TickAnimation(0, false);
 	Arms->RefreshBoneTransforms();
 	Bones->CopyPoseFromSkeletalComponent(Arms);
@@ -145,7 +152,7 @@ void UWeaponView::HoldLong(WeaponKind Kind)
 		const FVector Left = Grip.InverseTransformPosition(Held);
 		const auto Place = [&](USceneComponent& Weapon, double Size) {
 			const FTransform InBody = Weapon.GetRelativeTransform() * FTransform(FQuat::Identity, Left * (1 - Size), FVector(Size)) * Grip;
-			Weapon.AttachToComponent(Arms, FAttachmentTransformRules::KeepRelativeTransform);
+			Weapon.AttachToComponent(LongArms, FAttachmentTransformRules::KeepRelativeTransform);
 			Weapon.SetRelativeTransform(InBody);
 		};
 		Place(*Shotgun, ShotgunSize);
@@ -167,9 +174,8 @@ void UWeaponView::HoldLong(WeaponKind Kind)
 	Bones->SetBoneRotationByName(Hand, Turned.Rotator(), EBoneSpaces::ComponentSpace);
 	// The right hand is behind the machine gun, too low to be seen.
 	if (Kind == WeaponKind::MachineGun)
-		for (USkinnedMeshComponent* One : std::initializer_list<USkinnedMeshComponent*>{Arms, Bones}) One->HideBoneByName(RightArm, PBO_None);
+		for (USkinnedMeshComponent* One : std::initializer_list<USkinnedMeshComponent*>{LongArms, Bones}) One->HideBoneByName(RightArm, PBO_None);
 	Bones->RefreshBoneTransforms();  // now, not in the next picture
-	Arms->SetLeaderPoseComponent(Bones, true);
 }
 
 void UWeaponView::Show(const WeaponModel& Now, int32 Shot)
@@ -179,7 +185,8 @@ void UWeaponView::Show(const WeaponModel& Now, int32 Shot)
 	const FVector Grip = Now.kind() == WeaponKind::Pistol || Now.kind() == WeaponKind::Axe ? PistolGrip : RifleGrip;
 	const FQuat Side = FQuat(FVector::UpVector, -WeaponModel::aside(Now.kind())) * Ahead;
 	const FTransform AtRest(Side, FUnits::Place(WeaponModel::rest(Now.kind())) - Side.RotateVector(Grip));
-	Arms->SetRelativeTransform(AtRest * FUnits::Transform(Now.moved()));
+	const bool bLong = Now.kind() == WeaponKind::Shotgun || Now.kind() == WeaponKind::MachineGun;
+	(bLong ? LongArms : Arms)->SetRelativeTransform(AtRest * FUnits::Transform(Now.moved()));
 	if (Now.kind() == WeaponKind::Pistol) Pistol->Show(PistolModel(Now.slide_back()).parts());
 	if (Now.kind() == WeaponKind::Shotgun) Shotgun->Show(ShotgunModel(Now.pump_back()).parts());
 	if (Now.kind() == WeaponKind::Axe)
@@ -190,7 +197,8 @@ void UWeaponView::Show(const WeaponModel& Now, int32 Shot)
 	}
 	if (Now.kind() == WeaponKind::MachineGun) MachineGun->Show(MachineGunModel(Now.turned()).parts());
 
-	Arms->SetVisibility(true);
+	Arms->SetVisibility(!bLong);
+	LongArms->SetVisibility(bLong);
 	for (USceneComponent* Weapon : std::initializer_list<USceneComponent*>{Pistol, Shotgun, MachineGun, Axe}) Weapon->SetVisibility(Weapon == GetWeapon(), true);
 	ShowFlash(Now, Shot);
 }
@@ -214,6 +222,7 @@ void UWeaponView::Hide()
 {
 	if (!Arms) return;
 	Arms->SetVisibility(false, true);
+	LongArms->SetVisibility(false, true);
 	Flash->SetVisibility(false);
 	Light->SetIntensity(0);
 }
