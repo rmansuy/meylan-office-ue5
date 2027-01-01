@@ -1,6 +1,6 @@
 #!/bin/bash
 # Makes the textures, the sounds, the materials and the level of the game in Content.
-# Usage: tools/make_assets.sh [import] [furniture] [trees] [vehicles] [weapon] [people] [animations] [materials] [level]    everything without argument
+# Usage: tools/make_assets.sh [import] [furniture] [trees] [vehicles] [weapon] [pickups] [people] [animations] [materials] [level]    everything without argument
 set -euo pipefail
 project="$(cd "$(dirname "$0")/.." && pwd)"
 engine="${UNREAL_ENGINE:-/Users/Shared/Epic Games/UE_5.9}"

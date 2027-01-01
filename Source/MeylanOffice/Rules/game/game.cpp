@@ -24,6 +24,8 @@ constexpr Vec3 kBlood{0.30f, 0.004f, 0.006f};
 constexpr float kLookingDown = -0.45f;  // from the helicopter
 constexpr float kArm = 1.2f;          // metres: to take the axe
 constexpr float kNews = 5.0f;
+constexpr float kNoticed = 5.0f;      // metres: the name of a pickup is written
+constexpr Vec3 kPickupMiddle{0, 0.12f, 0};
 constexpr float kLostBullet = 60.0f;  // metres: it goes to the sky
 constexpr float kFallTime = 0.7f;     // seconds, once they are down
 constexpr float kEyesDown = 0.35f;
@@ -78,6 +80,7 @@ void Game::restart() {
     fall_speed_ = 0;
     arsenal_ = {};
     grenades_ = {};
+    pickups_ = Pickups(level_.pickups);
     shaken_ = 0;
     news_ = 0;
     shots_ = 0;
@@ -154,6 +157,7 @@ void Game::update(const Controls& asked, float dt) {
     const float moved = std::hypot(feet_.x - before.x, feet_.z - before.z);
     news_ = std::max(0.0f, news_ - dt);
     look_for_axe();
+    look_for_pickups(dt);
     weapon_.update(controls.turn, pitch_ - pitch_before, on_ground_ && dt > 0 ? moved / dt : 0, dt);
 
     if (arsenal_.update({controls.shoot, controls.reload, controls.take, controls.next_weapon}, dt)) arsenal_.spec().reach > 0 ? strike() : shoot();
@@ -163,7 +167,10 @@ void Game::update(const Controls& asked, float dt) {
 
 void Game::update_grenades(bool toss, Vec3 carried, float dt) {
     shaken_ = std::max(0.0f, shaken_ - dt / kShakeTime);
-    if (mission_) grenades_.start_wave(mission_->wave());
+    if (mission_) {
+        grenades_.start_wave(mission_->wave());
+        arsenal_.start_wave(mission_->wave());
+    }
     if (toss && arrival_.phase() != Arrival::Phase::Aboard && !won() && !lost()) {
         const Camera eyes = camera();
         grenades_.toss(eyes.position, eyes.forward(), carried);
@@ -346,12 +353,64 @@ void Game::look_for_axe() {
     if (!level_.axe || arsenal_.has(WeaponKind::Axe) || health_.down()) return;
     const Vec3 way = level_.axe->base - feet_;
     if (std::hypot(way.x, way.z) > kArm || std::abs(way.y) > 0.5f) return;
-    const Vec3 eyes = camera().position, sight = level_.axe->base + Vec3{0, 0.4f, 0} - eyes;
-    const float far = std::sqrt(dot(sight, sight));
-    const auto wall = wall_ahead(eyes, sight * (1 / far));
-    if (wall && wall->distance < far) return;  // on the other side of a wall
+    if (!sees(level_.axe->base + Vec3{0, 0.4f, 0})) return;  // on the other side of a wall
     arsenal_.find_axe();
     news_ = kNews;
+}
+
+bool Game::sees(Vec3 place) const {
+    const Vec3 eyes = camera().position, sight = place - eyes;
+    const float far = std::sqrt(dot(sight, sight));
+    const auto wall = wall_ahead(eyes, sight * (1 / far));
+    return !wall || wall->distance > far;
+}
+
+void Game::look_for_pickups(float dt) {
+    pickups_.update(mission_ ? mission_->wave() : 0, dt);
+    if (health_.down() || arrival_.flying()) return;
+    for (std::size_t i = 0; i < pickups_.places().size(); ++i) {
+        const PickupPlace& item = pickups_.places()[i];
+        const Vec3 way = item.base - feet_;
+        // On the floor, on a desk or on a shelf.
+        if (!pickups_.there(i) || std::hypot(way.x, way.z) > kArm || way.y < -0.5f || way.y > kEyes || !sees(item.base + kPickupMiddle)) continue;
+        if (use(item.kind)) pickups_.take(i);
+    }
+}
+
+bool Game::use(PickupKind kind) {
+    switch (kind) {
+    case PickupKind::FirstAid:
+        if (health_.left() >= Health::kFull) return false;
+        health_.heal();
+        return true;
+    case PickupKind::Vest:
+        if (health_.vest() >= Health::kVest) return false;
+        health_.put_on_vest();
+        return true;
+    case PickupKind::Ammo:
+        if (!arsenal_.needs_ammo()) return false;
+        arsenal_.find_ammo();
+        return true;
+    case PickupKind::Grenades:
+        if (!grenades_.needs_more()) return false;
+        grenades_.find();
+        return true;
+    case PickupKind::Count: break;
+    }
+    return false;
+}
+
+std::optional<std::size_t> Game::pickup_in_sight() const {
+    std::optional<std::size_t> best;
+    float closest = kNoticed;
+    for (std::size_t i = 0; i < pickups_.places().size(); ++i) {
+        const Vec3 way = pickups_.places()[i].base + kPickupMiddle - camera().position;
+        const float far = std::sqrt(dot(way, way));
+        if (!pickups_.there(i) || far >= closest || dot(way, camera().forward()) < far * 0.8f || !sees(pickups_.places()[i].base + kPickupMiddle)) continue;
+        closest = far;
+        best = i;
+    }
+    return best;
 }
 
 std::optional<Game::Wall> Game::wall_ahead(Vec3 from, Vec3 direction) const {

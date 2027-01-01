@@ -14,14 +14,24 @@ void Health::update(float dt) {
     pain_ = std::max(0.0f, pain_ - dt / kPainTime);
     if (down()) return;
     calm_ += dt;
-    if (calm_ > kBeforeHealing) left_ = std::min(kFull, left_ + kHealing * dt);
+    if (calm_ > kBeforeHealing && left_ < kAlone) left_ = std::min(kAlone, left_ + kHealing * dt);
 }
 
 void Health::hurt(int damage, Vec3 from) {
     if (down()) return;
-    left_ = std::max(0.0f, left_ - static_cast<float>(damage));
+    const float stopped = std::min(vest_, static_cast<float>(damage));
+    vest_ -= stopped;
+    left_ = std::max(0.0f, left_ - static_cast<float>(damage) + stopped);
     pain_ = 1;
     calm_ = 0;
     from_ = from;
     ++wounds_;
+}
+
+void Health::heal() {
+    if (!down()) left_ = kFull;
+}
+
+void Health::put_on_vest() {
+    if (!down()) vest_ = kVest;
 }

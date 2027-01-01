@@ -67,6 +67,9 @@ private:
 	TObjectPtr<UPartsView> Parachute;
 	UPROPERTY()
 	TObjectPtr<UPartsView> Axes;  // that nobody has taken
+
+	UPROPERTY()
+	TObjectPtr<UPartsView> Items;  // the pickups
 	UPROPERTY()
 	TObjectPtr<UDebrisView> DebrisMeshes;
 	UPROPERTY()

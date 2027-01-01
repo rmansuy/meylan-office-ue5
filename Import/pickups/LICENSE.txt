@@ -1,0 +1,8 @@
+ammo: "Ammo Box" from Poly Haven, under CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+  https://polyhaven.com/a/ammo_box
+
+These two are under CC Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+first_aid: "Medkit" by Brandon Baldwin (https://sketchfab.com/Fecalmancer); its cross was painted in green
+  https://sketchfab.com/3d-models/medkit-e5bbfa708fce411fb6ffbd18d50c971f
+vest: "Vest" by Santeri Riikonen (https://sketchfab.com/eKross)
+  https://sketchfab.com/3d-models/vest-a1a17b557c464838b9e770d3d5099d54

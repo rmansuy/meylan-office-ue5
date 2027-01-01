@@ -25,6 +25,7 @@
 #include "looks/axe_model.h"
 #include "looks/helicopter_model.h"
 #include "looks/parachute_model.h"
+#include "looks/pickup_model.h"
 #include "looks/sky_life.h"
 #include "looks/title_view.h"
 #include "looks/truck_model.h"
@@ -42,6 +43,7 @@ AMissionActor::AMissionActor()
 	Add(Helicopter, TEXT("Helicopter"));
 	Add(Parachute, TEXT("Parachute"));
 	Add(Axes, TEXT("Axes"));
+	Add(Items, TEXT("Items"));
 	Add(DebrisMeshes, TEXT("Debris"));
 	Add(Thrown, TEXT("Grenades"));
 	Add(Sky, TEXT("Sky"));
@@ -159,6 +161,7 @@ void AMissionActor::Tick(float Seconds)
 	ShowVehicles();
 	Leaving->Show(GetRide(), Office->GetSurfaces());
 	ShowAxes();
+	Items->Show(PickupModel(Rules->pickups()).parts());
 	Thrown->Show(Rules->grenades(), Step);
 	Day.follow(*Rules, bMenu ? 0 : Step);
 	const Daylight Hour = Tour.GetNight() >= 0 ? Daylight(Tour.GetNight()) : Day;

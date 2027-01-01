@@ -16,6 +16,7 @@ const FLinearColor White(1, 1, 1);
 const FLinearColor Green(0.10f, 0.90f, 0.17f);
 const FLinearColor Red(1.0f, 0.07f, 0.04f);
 const FLinearColor Orange(1.0f, 0.38f, 0.02f);
+const FLinearColor Blue(0.10f, 0.42f, 1.0f);
 constexpr float Edge = 0.88f;  // the markers stay inside this part of the screen
 }
 
@@ -72,6 +73,7 @@ void AMissionHud::DrawHUD()
 		DrawWeapon(Now->arsenal());
 		DrawGrenades(Now->grenades());
 		DrawHealth(Now->health());
+		DrawPickup(*Now);
 	}
 	DrawMessages(*Now, *Story);
 	if (Leaving) DrawDark(Leaving->dark());
@@ -98,6 +100,22 @@ void AMissionHud::DrawHealth(const Health& Now)
 	DrawTextAt(TEXT("HEALTH"), FVector2D(X + Half * 0.085, Y - Half * 0.06), 0.035f, White);
 	DrawRect(FLinearColor(0, 0, 0, 0.6f), X, Y, Width, Height);
 	DrawRect(Color, X, Y, Width * Part, Height);
+	if (Now.vest() <= 0) return;
+	DrawRect(FLinearColor(0, 0, 0, 0.6f), X, Y + Height * 1.6, Width, Height * 0.6);
+	DrawRect(Blue, X, Y + Height * 1.6, Width * Now.vest() / Health::kVest, Height * 0.6);
+	DrawTextAt(TEXT("VEST"), FVector2D(X + Width + Half * 0.06, Y + Height * 1.9), 0.026f, Blue);
+}
+
+void AMissionHud::DrawPickup(const Game& Now)
+{
+	static const TCHAR* const Names[] = {TEXT("FIRST AID KIT"), TEXT("AMMUNITION"), TEXT("BULLETPROOF VEST"), TEXT("GRENADES")};
+	static const TCHAR* const Given[] = {TEXT("HEALTH RESTORED"), TEXT("AMMUNITION FOUND"), TEXT("VEST ON"), TEXT("2 MORE GRENADES")};
+	if (const auto News = Now.pickups().news()) DrawLine(Given[static_cast<int32>(*News)], -0.45f, 0.045f, Green);
+	if (const auto Seen = Now.pickup_in_sight())
+	{
+		const PickupPlace& Item = Now.pickups().places()[*Seen];
+		DrawMarker(Names[static_cast<int32>(Item.kind)], Item.base + Vec3{0, 0.5f, 0}, 0.03f, White);
+	}
 }
 
 void AMissionHud::DrawWound(const Health& Now, const Camera& Eyes)
@@ -140,7 +158,8 @@ void AMissionHud::DrawWeapon(const Arsenal& Weapons)
 	const double Half = Canvas->ClipY / 2, X = Canvas->ClipX - Half * 0.32;
 	const bool bBlade = Spec.reach > 0;
 	const bool bEmpty = Weapons.rounds() == 0, bFew = Weapons.rounds() * 5 <= Spec.magazine;
-	if (!bBlade) DrawTextAt(FString::Printf(TEXT("%d / %d"), Weapons.rounds(), Spec.magazine), FVector2D(X, Half * 1.80), 0.075f, bEmpty ? Red : bFew && Spec.magazine > 1 ? Orange : White);
+	const FString Spare = Weapons.spare() < 0 ? FString(TEXT("\u221E")) : FString::FromInt(Weapons.spare());
+	if (!bBlade) DrawTextAt(FString::Printf(TEXT("%d / %s"), Weapons.rounds(), *Spare), FVector2D(X, Half * 1.80), 0.075f, bEmpty ? Red : bFew && Spec.magazine > 1 ? Orange : White);
 	DrawTextAt(UTF8_TO_TCHAR(Spec.name), FVector2D(X, Half * (bBlade ? 1.80 : 1.68)), bBlade ? 0.075f : 0.035f, White);
 	for (int32 I = 0; I < static_cast<int32>(WeaponKind::Count); ++I)
 		if (Weapons.has(static_cast<WeaponKind>(I))) DrawTextAt(FString::FromInt(I + 1), FVector2D(X + (I - 1) * Half * 0.09, Half * 1.92), 0.032f, I == static_cast<int32>(Weapons.kind()) ? Orange : FLinearColor(0.35f, 0.35f, 0.35f));
@@ -151,6 +170,7 @@ void AMissionHud::DrawWeapon(const Arsenal& Weapons)
 		DrawRect(White, Canvas->ClipX / 2 - Width / 2, Half * 1.14, Width * Weapons.reloaded(), Height);
 		DrawLine(TEXT("RELOADING"), -0.21f, 0.032f, White);
 	}
+	else if (Weapons.out_of_ammo()) DrawLine(TEXT("NO AMMUNITION LEFT   -   1 FOR THE PISTOL"), -0.18f, 0.042f, Red);
 	else if (bEmpty && !Spec.pump) DrawLine(TEXT("PRESS R TO RELOAD"), -0.18f, 0.042f, Red);
 }
 

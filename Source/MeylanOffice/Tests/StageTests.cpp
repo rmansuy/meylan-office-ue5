@@ -36,6 +36,7 @@
 #include "Stage/WeaponView.h"
 #include "Tests/TestStage.h"
 #include "game/mission.h"
+#include "looks/pickup_model.h"
 #include "looks/weapon_model.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -403,6 +404,31 @@ bool FGrenadeTest::RunTest(const FString&)
 	Thrown.update(Floor, 1.0f / 60);
 	for (int32 I = 0; I < 30; ++I) Shown();
 	TestEqual(TEXT("that goes away"), View->GetLight(), 0.0f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupsTest, "Meylan.Stage.Pickups", Flags)
+bool FPickupsTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	UPartsView* View = AddTo<UPartsView>(*Office);
+	Pickups Items({{PickupKind::FirstAid, {}}, {PickupKind::Ammo, {1, 0, 0}}, {PickupKind::Vest, {2, 0, 0}}, {PickupKind::Grenades, {3, 0, 0}}});
+	View->Show(PickupModel(Items).parts());
+	TArray<USceneComponent*> Shown;
+	View->GetChildrenComponents(false, Shown);
+	TestEqual(TEXT("a kit, a box, a vest and two grenades"), Shown.Num(), 5);
+	for (const USceneComponent* One : Shown)
+	{
+		const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(One);
+		TestTrue(TEXT("there is a model for it"), Mesh && Mesh->GetStaticMesh());
+		if (Mesh) TestTrue(TEXT("it stands on the ground"), FMath::Abs(Mesh->Bounds.GetBox().Min.Z) < 2);
+	}
+	Items.take(0);
+	View->Show(PickupModel(Items).parts());
+	int32 Left = 0;
+	for (const USceneComponent* One : Shown) Left += One->IsVisible();
+	TestEqual(TEXT("what is taken is gone"), Left, 4);
 	return true;
 }
 

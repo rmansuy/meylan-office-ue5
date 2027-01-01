@@ -25,6 +25,14 @@ struct WeaponSpec {
     float strike = 0;      // seconds from the click to the blow
 };
 
+// What the player carries to reload a weapon.
+struct AmmoSpec {
+    int first;     // at the beginning; less than 0: it never ends
+    int most;
+    int each_wave;
+    int each_box;
+};
+
 // The weapons of the player: which one is in the hands, what is left in each, reloading and changing.
 // The axe must be found first.
 class Arsenal {
@@ -39,14 +47,20 @@ public:
     Arsenal();
 
     static const WeaponSpec& spec(WeaponKind kind);
+    static const AmmoSpec& ammo(WeaponKind kind);
 
     bool update(const Wish& wish, float dt);  // true when a shot leaves, or when a blow lands
     void find_axe();                          // and takes it in the hands
+    bool needs_ammo() const;                  // less than what can be carried
+    void find_ammo();                         // a box, for all the weapons
+    void start_wave(int wave);                // a few more shots, if it is a new one
     bool has(WeaponKind kind) const { return kind != WeaponKind::Axe || has_axe_; }
 
     WeaponKind kind() const { return kind_; }
     const WeaponSpec& spec() const { return spec(kind_); }
     int rounds() const { return rounds_[static_cast<std::size_t>(kind_)]; }
+    int spare() const { return spare_[static_cast<std::size_t>(kind_)]; }  // to reload with; less than 0: no end
+    bool out_of_ammo() const { return rounds() == 0 && spare() == 0; }
     bool reloading() const { return reload_left_ > 0; }
     float reloaded() const;    // from 0 when it starts to 1; 1 when not reloading
     float lowered() const;     // 0 in front of the eyes, 1 out of sight: to reload or to change
@@ -61,12 +75,15 @@ public:
 private:
     void choose(const Wish& wish);
     void start_reload();
+    void reload();
+    void receive(int AmmoSpec::*how_many);
     void turn_barrels(bool wanted, float dt);
     int& left() { return rounds_[static_cast<std::size_t>(kind_)]; }
 
     WeaponKind kind_ = WeaponKind::Pistol;
     WeaponKind wanted_ = WeaponKind::Pistol;
-    std::array<int, static_cast<std::size_t>(WeaponKind::Count)> rounds_{};
+    std::array<int, static_cast<std::size_t>(WeaponKind::Count)> rounds_{}, spare_{};
+    int wave_ = 1;  // what the player has at the beginning is for the first wave
     float reload_left_ = 0;  // seconds
     float change_left_ = 0;  // seconds: the weapon is changed half-way
     float ready_in_ = 0;     // seconds before the next shot

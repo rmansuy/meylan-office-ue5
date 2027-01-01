@@ -9,6 +9,8 @@
 class Grenades {
 public:
     static constexpr int kPerWave = 3;
+    static constexpr int kInBox = 2;
+    static constexpr int kMost = 6;
 
     struct Grenade {
         Vec3 place, speed;
@@ -19,7 +21,9 @@ public:
     // False when there is none left, or when the last one has just been thrown.
     bool toss(Vec3 from, Vec3 ahead, Vec3 carried);  // carried: the speed of the one who throws
     void update(const std::vector<Box>& walls, float dt);
-    void start_wave(int wave);  // three again, if it is a new one
+    void start_wave(int wave);  // three again, or more when some were found, if it is a new one
+    void find() { left_ += kInBox; }
+    bool needs_more() const { return left_ + kInBox <= kMost; }
 
     int left() const { return left_; }
     int thrown() const { return thrown_; }    // since the beginning

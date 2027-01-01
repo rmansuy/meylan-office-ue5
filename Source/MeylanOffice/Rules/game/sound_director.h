@@ -53,6 +53,7 @@ private:
     int clicks_ = 0;
     int reloads_ = 0;
     int thrown_ = 0, bounces_ = 0;  // grenades
+    int taken_ = 0;                 // pickups
     WeaponKind weapon_ = WeaponKind::Pistol;
     float spin_ = 0;
     bool faster_ = false;  // the barrels of the machine gun, one frame before

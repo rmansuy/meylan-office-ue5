@@ -21,7 +21,7 @@ bash "$engine/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$project
 	-clientconfig="${1:-Shipping}" -build -cook -stage -pak -archive -archivedirectory="$share" -nodebuginfo -unattended -utf8output
 
 mkdir -p "$share/Linux/Licences"
-for from in furniture trees cars arsenal people sounds music; do cp "$project/Import/$from/LICENSE.txt" "$share/Linux/Licences/$from.txt"; done
+for from in furniture trees cars arsenal pickups people sounds music; do cp "$project/Import/$from/LICENSE.txt" "$share/Linux/Licences/$from.txt"; done
 chmod +x "$share/Linux/MeylanOffice.sh"
 # A tar, not a zip: it keeps what may be started.
 tar -C "$share" -czf "$share/MeylanOffice-Linux.tar.gz" --transform 's,^Linux,MeylanOffice,' Linux

@@ -18,6 +18,7 @@
 #include "game/hit.h"
 #include "game/level.h"
 #include "game/mission.h"
+#include "game/pickups.h"
 #include "game/ride.h"
 #include "game/weapon_motion.h"
 #include "game/wreckage.h"
@@ -62,6 +63,8 @@ public:
     bool on_ground() const { return on_ground_; }
     const Grenades& grenades() const { return grenades_; }
     const Arsenal& arsenal() const { return arsenal_; }
+    const Pickups& pickups() const { return pickups_; }
+    std::optional<std::size_t> pickup_in_sight() const;  // the closest one, to tell what it is
     bool just_found_axe() const { return news_ > 0; }  // for a few seconds
     int shots() const { return shots_; }  // and blows of the axe
     const WeaponMotion& weapon() const { return weapon_; }
@@ -83,6 +86,9 @@ private:
     void shoot(Vec3 from, Vec3 direction, const Damage& damage);
     void strike();  // with the axe
     void look_for_axe();
+    void look_for_pickups(float dt);
+    bool use(PickupKind kind);  // false when the player does not need it
+    bool sees(Vec3 place) const;  // no wall before it
     void be_shot(Gunshot& shot);
     void update_grenades(bool toss, Vec3 carried, float dt);
     void blow_up(Vec3 place);
@@ -119,6 +125,7 @@ private:
     float fall_speed_ = 0;  // vertical speed, positive upwards
     Arsenal arsenal_;
     Grenades grenades_;
+    Pickups pickups_;
     float shaken_ = 0;  // the eyes, by a grenade: 1, then down to 0
     Dice dice_;  // where the pellets go
     int shots_ = 0;

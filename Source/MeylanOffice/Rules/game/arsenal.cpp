@@ -21,14 +21,39 @@ constexpr std::array<WeaponSpec, kCount> kSpecs{{
     {"MACHINE GUN", "machine_gun", 100, 0.06f, true, false, 2.8f, 1, 0.022f, {22, 60}, 0.45f, 0.4f},
     {"AXE", "axe", 1, 0.65f, true, false, 0, 1, 0, {100, 200, 1000, 1000, true}, 0, 1, 2.2f, 0.16f},
 }};
+constexpr std::array<AmmoSpec, kCount> kAmmo{{{-1, -1, 0, 0}, {16, 32, 6, 12}, {100, 300, 50, 100}, {-1, -1, 0, 0}}};
 
 }  // namespace
 
 Arsenal::Arsenal() {
-    for (int i = 0; i < kCount; ++i) rounds_[static_cast<std::size_t>(i)] = kSpecs[static_cast<std::size_t>(i)].magazine;
+    for (int i = 0; i < kCount; ++i) {
+        rounds_[static_cast<std::size_t>(i)] = kSpecs[static_cast<std::size_t>(i)].magazine;
+        spare_[static_cast<std::size_t>(i)] = kAmmo[static_cast<std::size_t>(i)].first;
+    }
 }
 
 const WeaponSpec& Arsenal::spec(WeaponKind kind) { return kSpecs[static_cast<std::size_t>(kind)]; }
+
+const AmmoSpec& Arsenal::ammo(WeaponKind kind) { return kAmmo[static_cast<std::size_t>(kind)]; }
+
+bool Arsenal::needs_ammo() const {
+    for (std::size_t i = 0; i < spare_.size(); ++i)
+        if (spare_[i] < kAmmo[i].most) return true;
+    return false;
+}
+
+void Arsenal::receive(int AmmoSpec::*how_many) {
+    for (std::size_t i = 0; i < spare_.size(); ++i)
+        if (spare_[i] >= 0) spare_[i] = std::min(kAmmo[i].most, spare_[i] + kAmmo[i].*how_many);
+}
+
+void Arsenal::find_ammo() { receive(&AmmoSpec::each_box); }
+
+void Arsenal::start_wave(int wave) {
+    if (wave <= wave_) return;
+    wave_ = wave;
+    receive(&AmmoSpec::each_wave);
+}
 
 bool Arsenal::update(const Wish& wish, float dt) {
     recoil_ = std::max(0.0f, recoil_ - dt / std::clamp(spec().between_shots, 0.1f, kSettle));
@@ -49,7 +74,7 @@ bool Arsenal::update(const Wish& wish, float dt) {
 
     if (reload_left_ > 0) {
         reload_left_ = std::max(0.0f, reload_left_ - dt);
-        if (reload_left_ == 0) left() = spec().magazine;
+        if (reload_left_ == 0) reload();
         return false;
     }
     if (strike_in_ > 0) {
@@ -57,7 +82,7 @@ bool Arsenal::update(const Wish& wish, float dt) {
         return strike_in_ == 0;
     }
     if (ready_in_ > 0) return false;
-    if (spec().pump ? left() == 0 : wish.reload && left() < spec().magazine) {
+    if (spare() != 0 && (spec().pump ? left() == 0 : wish.reload && left() < spec().magazine)) {
         start_reload();
         return false;
     }
@@ -108,6 +133,13 @@ void Arsenal::turn_barrels(bool wanted, float dt) {
 void Arsenal::start_reload() {
     reload_left_ = spec().reload;
     ++reloads_;
+}
+
+void Arsenal::reload() {
+    int& spare = spare_[static_cast<std::size_t>(kind_)];
+    const int missing = spec().magazine - left(), taken = spare < 0 ? missing : std::min(missing, spare);
+    left() += taken;
+    if (spare > 0) spare -= taken;
 }
 
 float Arsenal::swing() const { return spec().reach > 0 && ready_in_ > 0 ? 1 - ready_in_ / spec().between_shots : 0; }

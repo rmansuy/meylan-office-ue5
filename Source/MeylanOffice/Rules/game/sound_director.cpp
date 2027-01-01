@@ -26,6 +26,15 @@ constexpr float kCaseFalls = 0.6f;     // seconds after the shot
 constexpr float kShellFalls = 1.0f;
 constexpr float kClose = 12.0f;        // Lolo sees the hackers and stands up to them
 
+const char* sound_of(PickupKind kind) {
+    switch (kind) {
+    case PickupKind::Ammo: return "reload_pistol";
+    case PickupKind::Grenades: return "bounce";
+    case PickupKind::Vest: return "parachute";  // cloth
+    default: return "take";
+    }
+}
+
 }  // namespace
 
 bool SoundCue::signal() const { return name == "alarm" || name == "danger" || name == "won" || name == "lost" || name == "ride"; }
@@ -91,6 +100,7 @@ void SoundDirector::remember(const Game& game) {
     aiming_.clear();
     health_.clear();
     thrown_ = game.grenades().thrown();
+    taken_ = game.pickups().taken();
     bounces_ = game.grenades().bounces();
     wounds_ = game.health().wounds();
     down_ = game.health().down();
@@ -165,6 +175,7 @@ void SoundDirector::hear_grenades(const Game& game, std::vector<SoundCue>& cues)
     const Grenades& grenades = game.grenades();
     if (grenades.thrown() > thrown_) cues.push_back({"axe", {}, 0.7f});  // the arm
     if (grenades.bounces() > bounces_ && !grenades.flying().empty()) cues.push_back({"bounce", grenades.flying().back().place, 0.7f});
+    if (game.pickups().taken() > taken_) cues.push_back({sound_of(*game.pickups().news()), {}, 0.7f});
     for (const Vec3& place : grenades.blasts()) cues.push_back({"blast", place, 1});
     if (grenades.blasts().empty()) return;
     for (const Hit& hit : game.hits())
