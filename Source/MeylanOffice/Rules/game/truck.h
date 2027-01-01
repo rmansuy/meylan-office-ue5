@@ -11,7 +11,7 @@ class Truck {
 public:
     enum class State { Away, Arriving, Parked, Leaving };
 
-    static constexpr Vec3 kSize{2.1f, 2.7f, 6.0f};  // the front looks towards -Z
+    static constexpr Vec3 kSize{2.1f, 2.85f, 6.0f};  // the front looks towards -Z
 
     Truck() = default;
     // The corners of the way on the ground, the last one is where it parks: it must get there

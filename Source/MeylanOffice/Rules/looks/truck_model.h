@@ -1,27 +1,27 @@
 #pragma once
 
-#include <memory>
 #include <vector>
 
 #include "core/mat4.h"
 #include "game/box.h"
-#include "game/level.h"
 #include "game/truck.h"
+#include "looks/mesh_part.h"
 
-// The look of the truck of the hackers: a delivery truck with a cab, a box, two doors at the back
-// and wheels that turn. The shapes never change, only their places.
+// The look of the truck of the hackers: a delivery truck with two doors at the back and wheels that
+// turn, and what they painted on it.
 class TruckModel {
 public:
     struct Part {
         Mat4 placement;
         std::vector<Box> boxes;
-        std::shared_ptr<const std::vector<ModelVertex>> triangles;
     };
 
-    explicit TruckModel(const Truck& truck);
+    explicit TruckModel(const Truck& truck);  // nothing while it is away
 
-    const std::vector<Part>& parts() const { return parts_; }
+    const std::vector<MeshPart>& meshes() const { return meshes_; }
+    const std::vector<Part>& parts() const { return parts_; }  // the paintings and the lights
 
 private:
+    std::vector<MeshPart> meshes_;
     std::vector<Part> parts_;
 };

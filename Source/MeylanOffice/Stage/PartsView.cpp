@@ -54,8 +54,8 @@ void UPartsView::Show(const std::vector<MeshPart>& Parts)
 		if (Names[Number] != Part.mesh)
 		{
 			const FString Path(Part.mesh);
-			UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Arsenal/%s.%s"), *Path, *FPaths::GetBaseFilename(Path)));
-			if (!Mesh) UE_LOG(LogMeylan, Error, TEXT("%s is missing: run tools/make_assets.sh weapon"), *Path);
+			UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/%s.%s"), *Path, *FPaths::GetBaseFilename(Path)));
+			if (!Mesh) UE_LOG(LogMeylan, Error, TEXT("%s is missing: run tools/make_assets.sh import"), *Path);
 			Model.SetStaticMesh(Mesh);
 			Names[Number] = Part.mesh;
 		}
