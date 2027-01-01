@@ -41,7 +41,7 @@ void hackers_shoot_at_the_player() {
         int shots = 0;
         for (int i = 0; i < 30 * 60 && mission.state() == Mission::State::Playing; ++i) {
             const Vec3 player = meylan().player_start;
-            mission.update(kFrame, player);
+            mission.update(kFrame, {player});
             for (const Gunshot& shot : mission.gunshots()) {
                 const auto who = std::find_if(mission.hackers().begin(), mission.hackers().end(), [&](const Hacker& h) { return h.number == shot.hacker; });
                 CHECK(who != mission.hackers().end() && who->armed && who->alive() && !who->carries_lolo);
@@ -65,7 +65,7 @@ void hidden_player_is_left_alone() {
     Mission nobody(meylan()), far(meylan());
     for (int i = 0; i < 30 * 60; ++i) {
         nobody.update(kFrame);
-        far.update(kFrame, Vec3{0, -40, 0});  // under the ground: never seen
+        far.update(kFrame, {Vec3{0, -40, 0}});  // under the ground: never seen
         CHECK(nobody.gunshots().empty() && far.gunshots().empty());
     }
 }

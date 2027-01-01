@@ -78,7 +78,7 @@ void Debris::follow(const Game& game, float dt) {
     for (const Hit& hit : game.stray()) add_hit(game, hit, 0.6f);
     for (const Gunshot& shot : game.gunfire()) add_tracer(shot);
     for (const Wreckage::Break& one : game.wreckage().news()) break_fragile(game, one);
-    for (const Vec3& place : game.grenades().blasts()) blow_up(game, place);
+    for (const Vec3& place : game.blasts()) blow_up(game, place);
     if (pieces_.size() > kMost) pieces_.erase(pieces_.begin(), pieces_.end() - kMost);
 }
 

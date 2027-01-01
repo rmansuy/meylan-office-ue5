@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <limits>
 #include <numbers>
 #include <stdexcept>
 #include <utility>
@@ -57,6 +58,8 @@ constexpr float kNerves = 2.0f;         // seconds between two covers
 constexpr float kOut = 1.0f;            // seconds out of it without seeing the player, before leaving
 constexpr float kFireBack = 0.25f;      // seconds, for the ones who are hit
 constexpr float kBlind = 0.5f;          // how often they shoot where the player has just hidden
+constexpr float kUnseen = 60.0f;        // metres: a player behind a wall matters as much as another one so much further
+constexpr float kGrudge = 3.0f;         // seconds against the one who wounds them
 constexpr float kAlarm = 18.0f;         // metres: they hear the shots of the player
 constexpr float kStoreys = 3.0f;        // a storey between muffles it: so many times further
 constexpr float kHunters = 0.6f;        // how many of them come and see
@@ -147,7 +150,7 @@ void Mission::restart() {
     to_lolo_ = ground_->places[0].distances;
     to_lolo_point_ = ground_->home;
     to_lolo_age_ = known_ = look_ = 0;
-    player_.reset();
+    players_.clear();
     player_seen_.reset();
     to_player_.clear();
     to_player_point_ = -1;
@@ -172,10 +175,32 @@ int Mission::hackers_left() const {
                                                      [](const Hacker& h) { return h.alive(); }));
 }
 
-void Mission::update(float dt, std::optional<Vec3> player) {
+std::optional<Vec3> Mission::player(int number) const {
+    return number >= 0 && number < static_cast<int>(players_.size()) ? players_[static_cast<std::size_t>(number)] : std::nullopt;
+}
+
+// The closest one, but rather one that they see.
+void Mission::choose_opponent(Hacker& hacker, float dt) {
+    hacker.choosing -= dt;
+    if (opponent(hacker) && hacker.choosing > 0) return;
+    hacker.choosing = kLooking;
+    const auto there = std::count_if(players_.begin(), players_.end(), [](const auto& one) { return one.has_value(); });
+    hacker.against = -1;
+    float closest = std::numeric_limits<float>::infinity();
+    for (int i = 0; i < static_cast<int>(players_.size()); ++i) {
+        const auto one = player(i);
+        if (!one) continue;
+        Vec3 way = *one - hacker.body.feet();
+        way.y *= kStoreys;
+        const float away = length(way) + (there > 1 && !sees(hacker, *one + Vec3{0, kChest, 0}, kSight) ? kUnseen : 0);
+        if (away < closest) closest = away, hacker.against = i;
+    }
+}
+
+void Mission::update(float dt, const Players& players) {
     gunshots_.clear();
-    player_ = player;
-    if (!player) player_seen_.reset();
+    players_ = players;
+    if (std::none_of(players.begin(), players.end(), [](const auto& one) { return one.has_value(); })) player_seen_.reset();
     to_player_age_ += dt;
     truck_.update(dt);  // it also leaves with Lolo, after the end
     if (state_ != State::Playing) return;
@@ -195,6 +220,8 @@ void Mission::update(float dt, std::optional<Vec3> player) {
         hacker.hurt = std::max(0.0f, hacker.hurt - 5 * dt);
         hacker.flash = std::max(0.0f, hacker.flash - dt / kFlashTime);
         hacker.stunned = std::max(0.0f, hacker.stunned - dt);
+        choose_opponent(hacker, dt);
+        const std::optional<Vec3> player = opponent(hacker);
         if (!player) {
             hacker.aiming = 0;
             hacker.bullets = 0;
@@ -344,7 +371,7 @@ void Mission::pull_trigger(Hacker& hacker) {
 
 void Mission::notice_player(Vec3 place) { player_seen_ = place; }
 
-void Mission::hear_shot(Vec3 from) {
+void Mission::hear_shot(Vec3 from, int shooter) {
     if (state_ != State::Playing) return;
     bool heard = false;
     for (Hacker& hacker : hackers_) {
@@ -355,16 +382,17 @@ void Mission::hear_shot(Vec3 from) {
         heard = true;
         if (hacker.tactic == Hacker::Tactic::None && dice_.chance(kHunters)) hacker.hunting = kHunt;
     }
-    if (heard && player_) notice_player(*player_);
+    if (const auto one = player(shooter); heard && one) notice_player(*one);
 }
 
 void Mission::take_cover(Hacker& hacker) {
-    if (!player_ || kidnapper() || hacker.unhurried > 0 || hacker.carries_lolo || hacker.tactic != Hacker::Tactic::None) return;
+    const std::optional<Vec3> player = opponent(hacker);
+    if (!player || kidnapper() || hacker.unhurried > 0 || hacker.carries_lolo || hacker.tactic != Hacker::Tactic::None) return;
     std::vector<Vec3> taken;
     for (const Hacker& other : hackers_)
         if (&other != &hacker && other.alive() && other.tactic != Hacker::Tactic::None)
             taken.push_back(ground_->grid.position(other.path.empty() ? other.body.point() : other.path.front()));
-    const auto cover = Cover::find(ground_->grid, ground_->walls, hacker.body.point(), *player_ + Vec3{0, kEyes, 0}, hacker.spec().size, taken, dice_);
+    const auto cover = Cover::find(ground_->grid, ground_->walls, hacker.body.point(), *player + Vec3{0, kEyes, 0}, hacker.spec().size, taken, dice_);
     hacker.unhurried = kNerves;
     if (!cover) return;
     hacker.tactic = Hacker::Tactic::ToCover;
@@ -474,7 +502,7 @@ void Mission::guard(Hacker& hacker, const Hacker& carrier, float dt) {
             if (before) taken.push_back(other.path.empty() ? other.body.point() : other.path.front());
         }
         hacker.shields = rank == 0 && hacker.kind != HackerKind::Boss;
-        if (player_ && sees(hacker, *player_ + Vec3{0, kChest, 0}, kSight)) notice_player(*player_);
+        if (const auto player = opponent(hacker); player && sees(hacker, *player + Vec3{0, kChest, 0}, kSight)) notice_player(*player);
         // Where the kidnapper will be when they get there.
         const Vec3 ahead = Vec3{std::sin(carrier.body.yaw()), 0, -std::cos(carrier.body.yaw())} * (carrier.spec().carrying * kRegroup);
         hacker.path = Escort::way(grid, hacker.body.point(), carrier.body, Escort::place(carrier.body, rank, player_seen_) + ahead, taken);
@@ -574,7 +602,7 @@ void Mission::search(Hacker& hacker, float dt) {
     look_into(hacker, next);
 }
 
-std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_distance, const Damage& damage) {
+std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_distance, const Damage& damage, int shooter) {
     if (state_ != State::Playing) return std::nullopt;
     Hacker* hit = nullptr;
     bool in_head = false;
@@ -595,17 +623,17 @@ std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_dista
         }
     }
     if (!hit) return std::nullopt;
-    wound(*hit, damage.at(nearest, in_head), in_head && damage.severs);
+    wound(*hit, damage.at(nearest, in_head), in_head && damage.severs, shooter);
     return nearest;
 }
 
-void Mission::hurt(int number, int damage, bool headless) {
+void Mission::hurt(int number, int damage, bool headless, int shooter) {
     if (state_ != State::Playing) return;
     const auto found = std::find_if(hackers_.begin(), hackers_.end(), [&](const Hacker& hacker) { return hacker.number == number; });
-    if (found != hackers_.end() && found->alive()) wound(*found, damage, headless);
+    if (found != hackers_.end() && found->alive()) wound(*found, damage, headless, shooter);
 }
 
-void Mission::wound(Hacker& hacker, int damage, bool headless) {
+void Mission::wound(Hacker& hacker, int damage, bool headless, int shooter) {
     hacker.hurt = 1;
     if (hacker.kind != HackerKind::Boss) hacker.aiming = 0;  // they must aim again
     hacker.health = std::max(0, hacker.health - damage);
@@ -616,8 +644,11 @@ void Mission::wound(Hacker& hacker, int damage, bool headless) {
         hacker.grabbing = 0;
         hacker.stunned = kDropped;
     }
-    if (!hacker.alive() || !player_) return;
-    notice_player(*player_);
+    const std::optional<Vec3> by = player(shooter);
+    if (!hacker.alive() || !by) return;
+    notice_player(*by);
+    hacker.against = shooter;  // and not another one for a while
+    hacker.choosing = kGrudge;
     hacker.ready = std::min(hacker.ready, kFireBack);
     if (hacker.tactic == Hacker::Tactic::None && dice_.chance(hacker.spec().careful)) take_cover(hacker);
 }

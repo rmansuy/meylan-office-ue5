@@ -75,7 +75,7 @@ void hackers_fight() {
         std::map<int, Tactic> before;
         std::set<int> covered, hunting;
         for (int i = 0; i < 30 * 70 && mission.state() == Mission::State::Playing; ++i) {
-            mission.update(kFrame, kLanding);
+            mission.update(kFrame, {kLanding});
             if (i % 45 == 0) mission.hear_shot(kLanding + Vec3{0, 1.6f, 0});
             for (const Gunshot& shot : mission.gunshots()) after_cover += covered.contains(shot.hacker);
             for (std::size_t h = 0; h < mission.hackers().size(); ++h) {
@@ -171,7 +171,7 @@ void hackers_protect_the_kidnapper() {
             const Vec3 chest = carrier->body.feet() + Vec3{0, 1.2f, 0};
             const Vec3 player = carrier->body.feet() + Vec3{std::sin(static_cast<float>(seed)), 0, std::cos(static_cast<float>(seed))} * 8.0f;
             const Vec3 eyes = player + Vec3{0, 1.65f, 0};
-            mission.update(kFrame, player);
+            mission.update(kFrame, {player});
             shots += static_cast<int>(mission.gunshots().size());
             carrier = mission.kidnapper();
             if (!carrier || since < 4) continue;  // the time to come
