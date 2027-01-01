@@ -27,11 +27,14 @@ public:
 
 	// How much of the window is drawn, in percents, to have this many lines; 0 lines for all.
 	static float ScreenPercentage(int32 Lines, double WindowHeight);
+	// Whether the game lost the keys or the mouse while it is played, and can take them: another application may be in front.
+	static bool IsLost(bool bMenu, bool bFront, bool bKeys, bool bMouse) { return !bMenu && bFront && !(bKeys && bMouse); }
 
 private:
 	Menu::Action ReadKeys(const APlayerController& Player);
 	void TypeAddress(const APlayerController& Player);
 	void GiveMouse(APlayerController& Player);  // to the menu, or back to the game
+	void KeepMouse(APlayerController& Player, float Seconds);  // in the game: the window lets it go when it comes in front
 	void Apply();
 	void ApplyImage();
 	void PlayMusic(float Seconds);
@@ -44,6 +47,7 @@ private:
 	Settings Applied;
 	TOptional<bool> bGiven;       // the mouse is with the menu
 	bool bHeld = false;           // the button is still down since the menu closed
+	float SinceTaken = 0;         // seconds since the game took the mouse
 	float Settling = 0;           // seconds before the mouse turns the head again
 	int32 Sliding = -1;           // the line whose bar the mouse holds
 	FVector2D Mouse{-1, -1};      // where it was

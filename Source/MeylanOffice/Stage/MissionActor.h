@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Stage/MouseCheck.h"
 #include "Stage/ScreenTour.h"
 #include "game/blood.h"
 #include "game/daylight.h"
@@ -107,6 +108,7 @@ private:
 	Blood Spilt;
 	Daylight Day;
 	FScreenTour Tour;
+	FMouseCheck MouseCheck;
 	Ride Shown;  // during a tour
 	float SkyTime = 0;
 	float TitleTime = 0;  // seconds since the first screen came

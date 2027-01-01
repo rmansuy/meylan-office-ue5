@@ -1,12 +1,13 @@
 #!/bin/bash
-# Runs the unit tests. Usage: tools/test.sh [rules] [unreal]    both without argument
+# Runs the tests. Usage: tools/test.sh [rules] [unreal] [window]    all without argument
 #   rules    the rules of the game, alone: a few seconds
 #   unreal   what shows them with Unreal, without a window: about a minute
+#   window   the real game for 20 seconds: the keys and the mouse must come back when it loses them. Touch nothing meanwhile
 set -euo pipefail
 cd "$(dirname "$0")/.."
 project="$PWD"
 engine="${UNREAL_ENGINE:-/Users/Shared/Epic Games/UE_5.9}"
-what="${*:-rules unreal}"
+what="${*:-rules unreal window}"
 
 if [[ " $what " == *" rules "* ]]; then
 	mkdir -p Intermediate/Tests
@@ -27,4 +28,12 @@ if [[ " $what " == *" unreal "* ]]; then
 	expected=$(grep -h "^IMPLEMENT_SIMPLE_AUTOMATION_TEST" Source/MeylanOffice/Tests/*.cpp | wc -l | tr -d ' ')
 	echo "Unreal: $passed of $expected tests passed (log: $log)"
 	[ "$passed" = "$expected" ]
+fi
+
+if [[ " $what " == *" window "* ]]; then
+	log="$(mktemp)"
+	"$engine/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$project/MeylanOffice.uproject" -game -windowed \
+		-ResX=960 -ResY=540 -nosplash -nosound -stdout -FullStdOutLogOutput -MeylanMouseCheck > "$log" 2>&1 || true
+	grep -o "Mouse check: .*" "$log" || echo "Mouse check: nothing was written (log: $log)"
+	grep -q "Mouse check: all good" "$log"
 fi

@@ -17,6 +17,8 @@
 
 namespace
 {
+constexpr float Settle = 0.15f;   // seconds: the pointer jumps when it is hidden
+constexpr float TakeAgain = 0.25f;  // seconds between two tries
 constexpr float Fade = 1.5f;  // seconds for the music to come or go
 constexpr int32 WindowWidth = 1600, WindowHeight = 900;  // when it is not the full screen
 }
@@ -39,11 +41,17 @@ Menu::Action UMenuDesk::Tick(APlayerController& Player, float Seconds)
 	if (IsOpen()) Done = ReadKeys(Player);
 	else if (Player.WasInputKeyJustPressed(EKeys::Escape) || Player.WasInputKeyJustPressed(EKeys::P)) Shown.open(Menu::Page::Pause);
 
+#if PLATFORM_MAC
+	// macOS may show the window without giving it the keys, which then go to another application.
+	if (bWasOpen && (!IsOpen() || Done != Menu::Action::None) && !FPlatformApplicationMisc::IsThisApplicationForeground()) FPlatformApplicationMisc::ActivateApplication();
+#endif
+
 	const bool bDown = Player.IsInputKeyDown(EKeys::LeftMouseButton);
 	Settling = FMath::Max(0.0f, Settling - Seconds);
-	if (bWasOpen && !IsOpen()) bHeld = bDown, Settling = 0.15f;
+	if (bWasOpen && !IsOpen()) bHeld = bDown, Settling = Settle;
 	bHeld = bHeld && bDown;
 	if (!bGiven.IsSet() || *bGiven != IsOpen()) GiveMouse(Player);
+	else KeepMouse(Player, Seconds);
 	if (!(Applied == Shown.settings())) Apply();
 	ApplyImage();
 	PlayMusic(Seconds);
@@ -112,8 +120,19 @@ void UMenuDesk::TypeAddress(const APlayerController& Player)
 	for (const TCHAR Letter : Copied.Left(64)) Shown.type(Letter < 128 ? static_cast<char>(Letter) : ' ');
 }
 
+void UMenuDesk::KeepMouse(APlayerController& Player, float Seconds)
+{
+	SinceTaken += Seconds;
+	const UGameViewportClient* Window = GetWorld()->GetGameViewport();
+	const TSharedPtr<SViewport> Widget = Window ? Window->GetGameViewportWidget() : nullptr;
+	if (!Widget || SinceTaken < TakeAgain || !IsLost(IsOpen(), FPlatformApplicationMisc::IsThisApplicationForeground(), Widget->HasAnyUserFocus().IsSet(), Widget->HasMouseCapture())) return;
+	GiveMouse(Player);
+	Settling = Settle;
+}
+
 void UMenuDesk::GiveMouse(APlayerController& Player)
 {
+	SinceTaken = 0;
 	bGiven = IsOpen();
 	Player.SetShowMouseCursor(*bGiven);
 	if (*bGiven)
