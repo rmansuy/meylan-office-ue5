@@ -1,12 +1,12 @@
 #pragma once
 
-#include <optional>
 #include <vector>
 
 #include "core/mat4.h"
 #include "game/box.h"
 #include "game/hacker_spec.h"
 #include "game/lolo.h"
+#include "looks/head_model.h"
 
 // What the characters wear on the head and on the chest, as boxes with round edges, looking towards -Z
 // with the feet at 0. Their bodies are in Content/Characters/People.
@@ -20,8 +20,8 @@ public:
 
     const std::vector<Box>& boxes() const { return boxes_; }
     const std::vector<Box>& chest() const { return chest_; }
-    // The head whose front shows the picture of the face, if there is one.
-    const std::optional<Box>& face() const { return face_; }
+    // The head that shows the picture of the face; none for the ones who keep the head of their body.
+    const std::vector<HeadModel::Corner>* head() const { return head_; }
 
 private:
     void add(Vec3 center, Vec3 size, Vec3 color, Surface surface = {}, float round = 0);  // round: radius of the edges
@@ -31,5 +31,5 @@ private:
     void dress_boss();
 
     std::vector<Box> boxes_, chest_;
-    std::optional<Box> face_;
+    const std::vector<HeadModel::Corner>* head_ = nullptr;
 };
