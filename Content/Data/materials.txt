@@ -31,6 +31,7 @@ concrete   0.66 0.66 0.68 rough=0.80 relief=paint
 # Furniture
 metal_round 0.38 0.40 0.44 rough=0.50 metal=0.4 shape=cylinder
 dark_round  0.10 0.11 0.13 rough=0.30 shape=cylinder
+keyboard    0.10 0.11 0.13 rough=0.45
 seat       0.13 0.20 0.34 rough=0.90 round=0.03
 sofa       0.80 0.42 0.20 rough=0.90 round=0.06
 white      0.90 0.90 0.90 rough=0.35

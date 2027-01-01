@@ -263,8 +263,10 @@ takes a picture of each view in `Saved/Tour` and writes how long it takes to dra
   [Zander Noriega](https://opengameart.org/users/zander-noriega), under the CC-BY 3.0 licence.
   The music of the end is "Serenade Guitar" by [Pro Sensory](https://opengameart.org/content/serenade-guitar), in the public domain (CC0).
 - `Import/furniture`, `Import/trees`, and four pictures of `Import/surfaces`: mostly from Poly Haven, in the public domain (CC0). The list is in their `LICENSE.txt`.
+  The screens are by [Sousinho](https://sketchfab.com/sousinho) and the server racks by [Spellkaze](https://sketchfab.com/Spellkaze), under the CC-BY 4.0 licence.
 - `Import/cars`: based on ["Generic passenger car pack"](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5)
   by [Comrade1280](https://sketchfab.com/comrade1280), under the [CC-BY 4.0](http://creativecommons.org/licenses/by/4.0/) licence, with other colors.
+  The truck is by [Daniel Zhabotinsky](https://sketchfab.com/DanielZhabotinsky), under the same licence.
 - `Content/Data/models`: from the Furniture Kit of Kenney, in the public domain (CC0).
 - `Import/arsenal`: the weapons, by [javadbayat](https://sketchfab.com/javadbayat), [8sianDude](https://sketchfab.com/haoliu95), [Nik Vega](https://sketchfab.com/nik_vega),
   [Everton Bohnenberger](https://sketchfab.com/BOHNEN) and [FJH](https://sketchfab.com/FJH), under the [CC-BY 4.0](http://creativecommons.org/licenses/by/4.0/) licence. They were changed a little: see `LICENSE.txt`.

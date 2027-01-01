@@ -7,7 +7,7 @@ constexpr float kLeaning = 0.2f;   // radians
 
 }  // namespace
 
-AxeModel::AxeModel(Owner owner, const Mat4& placement) : parts_{{placement, owner == Owner::Lolo ? "axe_blue/SM_axe_blue" : "axe/SM_axe"}} {}
+AxeModel::AxeModel(Owner owner, const Mat4& placement) : parts_{{placement, owner == Owner::Lolo ? "Arsenal/axe_blue/SM_axe_blue" : "Arsenal/axe/SM_axe"}} {}
 
 AxeModel AxeModel::leaning(Owner owner, const AxePlace& place) {
     constexpr float kAside = 1.5707963f;  // the blade along the wall

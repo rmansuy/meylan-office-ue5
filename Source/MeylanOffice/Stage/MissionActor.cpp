@@ -209,7 +209,9 @@ void AMissionActor::ShowVehicles()
 	USurfaceLibrary& Surfaces = Office->GetSurfaces();
 	const Mission* Story = Rules->mission();
 	const bool bTruck = Story && Story->truck().state() != ::Truck::State::Away;
-	Truck->Show(bTruck ? TruckModel(Story->truck()).parts() : std::vector<TruckModel::Part>(), Surfaces);
+	const TruckModel Theirs(bTruck ? Story->truck() : ::Truck());
+	Truck->Show(bTruck ? Theirs.parts() : std::vector<TruckModel::Part>(), Surfaces);
+	Truck->Show(bTruck ? Theirs.meshes() : std::vector<MeshPart>());
 	const Arrival& Coming = Rules->arrival();
 	Helicopter->Show(Coming.helicopter_here() ? HelicopterModel(Coming).parts() : std::vector<HelicopterModel::Part>(), Surfaces);
 	Parachute->Show(ParachuteModel(Coming, Rules->feet()).parts(), Surfaces);

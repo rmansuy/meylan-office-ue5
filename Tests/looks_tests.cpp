@@ -1,6 +1,8 @@
 // What is drawn: matrices, weapon, heads, vehicles.
 
 #include <cmath>
+#include <filesystem>
+#include <string>
 
 #include "core/mat4.h"
 #include "game/game.h"
@@ -46,17 +48,10 @@ void matrices_move_points() {
 void truck_stays_in_its_room(const Truck& truck) {
     const TruckModel model(truck);
     const Vec3 size = Truck::kSize;
-    std::size_t corners = 0;
-    for (const TruckModel::Part& part : model.parts()) {
-        CHECK(!part.boxes.empty() || part.triangles);
-        if (!part.triangles) continue;
-        for (const ModelVertex& v : *part.triangles) {
-            ++corners;
-            CHECK(std::abs(dot(v.normal, v.normal) - 1) < 0.01f);
-            CHECK(std::abs(v.position.x) < size.x / 2 && std::abs(v.position.z) <= size.z / 2 && v.position.y < size.y);
-        }
-    }
-    CHECK(corners > 5000);
+    for (const TruckModel::Part& part : model.parts())
+        for (const Box& box : part.boxes) CHECK(box.max.x < size.x / 2 + 0.01f && box.min.x > -size.x / 2 - 0.01f && box.max.z < size.z / 2 && box.min.z > -size.z / 2 && box.max.y < size.y);
+    CHECK(model.meshes().size() == 7);  // the body, two doors and four wheels
+    for (const MeshPart& part : model.meshes()) CHECK(std::filesystem::exists("Content/" + std::string(part.mesh) + ".uasset"));
 }
 
 // The player stands on the right skid, with nothing in front of the eyes.

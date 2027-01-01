@@ -41,10 +41,16 @@ Label label_from(const MapEntity& entity) {
 
 // Around the blocks of the entity, its front turned to "angle" (0, 90, 180 or 270: east, north, west or
 // south). A "height" replaces the one of the blocks.
+// What a model does not replace: what is lit, on a screen or a server, and the keyboard in front of it.
+bool beside_model(const std::string& material, const Materials& materials) { return material == "keyboard" || materials.find(material).surface.glow != Glow::None; }
+
 ModelPlace place_of(const std::string& name, const MapEntity& entity, const Materials& materials) {
-    if (entity.blocks.empty()) throw std::runtime_error("\"" + name + "\" needs blocks: they are what is solid");
-    Vec3 low = entity.blocks[0].min, high = entity.blocks[0].max;
+    std::vector<MapBlock> replaced;
     for (const MapBlock& block : entity.blocks)
+        if (!beside_model(block.material, materials)) replaced.push_back(block);
+    if (replaced.empty()) throw std::runtime_error("\"" + name + "\" needs blocks: they are what is solid");
+    Vec3 low = replaced[0].min, high = replaced[0].max;
+    for (const MapBlock& block : replaced)
         for (int axis = 0; axis < 3; ++axis) {
             low[axis] = std::min(low[axis], block.min[axis]);
             high[axis] = std::max(high[axis], block.max[axis]);
@@ -61,7 +67,7 @@ ModelPlace place_of(const std::string& name, const MapEntity& entity, const Mate
     place.base = {(low.x + high.x) / 2, low.y, (low.z + high.z) / 2};
     place.size = quarters % 2 == 1 ? Vec3{room.z, room.y, room.x} : room;
     place.yaw = static_cast<float>(quarters) * 1.5707963f;
-    place.color = materials.find(entity.blocks[0].material).color;
+    place.color = materials.find(replaced[0].material).color;
     return place;
 }
 
@@ -94,7 +100,7 @@ void add_model(Level& level, const Model& model, const MapEntity& entity, const 
 
 // Things that only have a fine model, those of the engine: nothing else can be drawn in their place.
 bool only_fine(const std::string& model) {
-    static const std::set<std::string> kNames{"clock", "camera", "extinguisher", "stationery", "drawers"};
+    static const std::set<std::string> kNames{"clock", "camera", "extinguisher", "stationery", "drawers", "monitor", "serverRack"};
     return kNames.contains(model);
 }
 
@@ -183,7 +189,7 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             if (material.shape == Shape::Round) bevel = Box{block.min, block.max, material.color}.rounded(material.round).bevel;
             else if (material.shape == Shape::Box && kind == "furniture") bevel = std::min(kBevel, thinnest / 4);
             boxes.push_back({block.min, block.max, material.color, material.tiled, material.surface, material.glass,
-                             material.panels, bevel, material.shape, !model.empty() || !looks.empty()});
+                             material.panels, bevel, material.shape, (!model.empty() && !beside_model(block.material, materials)) || !looks.empty()});
         }
         if ((kind == "furniture" || kind == "scenery") && boxes.size() > first) {
             if (const auto breaks = Fragile::kind_of(kind == "furniture", model, names))
