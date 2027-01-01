@@ -193,9 +193,9 @@ void AMissionActor::ShowVehicles()
 void AMissionActor::ShowAxes()
 {
 	std::vector<AxeModel::Part> Parts;
-	const auto Add = [&](AxeModel::Owner Owner, const std::optional<AxePlace>& Place, bool bTaken) {
+	const auto Add = [&](AxeModel::Owner Whose, const std::optional<AxePlace>& Place, bool bTaken) {
 		if (!Place || bTaken) return;
-		const AxeModel Waiting = AxeModel::leaning(Owner, *Place);
+		const AxeModel Waiting = AxeModel::leaning(Whose, *Place);
 		Parts.insert(Parts.end(), Waiting.parts().begin(), Waiting.parts().end());
 	};
 	const Level& Place = Rules->level();
