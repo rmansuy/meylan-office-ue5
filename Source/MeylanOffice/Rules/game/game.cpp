@@ -63,6 +63,7 @@ void Game::restart() {
     stray_.clear();
     gunfire_.clear();
     health_ = {};
+    ride_ = Ride(level_);
     fallen_ = 0;
     if (!broken_.empty()) solids_ = level_.solids();
     broken_.clear();
@@ -99,7 +100,9 @@ void Game::update(const Controls& asked, float dt) {
     // After a long pause (window dragged...), a big step would go through the walls.
     dt = std::min(dt, 1.0f / 30);
     if (!won() && !lost()) elapsed_ += dt;
+    if (won()) ride_.update(dt);
     Controls controls = asked;
+    if (ride_.on()) controls = {};  // the player is on the motorbike
     if (health_.down()) {  // only the eyes move, and the hackers go on without the player
         controls = {};
         controls.turn = asked.turn;

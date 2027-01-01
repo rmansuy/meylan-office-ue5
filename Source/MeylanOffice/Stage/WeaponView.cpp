@@ -10,6 +10,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Stage/CharacterView.h"
 #include "Stage/PartsView.h"
 #include "Stage/Units.h"
 #include "looks/axe_model.h"
@@ -51,14 +52,7 @@ void UWeaponView::Make()
 	HoldPistol = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Mannequins/Anims/Pistol/MF_Pistol_Idle_ADS.MF_Pistol_Idle_ADS"));
 	HoldRifle = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Mannequins/Anims/Rifle/MF_Rifle_Idle_ADS.MF_Rifle_Idle_ADS"));
 	for (const TCHAR* Bone : {TEXT("neck_01"), TEXT("thigh_l"), TEXT("thigh_r")}) Arms->HideBoneByName(Bone, PBO_None);
-	for (int32 I = 0; I < Arms->GetNumMaterials(); ++I)
-		if (UMaterialInstanceDynamic* Material = Arms->CreateDynamicMaterialInstance(I))
-		{
-			Material->SetVectorParameterValue(TEXT("Paint Tint"), FLinearColor(0.035f, 0.045f, 0.06f));
-			Material->SetVectorParameterValue(TEXT("LogoTint"), FLinearColor::Black);
-			Material->SetScalarParameterValue(TEXT("MetalPaintRoughness"), 0.7f);
-			Material->SetScalarParameterValue(TEXT("MetalPaintMetallic"), 0);
-		}
+	UCharacterView::PaintPlayer(*Arms);
 
 	Pistol = NewObject<UPoseableMeshComponent>(Owner, NAME_None, RF_Transient);
 	Pistol->SetSkinnedAssetAndUpdate(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Weapons/Pistol/Meshes/SKM_Pistol.SKM_Pistol")));

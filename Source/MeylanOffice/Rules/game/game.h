@@ -18,6 +18,7 @@
 #include "game/hit.h"
 #include "game/level.h"
 #include "game/mission.h"
+#include "game/ride.h"
 #include "game/weapon_motion.h"
 
 // What the player asks for during one frame.
@@ -65,6 +66,7 @@ public:
     const Arrival& arrival() const { return arrival_; }
     const Mission* mission() const { return mission_ ? &*mission_ : nullptr; }
     bool won() const;
+    const Ride& ride() const { return ride_; }  // once the game is won
     bool lost() const;
     float elapsed() const { return elapsed_; }  // stops at the end of the game
 
@@ -103,6 +105,7 @@ private:
     std::vector<Hit> impacts_, hits_, stray_;
     std::vector<Gunshot> gunfire_;
     Health health_;
+    Ride ride_;
     Difficulty difficulty_ = Difficulty::Normal;
     float fallen_ = 0;  // 0 standing, 1 on the floor
     Vec3 feet_;

@@ -25,7 +25,7 @@ MusicDirector::Mood MusicDirector::follow(const Game& game, float dt) {
     if (game.elapsed() < elapsed_) *this = {};  // a new game
     const Mission* mission = game.mission();
     if (!mission || mission->state() != Mission::State::Playing || game.health().down()) {
-        mood_ = Mood::Calm;
+        mood_ = game.ride().coming() ? Mood::Ending : Mood::Calm;
     } else {
         quiet_ = fighting(game, shots_, wounds_) ? 0 : quiet_ + dt;
         const bool calm = mood_ == Mood::Calm ? quiet_ > 0 : quiet_ > kLasts;

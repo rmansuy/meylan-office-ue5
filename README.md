@@ -62,7 +62,8 @@ It is heard, and so are the feet of who walks in it: listen for the hackers. It 
 ### The night
 
 The game begins in the afternoon, and each wave comes later: the sun goes down, and the last wave fights at dusk, under
-the moon. It is never black before the end. See `daylight.cpp`; `SkyView.cpp` shows it.
+the moon. Once the game is won, the player and Lolo leave on a motorbike
+(`ride.cpp`), and the night is black, with a full moon. See `daylight.cpp`; `SkyView.cpp` shows it.
 
 ### Hackers
 
@@ -181,6 +182,7 @@ To check the pictures without playing,
 takes a picture of each view in `Saved/Tour` and writes how long it takes to draw (see `ScreenTour.h`).
 `-MeylanMenu=title`, `pause` or `options` shows that page of the menu.
 `-MeylanNight=0.8` shows another time, from 0, the afternoon, to 1, the middle of the night.
+`-MeylanRide=6` shows the end of a game that is won, 6 seconds after the motorbike is seen.
 
 ## Folders
 
@@ -200,6 +202,7 @@ takes a picture of each view in `Saved/Tour` and writes how long it takes to dra
   The list is in their `LICENSE.txt`.
 - `Import/music`: parts of "The Recon Mission", "Fight Them Until We Can't" and "Dragged Through Hellfire", by
   [Zander Noriega](https://opengameart.org/users/zander-noriega), under the CC-BY 3.0 licence.
+  The music of the end is "Serenade Guitar" by [Pro Sensory](https://opengameart.org/content/serenade-guitar), in the public domain (CC0).
 - `Import/furniture`, `Import/trees`: mostly from Poly Haven, in the public domain (CC0). The list is in their `LICENSE.txt`.
 - `Content/Data/models`: from the Furniture Kit of Kenney, in the public domain (CC0).
 - `Content/Vehicles`, `Content/Weapons`: the car and the pistol that come with Unreal Engine, under the licence of Epic.

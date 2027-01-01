@@ -26,6 +26,8 @@ public:
 
 	void DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces);
 	void Arm(WeaponKind Kind, USurfaceLibrary& Surfaces);  // after DressHacker
+	void DressPlayer(USurfaceLibrary& Surfaces);  // seen from outside: a helmet on the body of the arms
+	static void PaintPlayer(USkeletalMeshComponent& Player);  // the dark clothes of the player
 	void DressLolo(USurfaceLibrary& Surfaces);  // with the picture of the face
 
 	void Show(const Hacker& Who, float Seconds);

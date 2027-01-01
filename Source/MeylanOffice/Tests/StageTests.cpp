@@ -25,6 +25,8 @@
 #include "Stage/OutdoorLibrary.h"
 #include "Stage/OfficeActor.h"
 #include "Stage/PartsView.h"
+#include "Stage/RideView.h"
+#include "Stage/RiderView.h"
 #include "Stage/SkyView.h"
 #include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
@@ -330,6 +332,50 @@ bool FGrenadeTest::RunTest(const FString&)
 	Thrown.update(Floor, 1.0f / 60);
 	for (int32 I = 0; I < 30; ++I) Shown();
 	TestEqual(TEXT("that goes away"), View->GetLight(), 0.0f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRideTest, "Meylan.Stage.Ride", Flags)
+bool FRideTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	URideView* View = AddTo<URideView>(*Office);
+	Ride Now(Office->GetLevel());
+	View->Show(Now, Office->GetSurfaces());
+	TestEqual(TEXT("nothing before the victory"), View->GetNumChildrenComponents(), 0);
+	Now.update(Ride::kMessage + 1);
+	View->Show(Now, Office->GetSurfaces());
+
+	const FTransform Motorbike = FUnits::Transform(MotorbikeModel::place(Now));
+	TArray<USceneComponent*> Parts;
+	View->GetChildrenComponents(true, Parts);
+	int32 Riders = 0;
+	for (USceneComponent* Part : Parts)
+	{
+		URiderView* Rider = Cast<URiderView>(Part);
+		if (!Rider) continue;
+		const bool bLolo = Rider->GetBoneIndex(TEXT("Bip01-Head")) != INDEX_NONE;
+		const MotorbikeModel::Seat& Seat = bLolo ? MotorbikeModel::back() : MotorbikeModel::front();
+		const auto Away = [&](const TCHAR* Bone, Vec3 From) { return FVector::Dist(Rider->GetBoneLocationByName(Bone, EBoneSpaces::WorldSpace), Motorbike.TransformPosition(FUnits::Place(From))); };
+		const FString Who = bLolo ? TEXT("Lolo: ") : TEXT("the player: ");
+		TestTrue(Who + TEXT("sits"), Away(bLolo ? TEXT("Bip01-Pelvis") : TEXT("pelvis"), Seat.hips) < 1);
+		TestTrue(Who + TEXT("the right hand"), Away(bLolo ? TEXT("Bip01-R-Hand") : TEXT("hand_r"), Seat.hand) < 8);
+		TestTrue(Who + TEXT("the left hand"), Away(bLolo ? TEXT("Bip01-L-Hand") : TEXT("hand_l"), {-Seat.hand.x, Seat.hand.y, Seat.hand.z}) < 8);
+		TestTrue(Who + TEXT("the right foot"), Away(bLolo ? TEXT("Bip01-R-Foot") : TEXT("foot_r"), Seat.foot) < 16);
+		Rider->RefreshBoneTransforms();
+		TArray<USceneComponent*> Worn;
+		Rider->GetChildrenComponents(true, Worn);
+		for (USceneComponent* One : Worn)
+			if (One->IsA<UProceduralMeshComponent>() && One->GetAttachSocketName() == (bLolo ? TEXT("Bip01-Head") : TEXT("head")))
+			{
+				One->UpdateComponentToWorld();
+				const FVector Head = Rider->GetBoneLocationByName(bLolo ? TEXT("Bip01-Head") : TEXT("head"), EBoneSpaces::WorldSpace);
+				TestTrue(Who + TEXT("something on the head"), FVector::Dist(One->Bounds.Origin, Head) < 25 && One->Bounds.SphereRadius > 15);
+			}
+		++Riders;
+	}
+	TestEqual(TEXT("two on the motorbike"), Riders, 2);
 	return true;
 }
 

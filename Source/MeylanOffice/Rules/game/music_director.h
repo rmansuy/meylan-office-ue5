@@ -2,10 +2,10 @@
 
 #include "game/game.h"
 
-// Decides which music goes with the fight: none while it is calm.
+// Decides which music goes with the fight: none while it is calm, a soft one at the end.
 class MusicDirector {
 public:
-    enum class Mood { Calm, Fight, Boss };
+    enum class Mood { Calm, Fight, Boss, Ending };
 
     // To call after each Game::update.
     Mood follow(const Game& game, float dt);

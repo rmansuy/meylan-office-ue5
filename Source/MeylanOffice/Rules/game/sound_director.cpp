@@ -28,7 +28,7 @@ constexpr float kClose = 12.0f;        // Lolo sees the hackers and stands up to
 
 }  // namespace
 
-bool SoundCue::signal() const { return name == "alarm" || name == "danger" || name == "won" || name == "lost"; }
+bool SoundCue::signal() const { return name == "alarm" || name == "danger" || name == "won" || name == "lost" || name == "ride"; }
 
 Vec3 SoundDirector::mouth(const Hacker& hacker) { return hacker.body.feet() + Vec3{0, 1.6f * hacker.spec().size, 0}; }
 
@@ -53,7 +53,8 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
     hear_grenades(game, cues);
     hear_pain(game, dt, cues);
     hear_steps(game, cues);
-    hear_vehicles(game, dt, cues);
+    if (!game.ride().on()) hear_vehicles(game, dt, cues);
+    if (game.ride().begins()) cues.push_back({"ride", {}, 1});
     if (game.arsenal().has(WeaponKind::Axe) && !has_axe_) cues.push_back({"hero_axe", {}, 1, false, true});
     if (game.mission()) {
         // One voice at a time: Lolo lets the player jump first.

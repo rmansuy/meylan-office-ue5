@@ -18,6 +18,7 @@ class AOfficeActor;
 class UBloodView;
 class UCharacterView;
 class UDebrisView;
+class URideView;
 class USkyView;
 class UGrenadeView;
 class UFloodView;
@@ -40,6 +41,7 @@ public:
 	virtual void Tick(float Seconds) override;
 
 	const UMenuDesk* GetDesk() const { return Desk; }
+	const Ride& GetRide() const { return Tour.GetRide() < 0 && Rules ? Rules->ride() : Shown; }  // the end, when it is won
 	const Game* GetGame() const { return Rules.get(); }
 	FString GetWords() const;  // what is being said
 
@@ -72,6 +74,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<USkyView> Sky;
 	UPROPERTY()
+	TObjectPtr<URideView> Leaving;
+	UPROPERTY()
 	TObjectPtr<UBloodView> Stains;
 	UPROPERTY()
 	TObjectPtr<UFloodView> Water;  // of the toilets
@@ -90,5 +94,6 @@ private:
 	Blood Spilt;
 	Daylight Day;
 	FScreenTour Tour;
+	Ride Shown;  // during a tour
 	float TitleTime = 0;  // seconds since the first screen came
 };
