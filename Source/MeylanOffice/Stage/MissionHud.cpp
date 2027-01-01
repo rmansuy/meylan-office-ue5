@@ -26,18 +26,19 @@ void AMissionHud::DrawHUD()
 	const Game* Now = nullptr;
 	const UMenuDesk* Desk = nullptr;
 	const Ride* Leaving = nullptr;
-	FString Words;
+	FString Words, News;
 	for (const AMissionActor* Actor : TActorRange<AMissionActor>(GetWorld()))
 	{
 		Now = Actor->GetGame();
 		Words = Actor->GetWords();
+		News = Actor->GetNews();
 		Desk = Actor->GetDesk();
 		Leaving = &Actor->GetRide();
 	}
 	if (!Now || !Canvas) return;
 	if (Desk && Desk->IsOpen())
 	{
-		FMenuView::Draw(*Canvas, Desk->GetMenu());
+		FMenuView::Draw(*Canvas, Desk->GetMenu(), News);
 		return;
 	}
 
@@ -58,6 +59,8 @@ void AMissionHud::DrawHUD()
 	DrawRect(Cross, Middle.X - Thin, Middle.Y - Long, Thin * 2, Long * 2);
 
 	DrawWords(Words);
+	if (!News.IsEmpty()) DrawLine(News, 0.97f, 0.03f, Orange);
+	DrawPlayers(*Now);
 
 	const Mission* Story = Now->mission();
 	if (!Story) return;
@@ -77,6 +80,16 @@ void AMissionHud::DrawHUD()
 	}
 	DrawMessages(*Now, *Story);
 	if (Leaving) DrawDark(Leaving->dark());
+}
+
+void AMissionHud::DrawPlayers(const Game& Now)
+{
+	for (int32 I = 0; I < static_cast<int32>(Now.players().size()); ++I)
+	{
+		const Player& Who = Now.players()[I];
+		if (&Who == &Now.me() || Who.gone()) continue;
+		DrawMarker(FString::Printf(TEXT("PLAYER %d%s"), I + 1, Who.down() ? TEXT("  DOWN") : TEXT("")), Who.feet() + Vec3{0, Who.down() ? 0.7f : 2.05f, 0}, 0.028f, Who.down() ? Red : Green);
+	}
 }
 
 void AMissionHud::DrawDark(float Dark)
@@ -110,7 +123,7 @@ void AMissionHud::DrawPickup(const Game& Now)
 {
 	static const TCHAR* const Names[] = {TEXT("FIRST AID KIT"), TEXT("AMMUNITION"), TEXT("BULLETPROOF VEST"), TEXT("GRENADES")};
 	static const TCHAR* const Given[] = {TEXT("HEALTH RESTORED"), TEXT("AMMUNITION FOUND"), TEXT("VEST ON"), TEXT("2 MORE GRENADES")};
-	if (const auto News = Now.pickups().news()) DrawLine(Given[static_cast<int32>(*News)], -0.45f, 0.045f, Green);
+	if (const auto News = Now.just_taken()) DrawLine(Given[static_cast<int32>(*News)], -0.45f, 0.045f, Green);
 	if (const auto Seen = Now.pickup_in_sight())
 	{
 		const PickupPlace& Item = Now.pickups().places()[*Seen];
@@ -208,7 +221,13 @@ TArray<FString> AMissionHud::Wrap(const FString& Text, int32 Longest)
 
 void AMissionHud::DrawMessages(const Game& Now, const Mission& Story)
 {
-	if (Now.health().down())
+	if (Now.health().down() && !Now.won() && !Now.lost())
+	{
+		DrawLine(TEXT("YOU ARE DOWN"), 0.35f, 0.10f, Red);
+		DrawLine(TEXT("You come back with the next truck, if your friends hold on"), 0.15f, 0.04f, White);
+		return;
+	}
+	if (Now.health().down() && !Now.won())
 	{
 		DrawLine(TEXT("THE HACKERS SHOT YOU"), 0.35f, 0.10f, Red);
 		DrawLine(TEXT("Press R to play again"), 0.15f, 0.05f, White);

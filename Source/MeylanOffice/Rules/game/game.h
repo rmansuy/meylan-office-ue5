@@ -2,14 +2,18 @@
 
 // The rules of the game: what the players do to the building and to the hackers, winning. No window, no Unreal.
 
+#include <cstdint>
 #include <optional>
 #include <vector>
 
 #include "core/vec3.h"
+#include "game/command.h"
 #include "game/controls.h"
 #include "game/dice.h"
 #include "game/difficulty.h"
+#include "game/events.h"
 #include "game/flood.h"
+#include "game/glide.h"
 #include "game/gunshot.h"
 #include "game/hit.h"
 #include "game/level.h"
@@ -18,6 +22,8 @@
 #include "game/player.h"
 #include "game/ride.h"
 #include "game/wreckage.h"
+
+class Archive;
 
 // If the level has Lolo, the game is the mission; otherwise, the players only walk around.
 // What it tells about "the player" (feet, health, arsenal...) is about the one who plays on this computer.
@@ -30,7 +36,10 @@ public:
 
     void update(const Controls& controls, float dt);  // of the player of this computer; the others do nothing
     void play(const std::vector<Controls>& controls, float dt);  // one for each player; a missing one does nothing
+    // The same for players whose frames do not last the same time. One without a command waits.
+    void play(const std::vector<std::vector<Command>>& commands, float dt);
     std::size_t join();             // one more player, who starts next to the others: their number
+    void leave(std::size_t player);  // the others keep their numbers
     void watch(std::size_t player);  // the one who plays on this computer: the first one, unless told
     void set_difficulty(Difficulty difficulty);  // at any time; stays when the game starts again
 
@@ -55,6 +64,7 @@ public:
     const Grenades& grenades() const { return me().grenades(); }
     const Arsenal& arsenal() const { return me().arsenal(); }
     const Pickups& pickups() const { return pickups_; }
+    std::optional<PickupKind> just_taken() const;  // by the player of this computer
     std::optional<std::size_t> pickup_in_sight() const;  // the closest one, to tell what it is
     bool just_found_axe() const { return me().just_found_axe(); }  // for a few seconds
     int shots() const { return me().shots(); }  // and blows of the axe
@@ -66,10 +76,25 @@ public:
     bool lost() const;
     float elapsed() const { return elapsed_; }  // stops at the end of the game
 
+    // On the computer that decides, for the others.
+    std::uint32_t story() const { return story_; }  // how many games were started
+    Events events() const;      // of this frame
+    void sync(Archive& data);   // everything that another computer shows
+
+    // On the others: a copy of its game, that decides nothing.
+    void begin_copy(float dt);                      // each frame, before what follows
+    void copy_again(std::uint32_t story);           // another game starts
+    void copy(Archive& data, std::size_t player);   // player: the number of the one who plays here
+    void show(const Events& events);
+    void predict(const Command& command);           // what the player of this computer does, without waiting
+    void glide(float part);                         // the others, see Glide
+
 private:
     void restart();
     Player newcomer() const;  // next to the others
+    Player::Room room() const { return {solids_, mission_ ? &mission_->truck() : nullptr, around_}; }
     void obey(Player& player, const Controls& controls, float dt);
+    void handle_grenades(Player& player, bool toss, float dt);  // without what they do
     void shoot(Player& player);
     void shoot(const Player& player, Vec3 from, Vec3 direction, const Damage& damage);
     void strike(Player& player);  // with the axe
@@ -106,6 +131,10 @@ private:
     std::vector<Hit> impacts_, hits_, stray_;
     std::vector<Gunshot> gunfire_;
     std::vector<Vec3> blasts_;
+    std::vector<std::uint16_t> panes_;  // the windows of broken_, in Level::boxes
+    std::vector<Glide> glides_;  // on a copy, of the players
+    std::uint32_t story_ = 0;
+    float told_ = 0;  // on a copy: the last time that is known of the game of the host
     Ride ride_;
     Difficulty difficulty_ = Difficulty::Normal;
     Pickups pickups_;

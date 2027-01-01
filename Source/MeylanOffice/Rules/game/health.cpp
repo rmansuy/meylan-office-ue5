@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "game/archive.h"
+
 namespace {
 
 constexpr float kBeforeHealing = 4.0f;  // seconds
@@ -34,4 +36,13 @@ void Health::heal() {
 
 void Health::put_on_vest() {
     if (!down()) vest_ = kVest;
+}
+
+void Health::sync(Archive& data) {
+    data.sync(left_);
+    data.sync(vest_);
+    data.sync(pain_);
+    data.sync(calm_);
+    data.sync(from_);
+    data.sync(wounds_);
 }

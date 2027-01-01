@@ -21,6 +21,16 @@ APlayerPawn::APlayerPawn()
 	RootComponent = View = CreateDefaultSubobject<UCameraComponent>(TEXT("View"));
 	Weapon = CreateDefaultSubobject<UWeaponView>(TEXT("Weapon"));
 	Weapon->SetupAttachment(View);
+	// Each computer only needs the one of its own player: the bodies of the others are shown by the MissionActor.
+	PrimaryActorTick.bCanEverTick = true;
+	bOnlyRelevantToOwner = true;
+	SetReplicatingMovement(false);
+}
+
+void APlayerPawn::Tick(float Seconds)
+{
+	Super::Tick(Seconds);
+	SetActorHiddenInGame(!IsLocallyControlled());
 }
 
 Controls APlayerPawn::ReadControls(bool bOver) const

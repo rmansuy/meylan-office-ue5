@@ -8,6 +8,8 @@
 #include "game/nav_grid.h"
 #include "game/route.h"
 
+class Archive;
+
 // The head of IT: runs from one hiding place to another, and punches the hackers who come too
 // close. It hurts them a little and stops them for a moment, no more: with the axe of the office, it hurts.
 class Lolo {
@@ -27,6 +29,10 @@ public:
     int punches() const { return punches_; }    // that hit somebody
     bool has_axe() const { return has_axe_; }
     Vec3 chest() const;                         // what the hackers look for
+    void sync(Archive& data);  // to copy it on another computer
+    Character& body() { return body_; }         // to move Lolo between two packets
+    void strike() { punch_ = 1; }               // seen from another computer
+    void lower_fist(float dt);
 
 private:
     void fight(std::vector<Hacker>& hackers, float dt);

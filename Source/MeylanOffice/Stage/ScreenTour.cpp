@@ -24,6 +24,7 @@ FScreenTour::FScreenTour()
 	FParse::Value(Line, TEXT("MeylanMenu="), Name);
 	if (Name == TEXT("title")) Page = Menu::Page::Title;
 	if (Name == TEXT("pause")) Page = Menu::Page::Pause;
+	if (Name == TEXT("multiplayer")) Page = Menu::Page::Multiplayer;
 	if (Name == TEXT("options")) Page = Menu::Page::Options;
 	FParse::Value(Line, TEXT("MeylanNight="), Night);
 	FParse::Value(Line, TEXT("MeylanRide="), Ride);

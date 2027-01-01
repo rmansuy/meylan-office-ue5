@@ -56,7 +56,7 @@ float FMenuView::PartAt(FVector2D Mouse, int32 Line, const Menu& Shown, FVector2
 	return FMath::Clamp((Mouse.X - Bar.Min.X) / Bar.GetSize().X, 0.0, 1.0);
 }
 
-void FMenuView::Draw(UCanvas& Canvas, const Menu& Shown)
+void FMenuView::Draw(UCanvas& Canvas, const Menu& Shown, const FString& News)
 {
 	const FVector2D Screen(Canvas.ClipX, Canvas.ClipY);
 	const double Half = Screen.Y / 2;
@@ -66,7 +66,7 @@ void FMenuView::Draw(UCanvas& Canvas, const Menu& Shown)
 	for (int32 I = 0; I < Strips; ++I) Fill(Canvas, FBox2D(FVector2D::ZeroVector, FVector2D(Half * (0.9 + 0.8 * I / Strips), Screen.Y)), FLinearColor(0, 0.004f, 0.01f, 0.017f));
 
 	if (Shown.page() == Menu::Page::Title) DrawTitle(Canvas);
-	else FHudText::Draw(Canvas, Shown.page() == Menu::Page::Pause ? TEXT("PAUSE") : TEXT("OPTIONS"), FVector2D(Half * (Left + 0.04), Half * 0.44), 0.13f, Gold, FHudText::ESide::Left);
+	else FHudText::Draw(Canvas, Shown.page() == Menu::Page::Pause ? TEXT("PAUSE") : Shown.page() == Menu::Page::Options ? TEXT("OPTIONS") : TEXT("MULTIPLAYER"), FVector2D(Half * (Left + 0.04), Half * 0.44), 0.13f, Gold, FHudText::ESide::Left);
 
 	const std::vector<Menu::Line> Lines = Shown.lines();
 	for (int32 I = 0; I < static_cast<int32>(Lines.size()); ++I)
@@ -94,8 +94,9 @@ void FMenuView::Draw(UCanvas& Canvas, const Menu& Shown)
 			Fill(Canvas, FBox2D(FVector2D(End - 0.01 * Half, Middle - 0.032 * Half), FVector2D(End + 0.01 * Half, Middle + 0.032 * Half)), Color);
 			FHudText::Draw(Canvas, Value, FVector2D(Place.Max.X - 0.03 * Half, Middle), 0.045f, Color, FHudText::ESide::Right);
 		}
-		else FHudText::Draw(Canvas, bChosen ? TEXT("<  ") + Value + TEXT("  >") : Value, FVector2D(Place.Min.X + (ValueLeft + BarWide / 2) * Half, Middle), 0.05f, bChosen ? Gold : Color);
+		else FHudText::Draw(Canvas, bChosen && Line.kind != Menu::Line::Kind::Address ? TEXT("<  ") + Value + TEXT("  >") : Value, FVector2D(Place.Min.X + (ValueLeft + BarWide / 2) * Half, Middle), 0.05f, bChosen ? Gold : Color);
 	}
+	if (!News.IsEmpty()) FHudText::Draw(Canvas, News, FVector2D(Half * (Left + 0.05), Half * 1.78), 0.045f, Gold, FHudText::ESide::Left);
 	const TCHAR* Help = Shown.page() == Menu::Page::Title ? TEXT("Mouse, or arrows and Enter") : TEXT("Mouse, or arrows and Enter.  Escape: back");
 	FHudText::Draw(Canvas, Help, FVector2D(Half * (Left + 0.05), Half * 1.90), 0.032f, Dim, FHudText::ESide::Left);
 }

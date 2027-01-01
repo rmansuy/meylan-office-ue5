@@ -16,10 +16,11 @@ class UMenuDesk : public UObject
 	GENERATED_BODY()
 
 public:
-	void Start(Menu::Page First);  // the page the game begins with
+	void Start(Menu::Page First, Menu::Role Role = Menu::Role::Alone);  // the page the game begins with
 	Menu::Action Tick(APlayerController& Player, float Seconds);
 
 	const Menu& GetMenu() const { return Shown; }
+	bool IsTitle() const;  // the first screen, or a page opened from it
 	bool IsOpen() const { return Shown.is_open(); }
 	bool TakesClicks() const { return IsOpen() || bHeld; }  // the click that closed the menu does not shoot
 	bool TakesMoves() const { return IsOpen() || Settling > 0; }  // nor does it turn the head: the pointer jumps when it is hidden
@@ -29,6 +30,7 @@ public:
 
 private:
 	Menu::Action ReadKeys(const APlayerController& Player);
+	void TypeAddress(const APlayerController& Player);
 	void GiveMouse(APlayerController& Player);  // to the menu, or back to the game
 	void Apply();
 	void ApplyImage();

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <numbers>
 
+#include "game/archive.h"
 #include "game/box.h"
 
 namespace {
@@ -61,4 +62,10 @@ std::optional<float> Character::head_hit(Vec3 origin, Vec3 direction, float size
 
 std::optional<float> Character::body_hit(Vec3 origin, Vec3 direction, float size, float lower) const {
     return Box{feet_ + Vec3{-0.3f, 0, -0.3f} * size, feet_ + Vec3{0.3f, 1.45f - lower, 0.3f} * size, {}}.hit_by_ray(origin, direction);
+}
+
+void Character::sync(Archive& data) {
+    data.sync(feet_);
+    data.sync(yaw_);
+    data.sync(walked_);
 }

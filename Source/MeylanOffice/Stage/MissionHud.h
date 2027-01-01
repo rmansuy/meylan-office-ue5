@@ -38,5 +38,6 @@ private:
 	void DrawWound(const Health& Now, const Camera& Eyes);  // red edges, and where the shot came from
 	void DrawWeapon(const Arsenal& Weapons);  // what is in the hands, and what is left in it
 	void DrawGrenades(const Grenades& Now);
+	void DrawPlayers(const Game& Now);  // where the other ones are
 	void DrawMessages(const Game& Now, const Mission& Story);
 };

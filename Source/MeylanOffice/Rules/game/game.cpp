@@ -7,6 +7,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "game/archive.h"
+
 namespace {
 
 constexpr std::size_t kMaxImpacts = 200;
@@ -42,6 +44,10 @@ void Game::set_difficulty(Difficulty difficulty) {
 
 namespace {
 
+constexpr float kAhead = 0.3f;  // seconds: no more, a copy waits for the host
+
+bool same(Vec3 a, Vec3 b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+
 bool all_down(const std::vector<Player>& players) {
     return std::all_of(players.begin(), players.end(), [](const Player& player) { return player.down(); });
 }
@@ -53,6 +59,7 @@ bool Game::won() const { return !all_down(players_) && mission_ && mission_->sta
 bool Game::lost() const { return all_down(players_) || (mission_ && mission_->state() == Mission::State::Lost); }
 
 void Game::restart() {
+    ++story_;
     if (mission_) mission_->restart();
     impacts_.clear();
     hits_.clear();
@@ -63,11 +70,18 @@ void Game::restart() {
     if (!broken_.empty() || wreckage_.count() > 0) solids_ = level_.solids();
     wreckage_.restart(level_);
     broken_.clear();
+    panes_.clear();
+    glides_.clear();
     pickups_ = Pickups(level_.pickups);
     elapsed_ = 0;
     const std::size_t count = std::max<std::size_t>(players_.size(), 1);
+    std::vector<bool> gone;
+    for (const Player& player : players_) gone.push_back(player.gone());
     players_.clear();
-    while (players_.size() < count) players_.push_back(newcomer());
+    while (players_.size() < count) {
+        players_.push_back(newcomer());
+        if (players_.size() <= gone.size() && gone[players_.size() - 1]) players_.back().leave();
+    }
 }
 
 Player Game::newcomer() const {
@@ -79,7 +93,7 @@ Player Game::newcomer() const {
         for (int side = 0; side < 8; ++side) {
             const float turn = static_cast<float>(side) * std::numbers::pi_v<float> / 4;
             const Vec3 place = start + Vec3{std::cos(turn) * away, 0, std::sin(turn) * away}, chest{0, kChest, 0};
-            const bool close = std::any_of(players_.begin(), players_.end(), [&](const Player& other) { return std::hypot(other.feet().x - place.x, other.feet().z - place.z) < 1; });
+            const bool close = std::any_of(players_.begin(), players_.end(), [&](const Player& other) { return !other.gone() && std::hypot(other.feet().x - place.x, other.feet().z - place.z) < 1; });
             const bool floor = std::any_of(solids_.begin(), solids_.end(), [&](const Box& box) { return box.overlaps(place - Vec3{0.1f, 0.3f, 0.1f}, place + Vec3{0.1f, 0, 0.1f}); });
             if (!close && floor && Player::fits(place + Vec3{0, 0.02f, 0}, solids_) && open_between(start + chest, place + chest)) return at(place);
         }
@@ -87,9 +101,18 @@ Player Game::newcomer() const {
 }
 
 std::size_t Game::join() {
+    for (std::size_t i = 0; i < players_.size(); ++i)
+        if (players_[i].gone()) {
+            players_[i] = newcomer();
+            return i;
+        }
     if (players_.size() == kMostPlayers) throw std::runtime_error("no more players in this game");
     players_.push_back(newcomer());
     return players_.size() - 1;
+}
+
+void Game::leave(std::size_t player) {
+    if (player < players_.size()) players_[player].leave();
 }
 
 void Game::watch(std::size_t player) {
@@ -108,36 +131,51 @@ void Game::update(const Controls& controls, float dt) {
 }
 
 void Game::play(const std::vector<Controls>& asked, float dt) {
+    std::vector<std::vector<Command>> all(players_.size(), {Command{{}, dt}});
+    for (std::size_t i = 0; i < std::min(asked.size(), all.size()); ++i) all[i][0].controls = asked[i];
+    play(all, dt);
+}
+
+void Game::play(const std::vector<std::vector<Command>>& asked, float dt) {
     hits_.clear();
     stray_.clear();
     gunfire_.clear();
     blasts_.clear();
     wreckage_.forget_news();
-    if (std::any_of(asked.begin(), asked.end(), [](const Controls& one) { return one.restart; })) {
+    if (std::any_of(asked.begin(), asked.end(), [](const auto& all) { return std::any_of(all.begin(), all.end(), [](const Command& one) { return one.controls.restart; }); })) {
         restart();
         return;
     }
     // After a long pause (window dragged...), a big step would go through the walls.
-    dt = std::min(dt, 1.0f / 30);
+    dt = std::min(dt, Command::kLongest);
     if (!won() && !lost()) elapsed_ += dt;
     if (won()) ride_.update(dt);
-    std::vector<Controls> controls(players_.size());
-    for (std::size_t i = 0; i < players_.size(); ++i)  // on the motorbike, they do nothing
-        controls[i] = players_[i].able(i < asked.size() && !ride_.on() ? asked[i] : Controls{}, dt);
+    std::vector<std::vector<Command>> commands(players_.size());
+    for (std::size_t i = 0; i < std::min(asked.size(), players_.size()); ++i)
+        for (const Command& one : asked[i]) {
+            const float seconds = std::min(one.seconds, Command::kLongest);
+            commands[i].push_back({players_[i].able(ride_.on() ? Controls{} : one.controls, seconds), seconds});  // on the motorbike, they do nothing
+        }
     if (mission_) {
         Mission::Players seen;  // the ones who can be shot
         for (const Player& player : players_) seen.push_back(player.down() || player.arrival().flying() ? std::nullopt : std::optional(player.feet()));
+        const int wave = mission_->wave();
         mission_->update(dt, seen);
+        if (wave > 0 && mission_->wave() > wave)  // who was down comes back with the next truck, when they are several
+            for (Player& player : players_)
+                if (player.down() && !player.gone() && !lost()) player = newcomer();
         gunfire_ = mission_->gunshots();
         for (Gunshot& shot : gunfire_) be_shot(shot);
     }
     pickups_.update(mission_ ? mission_->wave() : 0, dt);
-    for (std::size_t i = 0; i < players_.size(); ++i) obey(players_[i], controls[i], dt);
+    for (std::size_t i = 0; i < players_.size(); ++i)
+        for (const Command& one : commands[i]) obey(players_[i], one.controls, one.seconds);
     clear_away();
 }
 
 void Game::obey(Player& player, const Controls& controls, float dt) {
-    player.update(controls, {solids_, mission_ ? &mission_->truck() : nullptr, around_}, elapsed_, dt);
+    if (player.gone()) return;
+    player.update(controls, room(), elapsed_, dt);
     look_for_axe(player);
     look_for_pickups(player);
     Arsenal& arsenal = player.arsenal();
@@ -145,17 +183,21 @@ void Game::obey(Player& player, const Controls& controls, float dt) {
     update_grenades(player, controls.grenade, dt);
 }
 
-void Game::update_grenades(Player& player, bool toss, float dt) {
+void Game::handle_grenades(Player& player, bool toss, float dt) {
     player.recover(dt);
+    if (toss && player.arrival().phase() != Arrival::Phase::Aboard && !player.down() && !won() && !lost()) {
+        const Camera eyes = player.camera();
+        player.grenades().toss(eyes.position, eyes.forward(), player.speed());
+    }
+}
+
+void Game::update_grenades(Player& player, bool toss, float dt) {
     Grenades& grenades = player.grenades();
     if (mission_) {
         grenades.start_wave(mission_->wave());
         player.arsenal().start_wave(mission_->wave());
     }
-    if (toss && player.arrival().phase() != Arrival::Phase::Aboard && !won() && !lost()) {
-        const Camera eyes = player.camera();
-        grenades.toss(eyes.position, eyes.forward(), player.speed());
-    }
+    handle_grenades(player, toss, dt);
     // They go through the windows, not through the walls.
     for (const Grenades::Grenade& grenade : grenades.flying()) {
         const float far = std::sqrt(dot(grenade.speed, grenade.speed));
@@ -206,6 +248,7 @@ void Game::blow_up(const Player& thrower, Vec3 ground) {
         }
     }
     for (Player& player : players_) {
+        if (player.gone()) continue;
         const Vec3 chest = player.feet() + Vec3{0, kChest, 0}, way = chest - place;
         const float far = std::sqrt(dot(way, way));
         player.shake(1 - far / kShakeFelt);
@@ -230,7 +273,6 @@ void Game::break_around(Vec3 place) {
 }
 
 void Game::clear_away() {
-    const auto same = [](Vec3 a, Vec3 b) { return a.x == b.x && a.y == b.y && a.z == b.z; };
     for (const Wreckage::Break& one : wreckage_.news()) {
         if (wreckage_.state(one.what) != Wreckage::State::Gone) continue;
         const Fragile& fragile = level_.fragiles[one.what];
@@ -297,7 +339,7 @@ void Game::look_for_pickups(Player& player) {
         const Vec3 way = item.base - player.feet();
         // On the floor, on a desk or on a shelf.
         if (!pickups_.there(i) || std::hypot(way.x, way.z) > kArm || way.y < -0.5f || way.y > Player::kEyes || !sees(player, item.base + kPickupMiddle)) continue;
-        if (use(player, item.kind)) pickups_.take(i);
+        if (use(player, item.kind)) pickups_.take(i, number(player));
     }
 }
 
@@ -322,6 +364,10 @@ bool Game::use(Player& player, PickupKind kind) {
     case PickupKind::Count: break;
     }
     return false;
+}
+
+std::optional<PickupKind> Game::just_taken() const {
+    return pickups_.taken_by() == static_cast<int>(me_) ? pickups_.news() : std::nullopt;
 }
 
 std::optional<std::size_t> Game::pickup_in_sight() const {
@@ -362,6 +408,8 @@ bool Game::strike(const Wall& wall, Vec3 from, Vec3 direction, int damage, std::
         return false;
     }
     broken_.push_back(box);
+    for (std::size_t i = 0; i < level_.boxes.size(); ++i)
+        if (same(level_.boxes[i].min, box.min) && same(level_.boxes[i].max, box.max)) panes_.push_back(static_cast<std::uint16_t>(i));
     solids_.erase(solids_.begin() + static_cast<std::ptrdiff_t>(wall.what));
     return true;
 }
@@ -383,6 +431,7 @@ void Game::be_shot(Gunshot& shot) {
     Player* hit = nullptr;  // the first one on its way
     std::optional<float> far;
     for (Player& player : players_) {
+        if (player.gone()) continue;
         const auto distance = player.body().hit_by_ray(shot.from, shot.direction);
         if (distance && (!far || *distance < *far)) far = distance, hit = &player;
     }
@@ -397,4 +446,97 @@ void Game::be_shot(Gunshot& shot) {
         wreckage_.go_through(level_, shot.from, shot.direction, wall ? wall->distance : kLostBullet, shot.damage);
         if (!wall || !strike(*wall, shot.from, shot.direction, shot.damage, stray_)) return;
     }
+}
+
+Events Game::events() const { return {hits_, stray_, gunfire_, blasts_, mission_ && mission_->lolo().punch() == 1}; }
+
+void Game::sync(Archive& data) {
+    float elapsed = elapsed_;
+    data.sync(elapsed);
+    elapsed_ = std::max(elapsed_, elapsed);  // a copy may be a little ahead: it never goes back
+    told_ = elapsed;
+    data.sync_choice(difficulty_, Difficulty::Count);
+
+    const std::size_t count = data.sync_count(players_.size(), kMostPlayers);
+    if (count == 0) throw std::runtime_error("a packet has no player");
+    while (players_.size() < count) players_.push_back(newcomer());
+    while (players_.size() > count) players_.pop_back();
+    for (Player& player : players_) player.sync(data);
+
+    if (mission_) mission_->sync(data);
+    pickups_.sync(data);
+    wreckage_.sync(data);
+    std::vector<std::uint16_t> panes = panes_;
+    panes.resize(data.sync_count(panes.size(), level_.boxes.size()));
+    for (std::uint16_t& pane : panes) {
+        data.sync(pane);
+        if (pane >= level_.boxes.size() || !level_.boxes[pane].glass) throw std::runtime_error("a packet breaks a window that is not there");
+        if (std::find(panes_.begin(), panes_.end(), pane) != panes_.end()) continue;
+        const Box box = level_.boxes[pane];
+        panes_.push_back(pane);
+        broken_.push_back(box);
+        std::erase_if(solids_, [&](const Box& solid) { return same(solid.min, box.min) && same(solid.max, box.max); });
+    }
+}
+
+void Game::begin_copy(float dt) {
+    hits_.clear();
+    stray_.clear();
+    gunfire_.clear();
+    blasts_.clear();
+    wreckage_.forget_news();
+    if (!won() && !lost()) elapsed_ = std::max(elapsed_, std::min(elapsed_ + dt, told_ + kAhead));
+    if (won()) ride_.update(dt);
+    pickups_.fade(dt);
+    if (mission_) mission_->fade(dt);
+}
+
+void Game::copy_again(std::uint32_t story) {
+    restart();
+    story_ = story;
+    told_ = 0;
+}
+
+void Game::copy(Archive& data, std::size_t player) {
+    const std::vector<Player> before = players_;
+    sync(data);
+    watch(player);
+    glides_.clear();
+    for (std::size_t i = 0; i < players_.size(); ++i) {
+        const Player& now = players_[i];
+        const Player& from = i < before.size() ? before[i] : now;
+        glides_.emplace_back(from.feet(), from.yaw(), now.feet(), now.yaw());
+    }
+    clear_away();
+}
+
+void Game::show(const Events& events) {
+    hits_ = events.hits;
+    stray_ = events.stray;
+    gunfire_ = events.gunfire;
+    blasts_ = events.blasts;
+    for (const std::vector<Hit>* all : {&hits_, &stray_})
+        for (const Hit& hit : *all) {
+            const bool truck = hit.kind == HitKind::Metal && dot(hit.color, hit.color) == 0;
+            if (hit.kind == HitKind::Glass || hit.kind == HitKind::Hacker || truck) continue;
+            if (impacts_.size() == kMaxImpacts) impacts_.erase(impacts_.begin());
+            impacts_.push_back(hit);
+        }
+    if (mission_) mission_->show(gunfire_, events.punched);
+}
+
+void Game::predict(const Command& command) {
+    Player& player = players_[me_];
+    const Controls controls = player.able(ride_.on() ? Controls{} : command.controls, command.seconds);
+    player.update(controls, room(), elapsed_, command.seconds);
+    Arsenal& arsenal = player.arsenal();
+    if (arsenal.update({controls.shoot, controls.reload, controls.take, controls.next_weapon}, command.seconds)) player.count_shot();
+    handle_grenades(player, controls.grenade, command.seconds);
+    player.grenades().update(solids_, command.seconds);
+}
+
+void Game::glide(float part) {
+    for (std::size_t i = 0; i < std::min(glides_.size(), players_.size()); ++i)
+        if (i != me_ && !players_[i].gone()) players_[i].put(glides_[i].place(part), glides_[i].yaw(part));
+    if (mission_) mission_->glide(part);
 }

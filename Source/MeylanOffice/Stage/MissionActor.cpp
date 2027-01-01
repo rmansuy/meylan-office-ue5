@@ -7,6 +7,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "MeylanOffice.h"
+#include "Network/NetworkLink.h"
+#include "Network/NetworkNews.h"
 #include "Stage/BloodView.h"
 #include "Stage/CharacterView.h"
 #include "Stage/DebrisView.h"
@@ -23,6 +25,7 @@
 #include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
 #include "looks/axe_model.h"
+#include "looks/grenade_model.h"
 #include "looks/helicopter_model.h"
 #include "looks/parachute_model.h"
 #include "looks/pickup_model.h"
@@ -84,15 +87,25 @@ void AMissionActor::BeginPlay()
 		LoloView->RegisterComponent();
 		LoloView->DressLolo(Office->GetSurfaces());
 	}
+	Link = NewObject<UNetworkLink>(this);
+	Link->Start(*Rules);
 	if (!Tour.IsOn() || Tour.GetMenu() != Menu::Page::Closed)
 	{
 		Desk = NewObject<UMenuDesk>(this);
-		Desk->Start(Tour.IsOn() ? Tour.GetMenu() : Menu::Page::Title);
+		Desk->Start(Tour.IsOn() ? Tour.GetMenu() : Link->IsOn() ? Menu::Page::Closed : Menu::Page::Title,
+			Link->IsGuest() ? Menu::Role::Guest : Link->IsOn() ? Menu::Role::Host : Menu::Role::Alone);
 		Rules->set_difficulty(Desk->GetMenu().settings().difficulty);
 	}
 	Shown = Ride(Office->GetLevel());
 	if (Tour.GetRide() >= 0) Shown.update(Ride::kMessage + Tour.GetRide());
 	for (float Time = 0; Time < Tour.GetAdvance(); Time += 1.0f / 60) Rules->update({}, 1.0f / 60);
+}
+
+FString AMissionActor::GetNews() const
+{
+	if (Link && Link->IsOn()) return Link->GetNews();
+	const UNetworkNews* Network = GetGameInstance()->GetSubsystem<UNetworkNews>();
+	return Network ? Network->GetMessage() : FString();
 }
 
 FString AMissionActor::GetWords() const { return Sounds ? Sounds->GetWords() : FString(); }
@@ -101,9 +114,14 @@ void AMissionActor::RunMenu(APlayerController& Player, float Seconds)
 {
 	const Menu::Action Done = Desk->Tick(Player, Seconds);
 	const Settings& Chosen = Desk->GetMenu().settings();
-	Rules->set_difficulty(Chosen.difficulty);
+	if (!Link->IsGuest()) Rules->set_difficulty(Chosen.difficulty);
 	Sounds->SetVolumes(static_cast<float>(Chosen.voices) / Settings::kLoudest, static_cast<float>(Chosen.noises) / Settings::kLoudest);
 	if (Done == Menu::Action::Quit) UKismetSystemLibrary::QuitGame(this, &Player, EQuitPreference::Quit, false);
+	UNetworkNews& Network = *GetGameInstance()->GetSubsystem<UNetworkNews>();
+	Network.Watch(*GetWorld());
+	if (Done == Menu::Action::Host) return Network.Host(*this);
+	if (Done == Menu::Action::Join) Network.Join(Player, UTF8_TO_TCHAR(Chosen.address.c_str()));
+	if (Done == Menu::Action::GoToTitle && Link->IsOn()) return Network.Leave(*this);
 	if (Done == Menu::Action::PlayAgain || Done == Menu::Action::GoToTitle)
 	{
 		Controls Again;
@@ -115,17 +133,15 @@ void AMissionActor::RunMenu(APlayerController& Player, float Seconds)
 		Music->Stop();
 		TitleTime = 0;
 	}
-	// The first screen moves; the pause stops everything, the sounds included.
-	const Menu::Page Page = Desk->GetMenu().page();
-	const bool bPause = Page == Menu::Page::Pause || (Page == Menu::Page::Options && Desk->GetMenu().opened_from() == Menu::Page::Pause);
+	// The first screen moves; the pause stops everything, the sounds included. With other computers, nothing stops.
+	const bool bPause = Desk->IsOpen() && !Desk->IsTitle() && !Link->IsOn();
 	if (bPause != UGameplayStatics::IsGamePaused(this)) UGameplayStatics::SetGamePaused(this, bPause);
 	TitleTime += Seconds;
 }
 
 Camera AMissionActor::Look() const
 {
-	const bool bTitle = Desk && Desk->IsOpen() && !UGameplayStatics::IsGamePaused(this);
-	if (bTitle) return TitleView::camera(TitleTime);
+	if (Desk && Desk->IsTitle()) return TitleView::camera(TitleTime);
 	const bool bPlayer = !Tour.IsOn() || Tour.ShowsPlayer();
 	return GetRide().on() && bPlayer ? GetRide().camera() : Tour.Look(*Rules);
 }
@@ -138,10 +154,11 @@ void AMissionActor::Tick(float Seconds)
 	if (!Rules || !Pawn) return;
 	const float Step = FMath::Min(Seconds, 0.1f);
 	if (Desk) RunMenu(*Player, Seconds);
-	const bool bMenu = Desk && Desk->IsOpen(), bTitle = bMenu && !UGameplayStatics::IsGamePaused(this);
-	if (!bMenu && !Tour.IsFrozen())
+	const bool bMenu = Desk && Desk->IsOpen(), bTitle = Desk && Desk->IsTitle();
+	const bool bRuns = !bMenu || Link->IsOn();
+	if (bRuns && !Tour.IsFrozen())
 	{
-		Controls Wanted = Pawn->ReadControls(Rules->won() || Rules->lost());
+		Controls Wanted = bMenu ? Controls() : Pawn->ReadControls(Rules->won() || Rules->lost());
 		if (Desk)
 		{
 			const float Mouse = Desk->TakesMoves() ? 0 : Desk->GetMenu().settings().mouse / 10.0f;
@@ -149,7 +166,8 @@ void AMissionActor::Tick(float Seconds)
 			Wanted.look_up *= Mouse;
 			if (Desk->TakesClicks()) Wanted.shoot = false;
 		}
-		Rules->update(Wanted, Step);
+		if (Link->IsOn()) Link->Play(Wanted, FMath::Min(Seconds, 0.25f));  // the others do not wait for a slow picture
+		else Rules->update(Wanted, Step);
 		Flying.follow(*Rules, Step);
 		Spilt.follow(*Rules, Step);
 	}
@@ -158,12 +176,13 @@ void AMissionActor::Tick(float Seconds)
 	Pawn->Show(*Rules, Eyes, Tour.ShowsPlayer() && !bTitle && !GetRide().on(), Office->GetSurfaces());
 	Tour.Tick(Seconds);
 	ShowPeople(Step);
+	ShowPlayers(Step);
 	ShowVehicles();
 	Leaving->Show(GetRide(), Office->GetSurfaces());
 	ShowAxes();
 	Items->Show(PickupModel(Rules->pickups()).parts());
-	Thrown->Show(Rules->grenades(), Step);
-	Day.follow(*Rules, bMenu ? 0 : Step);
+	ShowGrenades(Step);
+	Day.follow(*Rules, bRuns ? Step : 0);
 	const Daylight Hour = Tour.GetNight() >= 0 ? Daylight(Tour.GetNight()) : Day;
 	Sky->Show(Hour);
 	Office->ShowNight(Hour.night());
@@ -174,7 +193,7 @@ void AMissionActor::Tick(float Seconds)
 	Office->ShowWindows(Rules->broken());
 	Office->ShowWreckage(Rules->wreckage());
 	DebrisMeshes->Show(Flying, Rules->impacts(), Eyes.position, Office->GetSurfaces());
-	if (!bMenu) PlaySounds(Step);
+	if (bRuns) PlaySounds(Step);
 }
 
 void AMissionActor::ShowPeople(float Seconds)
@@ -207,6 +226,34 @@ void AMissionActor::ShowPeople(float Seconds)
 	}
 }
 
+void AMissionActor::ShowPlayers(float Seconds)
+{
+	const std::vector<Player>& Players = Rules->players();
+	const auto IsShown = [&](int32 Number) {
+		return Number < static_cast<int32>(Players.size()) && &Players[Number] != &Rules->me() && !Players[Number].gone() && !GetRide().on();
+	};
+	for (auto It = PlayerViews.CreateIterator(); It; ++It)
+	{
+		// Who comes back after a fall has another body.
+		if (IsShown(It.Key()) && !(It.Value()->IsSimulatingPhysics() && !Players[It.Key()].down())) continue;
+		It.Value()->DestroyComponent();
+		It.RemoveCurrent();
+	}
+	for (int32 Number = 0; Number < static_cast<int32>(Players.size()); ++Number)
+	{
+		if (!IsShown(Number)) continue;
+		TObjectPtr<UCharacterView>& View = PlayerViews.FindOrAdd(Number);
+		if (!View)
+		{
+			View = NewObject<UCharacterView>(this);
+			View->SetupAttachment(RootComponent);
+			View->RegisterComponent();
+			View->DressTeammate(Office->GetSurfaces());
+		}
+		View->Show(Players[Number], Seconds);
+	}
+}
+
 void AMissionActor::ShowVehicles()
 {
 	USurfaceLibrary& Surfaces = Office->GetSurfaces();
@@ -214,9 +261,40 @@ void AMissionActor::ShowVehicles()
 	const TruckModel Theirs(Story ? Story->truck() : ::Truck());
 	Truck->Show(Theirs.parts(), Surfaces);
 	Truck->Show(Theirs.meshes());
-	const Arrival& Coming = Rules->arrival();
-	Helicopter->Show(Coming.helicopter_here() ? HelicopterModel(Coming).parts() : std::vector<HelicopterModel::Part>(), Surfaces);
-	Parachute->Show(ParachuteModel(Coming, Rules->feet()).parts(), Surfaces);
+	// Those who come together jump from the same helicopter.
+	constexpr float SameOne = 8;  // metres
+	std::vector<Vec3> Helicopters;
+	std::vector<HelicopterModel::Part> InTheAir;
+	std::vector<ParachuteModel::Part> Open;
+	const auto Add = [&](const Player& Who) {
+		if (Who.gone()) return;
+		const Arrival& Coming = Who.arrival();
+		const ParachuteModel Canopy(Coming, Who.feet());
+		Open.insert(Open.end(), Canopy.parts().begin(), Canopy.parts().end());
+		if (!Coming.helicopter_here()) return;
+		const Vec3 Place = Coming.helicopter();
+		for (const Vec3& Other : Helicopters)
+			if (const Vec3 Way = Place - Other; dot(Way, Way) < SameOne * SameOne) return;
+		Helicopters.push_back(Place);
+		const HelicopterModel Drawn(Coming);
+		InTheAir.insert(InTheAir.end(), Drawn.parts().begin(), Drawn.parts().end());
+	};
+	Add(Rules->me());
+	for (const Player& Who : Rules->players())
+		if (&Who != &Rules->me()) Add(Who);
+	Helicopter->Show(InTheAir, Surfaces);
+	Parachute->Show(Open, Surfaces);
+}
+
+void AMissionActor::ShowGrenades(float Seconds)
+{
+	std::vector<MeshPart> Parts;
+	for (const Player& Who : Rules->players())
+	{
+		const GrenadeModel Theirs(Who.grenades());
+		if (!Who.gone()) Parts.insert(Parts.end(), Theirs.parts().begin(), Theirs.parts().end());
+	}
+	Thrown->Show(Parts, Rules->blasts(), Seconds);
 }
 
 void AMissionActor::ShowAxes()

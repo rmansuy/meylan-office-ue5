@@ -14,6 +14,8 @@
 #include "game/truck.h"
 #include "game/weapon_motion.h"
 
+class Archive;
+
 // Somebody who plays: where they are, how they move and collide, their health and what they carry.
 // What they do to the others and to the building is in Game.
 class Player {
@@ -42,7 +44,9 @@ public:
     Vec3 speed() const { return speed_; }  // during the last frame
     Box body() const;                      // what a bullet meets
     bool on_ground() const { return on_ground_; }
-    bool down() const { return health_.down(); }
+    bool down() const { return gone_ || health_.down(); }
+    bool gone() const { return gone_; }  // they have left the game; another one may take their number
+    void leave() { gone_ = true; }
     const Arrival& arrival() const { return arrival_; }
     const WeaponMotion& weapon() const { return weapon_; }
     bool just_found_axe() const { return news_ > 0; }  // for a few seconds
@@ -57,6 +61,10 @@ public:
     const Grenades& grenades() const { return grenades_; }
 
     static bool fits(Vec3 feet, const std::vector<Box>& solids);  // whether a player can stand there
+
+    void sync(Archive& data);  // to copy it on another computer
+    void put(Vec3 feet, float yaw);  // another one than the player of this computer, between two packets
+    float yaw() const { return yaw_; }
 
 private:
     void fly(Vec3 steering, bool faster, const Room& room, float dt);
@@ -80,4 +88,5 @@ private:
     float elapsed_ = 0;     // of the game
     int shots_ = 0;
     bool on_ground_ = false;
+    bool gone_ = false;
 };

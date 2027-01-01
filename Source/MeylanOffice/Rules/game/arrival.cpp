@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "game/archive.h"
+
 namespace {
 
 constexpr float kAboard = 3.0f;   // seconds
@@ -56,4 +58,17 @@ Vec3 Arrival::helicopter() const {
     const Vec3 right{-ahead_.z, 0, ahead_.x};
     return jump_ + right * kCabin.x + Vec3{0, kCabin.y + 0.5f * gone * gone, 0} +
            ahead_ * (kFlight * after + kLeaving * gone * gone / 2);
+}
+
+void Arrival::sync(Archive& data) {
+    data.sync_choice(phase_, static_cast<Phase>(static_cast<int>(Phase::Landed) + 1));
+    bool seen = flying() || helicopter_here() || canopy_ > 0;
+    data.sync(seen);
+    if (!seen) {
+        helicopter_time_ = kHelicopterStays;
+        canopy_ = 0;
+        return;
+    }
+    for (Vec3* value : {&jump_, &ahead_, &drift_}) data.sync(*value);
+    for (float* value : {&yaw_, &phase_time_, &helicopter_time_, &canopy_}) data.sync(*value);
 }

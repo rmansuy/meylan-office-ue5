@@ -5,6 +5,8 @@
 #include "core/vec3.h"
 #include "game/box.h"
 
+class Archive;
+
 // The grenades of the player: the ones left, and the ones in the air or on the floor.
 class Grenades {
 public:
@@ -37,6 +39,7 @@ public:
     static constexpr float kReach = 7.0f;        // metres
     static constexpr float kSevers = 2.0f;       // metres: closer, nobody keeps their head
     static constexpr float kBreaks = 9.0f;       // metres: the windows
+    void sync(Archive& data);  // to copy it on another computer
 
 private:
     void move(Grenade& grenade, const std::vector<Box>& walls, float dt);

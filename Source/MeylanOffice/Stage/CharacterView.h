@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "game/hacker.h"
 #include "game/lolo.h"
+#include "game/player.h"
 
 #include "CharacterView.generated.h"
 
@@ -26,22 +27,26 @@ public:
 
 	void DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces);
 	void Arm(WeaponKind Kind);  // after DressHacker
+	void DressTeammate(USurfaceLibrary& Surfaces);  // another player
 	void DressPlayer(USurfaceLibrary& Surfaces);  // seen from outside: a helmet on the body of the arms
 	static void PaintPlayer(USkeletalMeshComponent& Player);  // the dark clothes of the player
 	void DressLolo(USurfaceLibrary& Surfaces);  // with the picture of the face
 
 	void Show(const Hacker& Who, float Seconds);
+	void Show(const Player& Who, float Seconds);  // after DressTeammate
 	virtual void DestroyComponent(bool bPromoteChildren = false) override;  // with what they wear and hold
 	void Show(const Lolo& Who, bool bCarried, float Seconds);
 
 private:
-	void Walk(const Character& Body, float Seconds);
+	void Walk(Vec3 Feet, float Seconds);
 	void WalkArmed(bool bAiming);  // or stands, the weapon in front of them
 	void Crouch();
 	void Behead();
 	void TakeAxe();  // hidden until Lolo has it
 	void Fall();  // the physics of Unreal move the body from there
 	void Play(UAnimSequence* Animation);
+	UAnimSequence* Anim(const TCHAR* Folder, const TCHAR* Name) const;  // for this body
+	void PutDownWeapon();
 	void TakeBody(const FString& Name);
 	// What is worn on the head and on the chest.
 	void Wear(const CharacterModel& Drawn, USurfaceLibrary& Surfaces);
@@ -76,6 +81,10 @@ private:
 	FVector LastPlace = FVector::ZeroVector;
 	float Speed = 0;
 	float WalkStride = 1, RunStride = 1;  // of the ones with a weapon
+	bool bMannequin = false;  // the body of a player, with its own bones
+	WeaponKind Held = WeaponKind::Count;  // none yet
+	int32 LastShots = 0;
+	float Flash = 0;  // 1 just after a shot of a player, then down to 0
 	int32 LastPunches = 0;
 	float Punching = 0;  // seconds before the end of the punch
 };

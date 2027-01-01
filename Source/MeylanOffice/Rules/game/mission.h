@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -7,6 +8,7 @@
 #include "game/damage.h"
 #include "game/dice.h"
 #include "game/difficulty.h"
+#include "game/glide.h"
 #include "game/gunshot.h"
 #include "game/hacker.h"
 #include "game/level.h"
@@ -14,6 +16,8 @@
 #include "game/nav_grid.h"
 #include "game/route.h"
 #include "game/truck.h"
+
+class Archive;
 
 // The story: hackers come in waves to kidnap Lolo, the head of IT, one truck for each wave. They
 // look for Lolo, who hides, flees and punches. The one who holds Lolo long enough carries them to
@@ -54,6 +58,12 @@ public:
     int wave() const { return wave_; }  // from 1; 0 before the first one
     static int waves();
     int hackers_left() const;  // in this wave, the ones to come included
+
+    // To copy it on another computer, and to show it there between two packets.
+    void sync(Archive& data);
+    void fade(float dt);        // what has just been hit
+    void glide(float part);     // see Glide
+    void show(const std::vector<Gunshot>& gunshots, bool punched);
 
 private:
     void send_hackers(float dt);
@@ -105,6 +115,8 @@ private:
     int to_lolo_point_ = -1;  // where Lolo was when to_lolo_ was computed
     float to_lolo_age_ = 0;
     Players players_;  // now
+    std::map<int, Glide> glides_;  // on a copy: of the hackers, by their number, and of Lolo, the number -1
+    float truck_from_ = 0, truck_to_ = 0;
     std::optional<Vec3> player_seen_;  // the last one that a hacker saw or heard
     NavGrid::Field to_player_;
     int to_player_point_ = -1;

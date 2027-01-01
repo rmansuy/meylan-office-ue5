@@ -22,6 +22,7 @@
 #include "Stage/CharacterView.h"
 #include "Stage/DebrisView.h"
 #include "Stage/GrenadeView.h"
+#include "looks/grenade_model.h"
 #include "Stage/FurnitureLibrary.h"
 #include "Stage/HackerGunView.h"
 #include "Stage/MusicBox.h"
@@ -389,7 +390,7 @@ bool FGrenadeTest::RunTest(const FString&)
 	Grenades Thrown;
 	Thrown.toss({0, 1.6f, 0}, {0, 0, -1}, {});
 	const auto Shown = [&] {
-		View->Show(Thrown, 1.0f / 60);
+		View->Show(GrenadeModel(Thrown).parts(), Thrown.blasts(), 1.0f / 60);
 		TArray<USceneComponent*> Parts;
 		View->GetChildrenComponents(true, Parts);
 		int32 Count = 0;

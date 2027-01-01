@@ -4,6 +4,8 @@
 #include <cmath>
 #include <limits>
 
+#include "game/archive.h"
+
 namespace {
 
 constexpr float kWalk = 2.4f;    // metres per second
@@ -102,7 +104,7 @@ void Lolo::update(const NavGrid& grid, const std::vector<Place>& places, const s
 }
 
 void Lolo::fight(std::vector<Hacker>& hackers, float dt) {
-    punch_ = std::max(0.0f, punch_ - 4 * dt);
+    lower_fist(dt);
     rest_ -= dt;
     if (rest_ > 0) return;
     Hacker* closest = nullptr;
@@ -149,4 +151,13 @@ std::size_t Lolo::safest(const std::vector<Place>& places, const std::vector<Hac
         best = i;
     }
     return best;
+}
+
+void Lolo::lower_fist(float dt) { punch_ = std::max(0.0f, punch_ - 4 * dt); }
+
+void Lolo::sync(Archive& data) {
+    body_.sync(data);
+    data.sync_short(punches_);
+    data.sync(hidden_);
+    data.sync(has_axe_);
 }

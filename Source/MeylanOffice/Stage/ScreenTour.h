@@ -12,7 +12,7 @@
 //   -MeylanFreeze       then stops the time
 //   -MeylanNight=0.8    at this time, from 0, the afternoon, to 1, the middle of the night
 //   -MeylanRide=6       the end of a game that is won, that many seconds after the motorbike is seen
-//   -MeylanMenu=title   with this page of the menu: title, pause or options
+//   -MeylanMenu=title   with this page of the menu: title, multiplayer, pause or options
 class FScreenTour
 {
 public:

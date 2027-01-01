@@ -23,6 +23,7 @@ class USkyView;
 class UGrenadeView;
 class UFloodView;
 class UMenuDesk;
+class UNetworkLink;
 class UMusicBox;
 class UPartsView;
 class USoundBox;
@@ -44,12 +45,15 @@ public:
 	const Ride& GetRide() const { return Tour.GetRide() < 0 && Rules ? Rules->ride() : Shown; }  // the end, when it is won
 	const Game* GetGame() const { return Rules.get(); }
 	FString GetWords() const;  // what is being said
+	FString GetNews() const;   // of the other computers
 
 private:
 	void RunMenu(APlayerController& Player, float Seconds);
 	Camera Look() const;  // where the picture is taken from
 	void ShowPeople(float Seconds);
+	void ShowPlayers(float Seconds);  // the other ones
 	void ShowVehicles();
+	void ShowGrenades(float Seconds);
 	void ShowAxes();
 	void PlaySounds(float Seconds);
 
@@ -57,6 +61,8 @@ private:
 	TObjectPtr<AOfficeActor> Office;
 	UPROPERTY(Transient)
 	TObjectPtr<UCharacterView> LoloView;
+	UPROPERTY(Transient)
+	TMap<int32, TObjectPtr<UCharacterView>> PlayerViews;  // of the others, by their number
 	UPROPERTY(Transient)
 	TMap<int32, TObjectPtr<UCharacterView>> HackerViews;  // by the number of the hacker
 	UPROPERTY()
@@ -91,6 +97,8 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMenuDesk> Desk;  // none during a tour
+	UPROPERTY(Transient)
+	TObjectPtr<UNetworkLink> Link;
 
 	std::unique_ptr<Game> Rules;
 	SoundDirector Director;

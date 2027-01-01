@@ -23,6 +23,7 @@ int main() {
     wreckage_tests();
     pickup_tests();
     players_tests();
+    network_tests();
     std::printf(failures() ? "%d check(s) failed\n" : "All tests passed\n", failures());
     return failures() ? 1 : 0;
 }

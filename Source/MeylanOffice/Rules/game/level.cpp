@@ -140,6 +140,19 @@ void add_fragile(Level& level, Fragile::Kind kind, bool solid, std::size_t first
 
 }  // namespace
 
+namespace {
+
+// Git may write the ends of the lines in another way on Windows: they do not count.
+std::uint32_t fingerprint_of(const std::string& path) {
+    std::ifstream file(file_path(path), std::ios::binary);
+    std::uint32_t hash = 2166136261u;
+    for (char letter; file.get(letter);)
+        if (letter != '\r') hash = (hash ^ static_cast<unsigned char>(letter)) * 16777619u;
+    return hash;
+}
+
+}  // namespace
+
 Level Level::load(const std::string& path) {
     std::ifstream file(file_path(path));
     if (!file) throw std::runtime_error("cannot open " + path);
@@ -148,7 +161,9 @@ Level Level::load(const std::string& path) {
     const auto materials = Materials::load(folder + "materials.txt");
     try {
         ModelLibrary models(folder + "models");
-        return build(entities, materials, &models);
+        Level level = build(entities, materials, &models);
+        level.fingerprint = fingerprint_of(path);
+        return level;
     } catch (const std::exception& error) {
         throw std::runtime_error(path + ": " + error.what());
     }

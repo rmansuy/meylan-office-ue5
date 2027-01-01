@@ -7,6 +7,8 @@
 #include "core/vec3.h"
 #include "game/level.h"
 
+class Archive;
+
 // What is broken in the building, since the beginning of the game, and what has just broken.
 class Wreckage {
 public:
@@ -34,6 +36,7 @@ public:
     State state(std::size_t what) const { return states_[what]; }
     const std::vector<Break>& news() const { return news_; }  // during this frame
     int count() const { return count_; }  // changes when something breaks, and when all is whole again
+    void sync(Archive& data);  // to copy it on another computer
 
 private:
     void take_down(const Level& level, std::size_t what, State state, Vec3 direction);

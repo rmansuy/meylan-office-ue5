@@ -6,6 +6,8 @@
 #include "core/vec3.h"
 #include "game/box.h"
 
+class Archive;
+
 // The truck of the hackers: comes along its path, parks, then goes back the same way in reverse.
 class Truck {
 public:
@@ -34,6 +36,8 @@ public:
     // Out of the truck, for somebody whose feet are here with this much room around.
     Vec3 push_out(Vec3 feet, float radius) const;
     std::optional<float> hit_by_ray(Vec3 origin, Vec3 direction) const;
+    void sync(Archive& data);  // to copy it on another computer
+    void put(float rolled) { distance_ = rolled; }  // between two packets
 
 private:
     Vec3 at(float distance) const;
