@@ -13,6 +13,7 @@ constexpr double WheelsFront = 135, WheelsBack = -129.2, WheelsAside = 90, Wheel
 constexpr double CarGround = -13.5;  // height of the road
 constexpr double CarMiddle = 12;     // along the car
 constexpr double CarScale = 0.92;    // to stand between the lines of the car park
+constexpr double LongestCar = 460;
 constexpr float SmallFir = 7;         // metres
 constexpr double BetweenBushes = 45;
 constexpr double BushAbove = 1.25;  // compared with the hedge: the top of a bush is thin
@@ -28,7 +29,7 @@ UStaticMesh* FOutdoorLibrary::Find(const TCHAR* Path)
 
 TArray<FOutdoorLibrary::FPiece> FOutdoorLibrary::Pieces(const ModelPlace& Where, int32 Number)
 {
-	if (Where.name == "car") return Car(Where);
+	if (Where.name == "car") return Car(Where, Number);
 	if (Where.name == "hedge") return Hedge(Where);
 	if (Where.name == "tree") return Tree(Where, Find(TEXT("Trees/leafy/SM_leafy")), Number);
 	// From the tallest to the smallest, so that none is stretched too much.
@@ -37,7 +38,24 @@ TArray<FOutdoorLibrary::FPiece> FOutdoorLibrary::Pieces(const ModelPlace& Where,
 	return {};
 }
 
-TArray<FOutdoorLibrary::FPiece> FOutdoorLibrary::Car(const ModelPlace& Where)
+TArray<FOutdoorLibrary::FPiece> FOutdoorLibrary::Car(const ModelPlace& Where, int32 Number)
+{
+	const TCHAR* Kinds[] = {TEXT("hatchback"), TEXT("suv"), TEXT("compact"), TEXT("wagon"), TEXT("minivan"), TEXT("sedan"), TEXT("offroad"),
+							TEXT("compact"), TEXT("hatchback"), TEXT("pickup"), TEXT("sedan"), TEXT("sport"), TEXT("wagon"), TEXT(""), TEXT("coupe")};
+	const FLinearColor Colors[] = {{0.72f, 0.73f, 0.74f}, {0.018f, 0.019f, 0.022f}, {0.20f, 0.21f, 0.23f}, {0.015f, 0.05f, 0.17f}, {0.72f, 0.73f, 0.74f}, {0.36f, 0.014f, 0.014f},
+								   {0.42f, 0.44f, 0.46f}, {0.02f, 0.075f, 0.045f}, {0.05f, 0.17f, 0.27f}, {0.48f, 0.42f, 0.32f}, {0.62f, 0.25f, 0.015f}};
+	// Two lists whose lengths share no divisor: a long time before the same car comes again.
+	const FString Kind = Kinds[Number % UE_ARRAY_COUNT(Kinds)];
+	if (Kind.IsEmpty()) return SportsCar(Where);
+	UStaticMesh* Mesh = Find(*FString::Printf(TEXT("Cars/%s/SM_%s"), *Kind, *Kind));
+	if (!Mesh) return {};
+	// The front of a mesh looks to +X, its middle is on the ground at the origin.
+	const FRotator Turned(0, 90 - FMath::RadiansToDegrees(Where.yaw), 0);
+	const double Scale = FMath::Min(1.0, LongestCar / Mesh->GetBoundingBox().GetSize().X);
+	return {{Mesh, FTransform(Turned, FUnits::Place(Where.base), FVector(Scale)), Colors[Number % UE_ARRAY_COUNT(Colors)]}};
+}
+
+TArray<FOutdoorLibrary::FPiece> FOutdoorLibrary::SportsCar(const ModelPlace& Where)
 {
 	// The front of a model looks east for the rules: along +Y here.
 	const FQuat Turned = FRotator(0, 90 - FMath::RadiansToDegrees(Where.yaw), 0).Quaternion();
@@ -47,7 +65,7 @@ TArray<FOutdoorLibrary::FPiece> FOutdoorLibrary::Car(const ModelPlace& Where)
 	UStaticMesh* Wheel = Find(TEXT("Vehicles/SportsCar/SM_SportsCar_Wheel"));
 	if (!Body || !Glass || !Wheel) return {};
 
-	TArray<FPiece> Made{{Body, Whole, true}, {Glass, Whole}};
+	TArray<FPiece> Made{{Body, Whole, FLinearColor(FUnits::Color(Where.color))}, {Glass, Whole}};
 	for (const double Along : {WheelsFront, WheelsBack})
 		for (const double Side : {-1.0, 1.0})
 			Made.Add({Wheel, FTransform(FRotator(0, Side > 0 ? 180 : 0, 0), FVector(Along, Side * WheelsAside, WheelsHeight)) * Whole});
@@ -83,7 +101,8 @@ TArray<FOutdoorLibrary::FPiece> FOutdoorLibrary::Hedge(const ModelPlace& Where)
 
 UMaterialInterface* FOutdoorLibrary::Paint(const UStaticMesh& Mesh, int32 Slot, FLinearColor Color, UObject* Owner)
 {
-	if (Mesh.GetStaticMaterials()[Slot].MaterialSlotName != TEXT("MI_SportsCarBody")) return nullptr;
+	const FName Name = Mesh.GetStaticMaterials()[Slot].MaterialSlotName;
+	if (Name != TEXT("MI_SportsCarBody") && Name != TEXT("body")) return nullptr;
 	UMaterialInstanceDynamic* Painted = UMaterialInstanceDynamic::Create(Mesh.GetMaterial(Slot), Owner);
 	Painted->SetVectorParameterValue(TEXT("Paint Tint"), Color);
 	return Painted;

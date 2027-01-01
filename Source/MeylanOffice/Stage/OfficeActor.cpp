@@ -4,6 +4,7 @@
 #include <exception>
 
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
@@ -20,6 +21,8 @@
 namespace
 {
 constexpr float SquareSide = 12;  // metres
+constexpr float LightsOn = 0.35f;  // from 0, the afternoon, to 1, the night
+constexpr float StreetLight = 130;  // candelas
 
 // The office is cut in squares: the ones that are not seen cost nothing.
 FIntPoint Square(Vec3 At) { return FIntPoint(FMath::FloorToInt(At.x / SquareSide), FMath::FloorToInt(At.z / SquareSide)); }
@@ -67,6 +70,7 @@ void AOfficeActor::Build()
 	AddShapes();
 	AddBreakables();
 	AddLand();
+	AddNightLights();
 	AddLabels();
 	UE_LOG(LogMeylan, Display, TEXT("Office built in %d parts"), Parts.Num());
 }
@@ -305,12 +309,12 @@ void AOfficeActor::AddOutdoors()
 	for (const ModelPlace& Where : Map.outdoors)
 		for (const FOutdoorLibrary::FPiece& Piece : FOutdoorLibrary::Pieces(Where, Numbers.FindOrAdd(UTF8_TO_TCHAR(Where.name.c_str()))++))
 		{
-			const FLinearColor Color = Piece.bPainted ? FLinearColor(FUnits::Color(Where.color)) : FLinearColor::White;
+			const FLinearColor Color = Piece.Paint.Get(FLinearColor::White);
 			UInstancedStaticMeshComponent*& Group = Groups.FindOrAdd({Piece.Mesh, Square(Where.base), Color});
 			if (!Group)
 			{
 				Group = AddGroup(Piece.Mesh, false);
-				for (int32 Slot = 0; Piece.bPainted && Slot < Piece.Mesh->GetStaticMaterials().Num(); ++Slot)
+				for (int32 Slot = 0; Piece.Paint && Slot < Piece.Mesh->GetStaticMaterials().Num(); ++Slot)
 					if (UMaterialInterface* Paint = FOutdoorLibrary::Paint(*Piece.Mesh, Slot, Color, this)) Group->SetMaterial(Slot, Paint);
 			}
 			// The light that bounces on leaves costs a lot and is hardly seen.
@@ -318,6 +322,48 @@ void AOfficeActor::AddOutdoors()
 			Group->AddInstance(Piece.Place);
 		}
 	for (const auto& [Key, Group] : Groups) Group->RegisterComponent();
+}
+
+void AOfficeActor::AddNightLights()
+{
+	FSurfaceKey Key;
+	Key.Light = Glow::Lamp;
+	UInstancedStaticMeshComponent* Group = AddGroup(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/SM_Block.SM_Block")), false);
+	Group->SetMaterial(0, Surfaces->Find(Key, true));
+	Group->SetNumCustomDataFloats(6);
+	Group->SetCastShadow(false);
+	for (const Box& Block : Map.night_lights)
+	{
+		const int32 Number = Group->AddInstance(FTransform(FQuat::Identity, FUnits::Place((Block.min + Block.max) * 0.5f), FUnits::Size(Block.max - Block.min) / 100.0));
+		const float Data[] = {Block.color.x, Block.color.y, Block.color.z, 0.5f, 0, 0};
+		Group->SetCustomData(Number, MakeArrayView(Data));
+	}
+	Group->RegisterComponent();
+	NightLights.Add(Group);
+	for (const Vec3& Place : Map.street_lamps)
+	{
+		USpotLightComponent* Light = NewObject<USpotLightComponent>(this, NAME_None, RF_Transient);
+		Light->SetMobility(EComponentMobility::Movable);
+		Light->SetRelativeLocationAndRotation(FUnits::Place(Place), FRotator(-90, 0, 0));
+		Light->SetIntensityUnits(ELightUnits::Candelas);
+		Light->SetIntensity(StreetLight);
+		Light->SetAttenuationRadius(1600);
+		Light->SetInnerConeAngle(20);
+		Light->SetOuterConeAngle(68);
+		Light->SetLightColor(FLinearColor(1, 0.72f, 0.42f));
+		Light->SetCastShadows(false);
+		Light->SetupAttachment(RootComponent);
+		Light->RegisterComponent();
+		NightLights.Add(Light);
+	}
+	for (USceneComponent* Light : NightLights) Light->SetVisibility(false);
+}
+
+void AOfficeActor::ShowNight(float Night)
+{
+	if (bNight == Night > LightsOn) return;
+	bNight = !bNight;
+	for (USceneComponent* Light : NightLights) Light->SetVisibility(bNight);
 }
 
 // The blocks that a model hides stop the bodies that fall.

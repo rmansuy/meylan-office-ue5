@@ -91,6 +91,24 @@ void add_model(Level& level, const Model& model, const MapEntity& entity, const 
     }
 }
 
+// A pole, and an arm that looks where its "angle" says: along one of the axes.
+void add_street_lamp(Level& level, Vec3 foot, float yaw, float height, const Materials& materials) {
+    const Vec3 ahead{std::round(std::sin(yaw)), 0, std::round(-std::cos(yaw))}, aside{ahead.z, 0, ahead.x};
+    const auto add = [&](std::vector<Box>& boxes, float from, float to, float half, float low, float high, const char* name, float round) {
+        const Material material = materials.find(name);
+        const Vec3 a = foot + ahead * from - aside * half, b = foot + ahead * to + aside * half;
+        Box box{{std::min(a.x, b.x), foot.y + low, std::min(a.z, b.z)}, {std::max(a.x, b.x), foot.y + high, std::max(a.z, b.z)}, material.color, false, material.surface};
+        box.shape = material.shape;
+        boxes.push_back(round > 0 ? box.rounded(round) : box);
+    };
+    add(level.outside, -0.07f, 0.07f, 0.07f, 0, height, "dark_round", 0);
+    add(level.scenery, -0.12f, 0.12f, 0.12f, 0, 0.35f, "dark_round", 0);
+    add(level.scenery, 0, 1.3f, 0.035f, height - 0.10f, height - 0.03f, "dark", 0.02f);
+    add(level.scenery, 0.9f, 1.55f, 0.14f, height - 0.11f, height - 0.01f, "dark", 0.03f);
+    add(level.night_lights, 0.95f, 1.50f, 0.11f, height - 0.125f, height - 0.112f, "lamp", 0);
+    level.street_lamps.push_back(foot + ahead * 1.22f + Vec3{0, height - 0.16f, 0});
+}
+
 // The blocks added from first on, by one entity.
 void add_fragile(Level& level, Fragile::Kind kind, bool solid, std::size_t first, std::optional<std::size_t> furniture) {
     const std::vector<Box>& boxes = solid ? level.boxes : level.scenery;
@@ -148,6 +166,7 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             const Vec3 size = front % 2 == 1 ? Vec3{place.size.z, place.size.y, place.size.x} : place.size;
             const Building building(place.base, size, front, place.color, Building::style(entity.property("style")));
             boxes.insert(boxes.end(), building.blocks().begin(), building.blocks().end());
+            level.night_lights.insert(level.night_lights.end(), building.lit().begin(), building.lit().end());
         } else if (!looks.empty() && looks != "none") level.outdoors.push_back(place_of(looks, entity, materials));
         const std::size_t first = boxes.size();
         std::vector<std::string> names;
@@ -168,7 +187,9 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
         } else if (&boxes == &level.boxes) {
             for (std::size_t i = first; i < boxes.size(); ++i) {
                 if (boxes[i].surface.glow != Glow::Lamp) continue;
-                Fragile lamp{Fragile::Kind::Lamp, boxes[i]};
+                Fragile lamp{};
+                lamp.kind = Fragile::Kind::Lamp;
+                lamp.room = boxes[i];
                 lamp.blocks.push_back(i);
                 level.fragiles.push_back(lamp);
             }
@@ -203,6 +224,11 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             std::istringstream(entity.property("flat")) >> flat;
             if (flat < 64) throw std::runtime_error("a landscape needs \"flat\": how far the ground stays flat, at least 64");
             level.land.emplace(MapLoader::position(entity.property("origin")), MapLoader::metres(flat));
+        } else if (kind == "street_lamp") {
+            float height = 0;
+            std::istringstream(entity.property("height")) >> height;
+            if (height < 128) throw std::runtime_error("a street_lamp needs a \"height\" of at least 128");
+            add_street_lamp(level, MapLoader::position(entity.property("origin")), yaw_from(entity.property("angle")), MapLoader::metres(height), materials);
         } else if (kind == "floor_text") {
             level.labels.push_back(label_from(entity));
         }

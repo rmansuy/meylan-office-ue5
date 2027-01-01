@@ -95,7 +95,7 @@ void hackers_take_both_doors() {
     const Level level = meylan();
     CHECK(level.back_door.has_value());
     int by_the_back = 0, by_the_front = 0;
-    for (std::uint32_t seed = 1; seed <= 6; ++seed) {
+    for (std::uint32_t seed = 1; seed <= 20; ++seed) {
         Mission mission(level, seed);
         std::set<int> back, front;
         for (int i = 0; i < 1800 && mission.state() == Mission::State::Playing; ++i) {

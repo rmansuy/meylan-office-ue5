@@ -14,7 +14,7 @@ public:
 	{
 		UStaticMesh* Mesh = nullptr;
 		FTransform Place;
-		bool bPainted = false;  // in the color of the place
+		TOptional<FLinearColor> Paint;  // of the body of a car
 	};
 
 	// Number makes the things of one name different from each other. Empty for an unknown name.
@@ -24,7 +24,8 @@ public:
 	static UMaterialInterface* Paint(const UStaticMesh& Mesh, int32 Slot, FLinearColor Color, UObject* Owner);
 
 private:
-	static TArray<FPiece> Car(const ModelPlace& Where);
+	static TArray<FPiece> Car(const ModelPlace& Where, int32 Number);
+	static TArray<FPiece> SportsCar(const ModelPlace& Where);
 	static TArray<FPiece> Hedge(const ModelPlace& Where);
 	static TArray<FPiece> Tree(const ModelPlace& Where, UStaticMesh* Mesh, int32 Number);
 	static UStaticMesh* Find(const TCHAR* Path);

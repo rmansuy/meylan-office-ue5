@@ -25,6 +25,7 @@
 #include "looks/axe_model.h"
 #include "looks/helicopter_model.h"
 #include "looks/parachute_model.h"
+#include "looks/sky_life.h"
 #include "looks/title_view.h"
 #include "looks/truck_model.h"
 
@@ -45,6 +46,8 @@ AMissionActor::AMissionActor()
 	Add(Thrown, TEXT("Grenades"));
 	Add(Sky, TEXT("Sky"));
 	Add(Leaving, TEXT("Ride"));
+	Add(Birds, TEXT("Birds"));
+	Birds->bShadows = false;
 	Add(Stains, TEXT("Blood"));
 	Add(Water, TEXT("Water"));
 }
@@ -158,7 +161,11 @@ void AMissionActor::Tick(float Seconds)
 	ShowAxes();
 	Thrown->Show(Rules->grenades(), Step, Office->GetSurfaces());
 	Day.follow(*Rules, bMenu ? 0 : Step);
-	Sky->Show(Tour.GetNight() >= 0 ? Daylight(Tour.GetNight()) : Day);
+	const Daylight Hour = Tour.GetNight() >= 0 ? Daylight(Tour.GetNight()) : Day;
+	Sky->Show(Hour);
+	Office->ShowNight(Hour.night());
+	if (!UGameplayStatics::IsGamePaused(this)) SkyTime += Seconds;
+	Birds->Show(SkyLife(SkyTime, Hour.night()).parts(), Office->GetSurfaces());
 	Stains->Show(Spilt);
 	Water->Show(Rules->flood(), Rules->elapsed());
 	Office->ShowWindows(Rules->broken());

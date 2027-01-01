@@ -485,6 +485,28 @@ def make_fall():
     graph.finish()
 
 
+PAINT_CODE = """
+// What has a strong color in the picture is paint: it takes the color of this car, and keeps its shadows.
+float high = max(Picture.r, max(Picture.g, Picture.b)), low = min(Picture.r, min(Picture.g, Picture.b));
+float paint = smoothstep(0.35, 0.6, (high - low) / max(high, 0.001));
+return lerp(Picture, Tint * saturate(high / Bright), paint);
+"""
+
+
+def make_car_paint():
+    """As M_Model, for the body of a car: any color can take the place of the one of its picture."""
+    graph = Graph("/Game/Materials/M_CarPaint")
+    for use in ("used_with_instanced_static_meshes", "used_with_nanite"):
+        graph.material.set_editor_property(use, True)
+    white = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
+    kind = unreal.MaterialSamplerType.SAMPLERTYPE_COLOR
+    picture, look = (graph.node(unreal.MaterialExpressionTextureSampleParameter2D, parameter_name=name, texture=white, sampler_type=kind) for name in ("Color", "Rough"))
+    tint = graph.node(unreal.MaterialExpressionVectorParameter, parameter_name="Paint Tint", default_value=unreal.LinearColor(0.5, 0.5, 0.5))
+    graph.result(graph.code("Paint", PAINT_CODE, {"Picture": picture, "Tint": tint, "Bright": graph.scalar("Bright", 1)}, {}), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    graph.result(look, "G", unreal.MaterialProperty.MP_ROUGHNESS)
+    graph.finish()
+
+
 def make_model_material(name="M_Model", people=False):
     """For the furniture: a color, a relief (slopes with green upwards), the roughness in green and the metal in blue."""
     graph = Graph("/Game/Materials/" + name)

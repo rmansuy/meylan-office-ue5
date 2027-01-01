@@ -143,6 +143,19 @@ void Building::add_window(const Side& side, Span along, Span up, int panes, cons
     const float tone = random(0.7f, 1.5f);
     const Paint glass{Vec3{0.055f, 0.075f, 0.090f} * tone, {random(0.05f, 0.11f), 0.35f}};
     add(side, along, up, {kPane - 0.02f, kPane}, glass);
+    // Somebody is still there behind some of them. Not with random(): it would change all the building.
+    const Box& pane = blocks_.back();
+    const float who = std::abs(std::sin(pane.min.x * 12.99f + pane.min.y * 78.23f + pane.min.z * 37.72f)) * 100, there = who - std::floor(who);
+    if (there < 0.30f) {
+        Box lit = pane;
+        for (int axis = 0; axis < 3; ++axis) {
+            lit.min[axis] += 0.004f * side.out[axis];
+            lit.max[axis] += 0.004f * side.out[axis];
+        }
+        lit.color = there < 0.06f ? Vec3{0.40f, 0.55f, 0.80f} : Vec3{1.0f, 0.66f, 0.30f} * (0.5f + 2 * there);
+        lit.surface = {0.5f, 0, Relief::None, Glow::Lamp};
+        lit_.push_back(lit);
+    }
     if (random(0, 1) < 0.45f) {  // a blind, more or less down
         const float down = (up.to - up.from) * random(0.15f, 0.85f);
         const float grey = random(0.62f, 0.82f);
