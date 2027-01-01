@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "game/archive.h"
 #include "game/cover.h"
 #include "game/escort.h"
 
@@ -94,6 +95,14 @@ std::vector<Place> find_corners(const NavGrid& grid, const std::vector<Box>& roo
     return corners;
 }
 
+void calm(Hacker& hacker, float dt) {
+    hacker.hurt = std::max(0.0f, hacker.hurt - 5 * dt);
+    hacker.flash = std::max(0.0f, hacker.flash - dt / kFlashTime);
+}
+
+constexpr int kLolo = -1;            // in glides_
+constexpr std::size_t kCrowd = 100;  // hackers, at most
+
 }  // namespace
 
 int Mission::waves() { return static_cast<int>(std::size(kWaves)); }
@@ -147,6 +156,7 @@ void Mission::restart() {
     truck_ = ground_->away;
     hackers_.clear();
     gunshots_.clear();
+    glides_.clear();
     to_lolo_ = ground_->places[0].distances;
     to_lolo_point_ = ground_->home;
     to_lolo_age_ = known_ = look_ = 0;
@@ -217,8 +227,7 @@ void Mission::update(float dt, const Players& players) {
     look_for_lolo(dt);
     attacked_ = false;
     for (Hacker& hacker : hackers_) {
-        hacker.hurt = std::max(0.0f, hacker.hurt - 5 * dt);
-        hacker.flash = std::max(0.0f, hacker.flash - dt / kFlashTime);
+        calm(hacker, dt);
         hacker.stunned = std::max(0.0f, hacker.stunned - dt);
         choose_opponent(hacker, dt);
         const std::optional<Vec3> player = opponent(hacker);
@@ -651,4 +660,79 @@ void Mission::wound(Hacker& hacker, int damage, bool headless, int shooter) {
     hacker.choosing = kGrudge;
     hacker.ready = std::min(hacker.ready, kFireBack);
     if (hacker.tactic == Hacker::Tactic::None && dice_.chance(hacker.spec().careful)) take_cover(hacker);
+}
+
+void Mission::sync(Archive& data) {
+    data.sync_choice(state_, static_cast<State>(static_cast<int>(State::Lost) + 1));
+    for (int* value : {&wave_, &to_send_, &sent_}) data.sync_short(*value);
+    data.sync(attacked_);
+    bool known = seen();
+    data.sync(known);
+    truck_from_ = truck_.rolled();
+    truck_.sync(data);
+    truck_to_ = truck_.rolled();
+
+    std::map<int, Glide> glides;
+    const auto follow = [&](int number, Character& body, bool there) {
+        const Vec3 from = body.feet();
+        const float yaw = body.yaw();
+        body.sync(data);
+        glides[number] = there ? Glide(from, yaw, body.feet(), body.yaw()) : Glide(body.feet(), body.yaw(), body.feet(), body.yaw());
+    };
+    Character lolo = lolo_.body();
+    lolo_.sync(data);
+    glides[kLolo] = Glide(lolo.feet(), lolo.yaw(), lolo_.body().feet(), lolo_.body().yaw());
+
+    std::vector<Hacker> before;
+    if (data.reading()) before = hackers_;
+    hackers_.resize(data.sync_count(hackers_.size(), kCrowd));
+    for (Hacker& hacker : hackers_) {
+        int number = hacker.number;
+        data.sync_short(number);
+        bool there = false;
+        if (data.reading()) {
+            const auto found = std::find_if(before.begin(), before.end(), [&](const Hacker& one) { return one.number == number; });
+            there = found != before.end();
+            hacker = there ? *found : Hacker{};
+            hacker.number = number;
+        }
+        const int health = hacker.health;
+        data.sync_choice(hacker.kind, static_cast<HackerKind>(static_cast<int>(HackerKind::Boss) + 1));
+        data.sync_short(hacker.health);
+        if (there && hacker.health < health) hacker.hurt = 1;
+        follow(number, hacker.body, there);
+        bool aims = hacker.aiming > 0, shoots = hacker.bullets > 0;
+        for (bool* value : {&hacker.headless, &hacker.carries_lolo, &hacker.armed, &aims, &shoots}) data.sync(*value);
+        data.sync_part(hacker.crouch);
+        data.sync(hacker.fallen);
+        if (!data.reading()) continue;
+        hacker.aiming = aims ? 1.0f : 0.0f;
+        hacker.bullets = shoots ? 1 : 0;
+    }
+    if (!data.reading()) return;
+    known_ = known ? 1.0f : 0.0f;
+    glides_ = std::move(glides);
+}
+
+void Mission::fade(float dt) {
+    gunshots_.clear();
+    for (Hacker& hacker : hackers_) calm(hacker, dt);
+    lolo_.lower_fist(dt);
+}
+
+void Mission::glide(float part) {
+    const auto move = [&](int number, Character& body) {
+        if (const auto found = glides_.find(number); found != glides_.end()) body.put(found->second.place(part), found->second.yaw(part));
+    };
+    move(kLolo, lolo_.body());
+    for (Hacker& hacker : hackers_) move(hacker.number, hacker.body);
+    truck_.put(truck_from_ + (truck_to_ - truck_from_) * std::min(part, 1.0f));
+}
+
+void Mission::show(const std::vector<Gunshot>& gunshots, bool punched) {
+    gunshots_ = gunshots;
+    for (const Gunshot& shot : gunshots_)
+        for (Hacker& hacker : hackers_)
+            if (hacker.number == shot.hacker) hacker.flash = 1;
+    if (punched) lolo_.strike();
 }

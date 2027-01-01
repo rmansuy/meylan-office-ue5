@@ -54,6 +54,8 @@ The main classes of `game`:
 | `Wreckage`, `Fragile`, `Flood` | What breaks, and the water of the toilets |
 | `Debris`, `Blood`, `Daylight` | What is only seen: they follow the game and never change it |
 | `SoundDirector`, `MusicDirector` | Compare the game with the frame before, and say what to play |
+| `Host`, `Guest` | Play the same game on several computers, see below |
+| `Archive`, `Command`, `Events`, `Glide` | The packets between them: the bytes, what a player asks for, what lasts one frame, and smooth moves between two packets |
 | `Menu`, `Settings` | The pages of the menu, and what the player chooses |
 
 ## The stage
@@ -70,6 +72,31 @@ The main classes of `game`:
 `AOfficeActor` builds the building and the land from the map, in the editor too. The libraries
 (`FFurnitureLibrary`, `FOutdoorLibrary`, `USurfaceLibrary`) find the mesh or the material for a name of the rules.
 `AMissionHud` writes on the screen.
+
+### Several computers
+
+One computer decides, the one of the host. The others send what their player does, and show what it says.
+
+```mermaid
+flowchart LR
+    guest["Guest: a copy of the Game"] -- "commands not done yet, each frame" --> host["Host: the Game"]
+    host -- "the state and the events, 20 times a second" --> guest
+```
+
+- What the player of a guest does is seen at once: `Game::predict` does it on the copy. Each packet of the host says
+  where this player really is and which commands are done; the other commands are done again from there.
+- The other players, Lolo and the hackers go smoothly from one packet to the next (`Glide`).
+- Shots, damage and things taken are only decided by the host: a guest sees what they hit a little later.
+- Any packet may be lost: a packet of the host has the whole state, and the events of the packet before.
+- Nothing that comes from the network is trusted: `Archive` refuses what makes no sense, and a guest cannot play faster
+  than the clock of the host.
+- **After a change of a `sync` function, add one to `Host::kVersion`**: two versions then tell it, instead of
+  showing nonsense.
+
+`Host` and `Guest` know nothing of Unreal: `Tests/network_tests.cpp` plays whole waves with a slow network that loses
+packets. In `Source/MeylanOffice/Network`, `AMeylanPlayerController` carries the packets, `UNetworkLink` joins it
+to the rules, and `UNetworkNews` opens, joins and leaves a game. On a guest there is no game mode: the controller creates
+the `AMissionActor`.
 
 ### Two spaces
 

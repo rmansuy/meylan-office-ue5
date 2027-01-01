@@ -7,6 +7,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Stage/PartsView.h"
 #include "Stage/Units.h"
+#include "looks/axe_model.h"
 #include "looks/machine_gun_model.h"
 #include "looks/pistol_model.h"
 #include "looks/shotgun_model.h"
@@ -14,6 +15,9 @@
 namespace
 {
 const FName Hand(TEXT("Bip01-R-Hand")), Knuckle(TEXT("Bip01-R-Finger2"));
+const FName PlayerHand(TEXT("hand_r")), PlayerKnuckle(TEXT("middle_01_r"));
+
+bool IsPlayer(const USkeletalMeshComponent& Body) { return Body.GetBoneIndex(Hand) == INDEX_NONE; }
 constexpr double InPalm = 3;       // centimetres
 constexpr float FlashLight = 6000;
 constexpr float BarrelSpeed = 25;  // radians per second
@@ -21,7 +25,8 @@ constexpr float BarrelSpeed = 25;  // radians per second
 
 FTransform UHackerGunView::InHand(const USkeletalMeshComponent& Body)
 {
-	const FTransform Wrist = Body.GetSocketTransform(Hand, RTS_Component), Fingers = Body.GetSocketTransform(Knuckle, RTS_Component);
+	const FTransform Wrist = Body.GetSocketTransform(IsPlayer(Body) ? PlayerHand : Hand, RTS_Component);
+	const FTransform Fingers = Body.GetSocketTransform(IsPlayer(Body) ? PlayerKnuckle : Knuckle, RTS_Component);
 	const FQuat Straight(FRotator(0, 90, 0));  // the bodies look along +Y
 	const FVector Grip = FMath::Lerp(Wrist.GetLocation(), Fingers.GetLocation(), 0.8) - Straight.GetRightVector() * InPalm;
 	return FTransform(Straight, Grip).GetRelativeTransform(Wrist);
@@ -30,7 +35,7 @@ FTransform UHackerGunView::InHand(const USkeletalMeshComponent& Body)
 void UHackerGunView::Take(WeaponKind Kind, USkeletalMeshComponent& Body)
 {
 	Taken = Kind;
-	SetupAttachment(&Body, Hand);
+	SetupAttachment(&Body, IsPlayer(Body) ? PlayerHand : Hand);
 	SetRelativeTransform(InHand(Body));
 	RegisterComponent();
 	AActor* Owner = GetOwner();
@@ -68,6 +73,11 @@ void UHackerGunView::Show(float Flash, bool bShooting, float Seconds)
 	if (Taken == WeaponKind::Pistol) Gun->Show(PistolModel(0).parts());
 	if (Taken == WeaponKind::Shotgun) Gun->Show(ShotgunModel(0).parts());
 	if (Taken == WeaponKind::MachineGun) Gun->Show(MachineGunModel(Turned).parts());
+	if (Taken == WeaponKind::Axe)
+	{
+		Gun->Show(AxeModel(AxeModel::Owner::Player).parts());
+		Flash = 0;
+	}
 
 	if (Flash > LastFlash) ++Shots;
 	LastFlash = Flash;

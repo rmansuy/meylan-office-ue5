@@ -1,8 +1,10 @@
 #pragma once
 
+#include <vector>
+
 #include "CoreMinimal.h"
 #include "Components/SceneComponent.h"
-#include "game/grenades.h"
+#include "looks/mesh_part.h"
 
 #include "GrenadeView.generated.h"
 
@@ -16,7 +18,7 @@ class UGrenadeView : public USceneComponent
 	GENERATED_BODY()
 
 public:
-	void Show(const Grenades& Now, float Seconds);
+	void Show(const std::vector<MeshPart>& Flying, const std::vector<Vec3>& Blasts, float Seconds);
 	float GetLight() const { return Strength; }  // 1 when one blows up, then down to 0
 
 private:

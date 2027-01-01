@@ -12,7 +12,7 @@ class UPointLightComponent;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
 
-// The weapon in the right hand of a hacker, and its flash. It looks along its X axis, from the top of its grip.
+// The weapon in the right hand of a hacker or of another player, and its flash. It looks along its X axis, from the top of its grip.
 UCLASS()
 class UHackerGunView : public USceneComponent
 {

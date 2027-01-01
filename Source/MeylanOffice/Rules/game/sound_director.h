@@ -41,10 +41,19 @@ private:
     void hear_weapon(const Arsenal& arsenal, std::vector<SoundCue>& cues) const;
     void hear_gunfire(const Game& game, std::vector<SoundCue>& cues) const;  // of the hackers
     void hear_pain(const Game& game, float dt, std::vector<SoundCue>& cues);  // of the hackers and of the player
+    void hear_others(const Game& game, float dt, std::vector<SoundCue>& cues);  // the other players, and what their shots hit
     void hear_steps(const Game& game, std::vector<SoundCue>& cues);
     void hear_water(const Game& game, float dt, bool talking, std::vector<SoundCue>& cues);
     void hear_vehicles(const Game& game, float dt, std::vector<SoundCue>& cues);
     void hear_mission(const Mission& mission, float dt, bool talking, std::vector<SoundCue>& cues);
+
+    // Another player, one frame before.
+    struct Other {
+        int shots = 0, swings = 0, wounds = 0;
+        float stride = 0;
+        Vec3 feet;
+    };
+    std::map<std::size_t, Other> others_;
 
     // The game one frame before.
     bool started_ = false;

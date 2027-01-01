@@ -2,6 +2,8 @@
 
 #include "core/vec3.h"
 
+class Archive;
+
 // The health of the player: out of 100. When nobody hits them for a while, it comes back little by little, but only to
 // the half: the rest needs a first aid kit. A vest takes the shots first, until it is worn out.
 class Health {
@@ -21,6 +23,7 @@ public:
     float pain() const { return pain_; }  // 1 just after a wound, then down to 0
     Vec3 from() const { return from_; }   // where the last shot came from
     int wounds() const { return wounds_; }  // since the beginning
+    void sync(Archive& data);  // to copy it on another computer
 
 private:
     float left_ = kFull;

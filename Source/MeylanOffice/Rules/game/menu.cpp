@@ -25,9 +25,14 @@ std::vector<Menu::Line> Menu::lines() const {
     switch (page_) {
         case Page::Closed: return {};
         case Page::Title:
-            return {{Kind::Play, "PLAY", "", {}}, {Kind::Multiplayer, "MULTIPLAYER", "COMING SOON", {}, true}, difficulty,
+            return {{Kind::Play, "PLAY", "", {}}, {Kind::Multiplayer, "MULTIPLAYER", "", {}}, difficulty,
                     {Kind::Options, "OPTIONS", "", {}}, {Kind::Quit, "QUIT", "", {}}};
+        case Page::Multiplayer:
+            return {{Kind::Host, "HOST A GAME", "", {}}, difficulty, {Kind::Address, "ADDRESS TO JOIN", settings_.address + "_", {}},
+                    {Kind::Join, "JOIN", settings_.address.empty() ? "TYPE THE ADDRESS" : "", {}, settings_.address.empty()}, {Kind::Back, "BACK", "", {}}};
         case Page::Pause:
+            // Only the computer that decides can start again in the middle of a game.
+            if (role_ == Role::Guest) return {{Kind::Resume, "RESUME", "", {}}, {Kind::Options, "OPTIONS", "", {}}, {Kind::GoToTitle, "LEAVE THE GAME", "", {}}, {Kind::Quit, "QUIT", "", {}}};
             return {{Kind::Resume, "RESUME", "", {}}, {Kind::Options, "OPTIONS", "", {}}, {Kind::PlayAgain, "START AGAIN", "", {}},
                     {Kind::GoToTitle, "TITLE SCREEN", "", {}}, {Kind::Quit, "QUIT", "", {}}};
         case Page::Options: break;
@@ -71,6 +76,19 @@ void Menu::change(int steps) {
     settings_.repair();
 }
 
+void Menu::type(char letter) {
+    if (page_ != Page::Multiplayer || !Settings::in_address(letter) || settings_.address.size() == Settings::kLongestAddress) return;
+    settings_.address += letter;
+    for (int i = 0; i < static_cast<int>(lines().size()); ++i)
+        if (lines()[i].kind == Kind::Join) chosen_ = i;  // Enter is enough afterwards
+}
+
+void Menu::erase() {
+    if (page_ != Page::Multiplayer || settings_.address.empty()) return;
+    settings_.address.pop_back();
+    if (lines()[chosen_].locked) --chosen_;
+}
+
 void Menu::slide_to(float part) {
     if (!is_open()) return;
     const Line line = lines()[chosen_];
@@ -87,6 +105,9 @@ Menu::Action Menu::press() {
     };
     switch (lines()[chosen_].kind) {
         case Kind::Play: return leave(Action::Play);
+        case Kind::Host: return leave(Action::Host);
+        case Kind::Join: return settings_.address.empty() ? Action::None : Action::Join;  // the menu stays until the other computer answers
+        case Kind::Multiplayer: open(Page::Multiplayer); return Action::None;
         case Kind::Resume: return leave(Action::Resume);
         case Kind::PlayAgain: return leave(Action::PlayAgain);
         case Kind::GoToTitle: open(Page::Title); return Action::GoToTitle;
@@ -108,10 +129,11 @@ Menu::Action Menu::back() {
         open(Page::Closed);
         return Action::Resume;
     }
-    if (page_ == Page::Options) {
-        open(before_);
+    if (page_ == Page::Options || page_ == Page::Multiplayer) {
+        const Kind from = page_ == Page::Options ? Kind::Options : Kind::Multiplayer;
+        open(page_ == Page::Options ? before_ : Page::Title);
         for (int i = 0; i < static_cast<int>(lines().size()); ++i)
-            if (lines()[i].kind == Kind::Options) chosen_ = i;
+            if (lines()[i].kind == from) chosen_ = i;
     }
     return Action::None;
 }

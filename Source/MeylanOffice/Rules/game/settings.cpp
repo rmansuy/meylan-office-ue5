@@ -14,7 +14,9 @@ Settings Settings::load(const std::string& path) {
         std::istringstream words(line);
         std::string name;
         int value;
-        if (!(words >> name >> value)) continue;
+        if (!(words >> name)) continue;
+        if (name == "address") words >> read.address;
+        if (!(words >> value)) continue;
         if (name == "music") read.music = value;
         if (name == "voices") read.voices = value;
         if (name == "noises") read.noises = value;
@@ -32,7 +34,7 @@ void Settings::save(const std::string& path) const {
     std::error_code ignored;  // without the folder, nothing is written: the game goes on
     if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ignored);
     std::ofstream(file) << "music " << music << "\nvoices " << voices << "\nnoises " << noises << "\nmouse " << mouse << "\nimage " << image
-                        << "\nfull_screen " << full_screen << "\ndifficulty " << static_cast<int>(difficulty) << '\n';
+                        << "\nfull_screen " << full_screen << "\ndifficulty " << static_cast<int>(difficulty) << "\naddress " << address << '\n';
 }
 
 void Settings::repair() {
@@ -40,4 +42,6 @@ void Settings::repair() {
     mouse = std::clamp(mouse, kSlowest, kFastest);
     image = std::clamp(image, 0, static_cast<int>(std::size(kImages)) - 1);
     difficulty = static_cast<Difficulty>(std::clamp(static_cast<int>(difficulty), 0, static_cast<int>(Difficulty::Count) - 1));
+    std::erase_if(address, [](char letter) { return !in_address(letter); });
+    address.resize(std::min(address.size(), kLongestAddress));
 }

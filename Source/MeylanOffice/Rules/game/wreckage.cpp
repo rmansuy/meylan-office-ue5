@@ -1,6 +1,9 @@
 #include "game/wreckage.h"
 
 #include <algorithm>
+#include <stdexcept>
+
+#include "game/archive.h"
 
 namespace {
 
@@ -55,4 +58,23 @@ void Wreckage::take_down(const Level& level, std::size_t what, State state, Vec3
         if (states_[i] != State::Gone && level.fragiles[i].kind != Fragile::Kind::Lamp && level.fragiles[i].kind != Fragile::Kind::Poster &&
             level.fragiles[i].kind != Fragile::Kind::Chair && (level.fragiles[i].room.min.y > low.y || level.fragiles[i].kind == Fragile::Kind::Cable) && level.fragiles[i].room.overlaps(low, high))
             take_down(level, i, State::Gone, direction);
+}
+
+void Wreckage::sync(Archive& data) {
+    // Few things are broken: only these, each in two bytes.
+    std::vector<std::uint16_t> broken;
+    if (!data.reading())
+        for (std::size_t i = 0; i < states_.size(); ++i)
+            if (states_[i] != State::Whole) broken.push_back(static_cast<std::uint16_t>(i * 2 + (states_[i] == State::Gone)));
+    broken.resize(data.sync_count(broken.size(), states_.size()));
+    for (std::uint16_t& one : broken) {
+        data.sync(one);
+        const std::size_t what = one / 2;
+        const State state = one % 2 ? State::Gone : State::Dark;
+        if (what >= states_.size()) throw std::runtime_error("a packet breaks something that is not there");
+        if (states_[what] == state) continue;
+        states_[what] = state;
+        ++count_;
+        news_.push_back({what, {0, 1, 0}});
+    }
 }

@@ -9,7 +9,7 @@ class UCanvas;
 class FMenuView
 {
 public:
-	static void Draw(UCanvas& Canvas, const Menu& Shown);
+	static void Draw(UCanvas& Canvas, const Menu& Shown, const FString& News = FString());  // News: of the other computers
 
 	static FBox2D LinePlace(int32 Line, const Menu& Shown, FVector2D Screen);
 	static FBox2D BarPlace(int32 Line, const Menu& Shown, FVector2D Screen);

@@ -37,7 +37,21 @@ The game begins with a menu. Its options are kept for the next time:
 - Image: how many lines are drawn, then enlarged to the window. **If the game is slow, lower this first.**
 - Full screen.
 
-MULTIPLAYER is shown but locked: it does not exist yet.
+### Play with friends
+
+Up to eight players protect Lolo together, on computers of the same network (the same Wi-Fi, for example):
+
+1. One player chooses MULTIPLAYER, then HOST A GAME. Their address is written at the top of the screen, for example
+   `192.168.1.12`.
+2. The others choose MULTIPLAYER, type this address (or paste it with Cmd+V or Ctrl+V), then JOIN. They can come at
+   any time, and arrive under a parachute.
+
+- Everybody needs **the same version of the game**, with the same map.
+- The first time, the system may ask whether the game can use the network: accept, on the computer of the host above
+  all. If nobody can join, look at its firewall: the game uses the port 7777 (UDP).
+- A player who is down comes back with the next truck. When all are down, the hackers have won.
+- The game never stops, even when a player opens the menu. When the host leaves, it is over for everybody.
+- The address is only good on this network: playing through the Internet does not exist yet.
 
 ### Weapons
 
@@ -248,9 +262,14 @@ It is not signed by Apple: on another Mac, the first start has to be allowed in 
 To check the pictures without playing,
 `tools/run.sh -MeylanAdvance=24 -MeylanFreeze -MeylanTour="player;lolo;hacker;4 5.2 6.7 100 -8"`
 takes a picture of each view in `Saved/Tour` and writes how long it takes to draw (see `ScreenTour.h`).
-`-MeylanMenu=title`, `pause` or `options` shows that page of the menu.
+`-MeylanMenu=title`, `multiplayer`, `pause` or `options` shows that page of the menu.
 `-MeylanNight=0.8` shows another time, from 0, the afternoon, to 1, the middle of the night.
 `-MeylanRide=6` shows the end of a game that is won, 6 seconds after the motorbike is seen.
+
+To try two players on one computer, start the game twice, the second time once the first one is open:
+
+    tools/run.sh "/Game/Maps/Meylan?listen"
+    tools/run.sh 127.0.0.1 -PktLag=60 -PktLoss=2     with a slow network, that loses packets
 
 ## Folders
 

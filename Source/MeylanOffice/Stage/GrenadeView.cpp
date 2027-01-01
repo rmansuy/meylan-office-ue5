@@ -3,7 +3,6 @@
 #include "Components/PointLightComponent.h"
 #include "Stage/PartsView.h"
 #include "Stage/Units.h"
-#include "looks/grenade_model.h"
 
 namespace
 {
@@ -24,15 +23,15 @@ void UGrenadeView::Make()
 	Light->RegisterComponent();
 }
 
-void UGrenadeView::Show(const Grenades& Now, float Seconds)
+void UGrenadeView::Show(const std::vector<MeshPart>& Flying, const std::vector<Vec3>& Blasts, float Seconds)
 {
 	if (!Shells) Make();
-	Shells->Show(GrenadeModel(Now).parts());
+	Shells->Show(Flying);
 	Strength = FMath::Max(0.0f, Strength - Seconds / Lasts);
-	if (!Now.blasts().empty())
+	if (!Blasts.empty())
 	{
 		Strength = 1;
-		Light->SetWorldLocation(FUnits::Place(Now.blasts().back() + Vec3{0, 0.5f, 0}));
+		Light->SetWorldLocation(FUnits::Place(Blasts.back() + Vec3{0, 0.5f, 0}));
 	}
 	Light->SetIntensity(Brightest * Strength * Strength);
 }

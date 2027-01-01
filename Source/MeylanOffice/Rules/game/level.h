@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -40,6 +41,7 @@ struct AxePlace {
 class Level {
 public:
     // Reads a map, with the materials.txt file and the models folder next to it. Throws std::runtime_error.
+    std::uint32_t fingerprint = 0;  // of the file: two computers that play together need the same
     static Level load(const std::string& path);
     // models: where the furniture with a "model" finds it; without it, such furniture is refused.
     static Level build(const std::vector<MapEntity>& entities, const Materials& materials, ModelLibrary* models = nullptr);

@@ -72,12 +72,37 @@ void UCharacterView::DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces)
 	SetRelativeScale3D(FVector(HackerSpec::of(Kind).size));
 }
 
+UAnimSequence* UCharacterView::Anim(const TCHAR* Folder, const TCHAR* Name) const
+{
+	if (!bMannequin) return Load<UAnimSequence>(FString(TEXT("Anims/")) + Name);
+	return LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Characters/Mannequins/Anims/%s/%s.%s"), Folder, Name, *FPaths::GetBaseFilename(Name)));
+}
+
+void UCharacterView::PutDownWeapon()
+{
+	if (!Gun) return;
+	TArray<USceneComponent*> Parts;
+	Gun->GetChildrenComponents(true, Parts);
+	for (USceneComponent* Part : Parts) Part->DestroyComponent();
+	Gun->DestroyComponent();
+	Gun = nullptr;
+}
+
+void UCharacterView::DressTeammate(USurfaceLibrary& Surfaces)
+{
+	bMannequin = true;
+	DressPlayer(Surfaces);
+	Hanging = Anim(TEXT("Unarmed/Jump"), TEXT("MM_Fall_Loop"));
+}
+
 void UCharacterView::Arm(WeaponKind Kind)
 {
-	const bool bPistol = Kind == WeaponKind::Pistol;
-	Aiming = Load<UAnimSequence>(bPistol ? TEXT("Anims/MF_Pistol_Idle_ADS") : TEXT("Anims/MF_Rifle_Idle_ADS"));
-	ArmedWalk = Load<UAnimSequence>(bPistol ? TEXT("Anims/MF_Pistol_Walk_Fwd") : TEXT("Anims/MF_Rifle_Walk_Fwd"));
-	ArmedRun = Load<UAnimSequence>(bPistol ? TEXT("Anims/MF_Pistol_Jog_Fwd") : TEXT("Anims/MF_Rifle_Jog_Fwd"));
+	PutDownWeapon();
+	Held = Kind;
+	const bool bPistol = Kind == WeaponKind::Pistol || Kind == WeaponKind::Axe;  // in one hand
+	Aiming = bPistol ? Anim(TEXT("Pistol"), TEXT("MF_Pistol_Idle_ADS")) : Anim(TEXT("Rifle"), TEXT("MF_Rifle_Idle_ADS"));
+	ArmedWalk = bPistol ? Anim(TEXT("Pistol"), TEXT("MF_Pistol_Walk_Fwd")) : Anim(TEXT("Rifle"), TEXT("MF_Rifle_Walk_Fwd"));
+	ArmedRun = bPistol ? Anim(TEXT("Pistol"), TEXT("MF_Pistol_Jog_Fwd")) : Anim(TEXT("Rifle"), TEXT("MF_Rifle_Jog_Fwd"));
 	WalkStride = bPistol ? PistolWalk : RifleWalk;
 	RunStride = bPistol ? PistolRun : RifleRun;
 	PlayAnimation(Aiming, true);
@@ -205,11 +230,32 @@ void UCharacterView::Show(const Hacker& Who, float Seconds)
 		Fall();
 		return;
 	}
-	Walk(Who.body, Seconds);
+	Walk(Who.body.feet(), Seconds);
 	if (Who.crouch > 0.5f) Crouch();
 	else if (Gun) WalkArmed(Who.shooting());
 	if (!Gun) return;
 	Gun->Show(Who.flash, Who.bullets > 0, Seconds);
+}
+
+void UCharacterView::Show(const Player& Who, float Seconds)
+{
+	const FTransform Place = FUnits::Transform(translation(Who.feet()) * rotation_y(Who.yaw()));
+	if (!IsSimulatingPhysics()) SetWorldLocationAndRotation(Place.GetLocation(), Place.GetRotation() * Ahead);
+	const Arsenal& Weapons = Who.arsenal();
+	if (Held == WeaponKind::Count) LastShots = Who.shots();
+	if (Held != Weapons.kind() && !Who.down()) Arm(Weapons.kind());
+	Flash = Who.shots() > LastShots ? 1 : FMath::Max(0.0f, Flash - Seconds / 0.07f);
+	LastShots = Who.shots();
+	if (Gun)
+	{
+		Gun->Show(Who.down() ? 0 : Flash, Weapons.spin() > 0, Seconds);
+		Gun->SetHiddenInGame(Who.arrival().flying(), true);  // both hands on the parachute
+	}
+	if (Who.down()) return Fall();
+	Walk(Who.feet(), Seconds);
+	if (!Who.arrival().flying()) return WalkArmed(Flash > 0);
+	if (Playing != Hanging) PlayAnimation(Hanging, true), Playing = Hanging;
+	SetPlayRate(1);
 }
 
 void UCharacterView::Show(const Lolo& Who, bool bCarried, float Seconds)
@@ -230,7 +276,7 @@ void UCharacterView::Show(const Lolo& Who, bool bCarried, float Seconds)
 	{
 		Crouch();
 	}
-	else if (Punching <= 0) Walk(Who.body(), Seconds);
+	else if (Punching <= 0) Walk(Who.body().feet(), Seconds);
 }
 
 void UCharacterView::DestroyComponent(bool bPromoteChildren)
@@ -247,12 +293,12 @@ void UCharacterView::Fall()
 	SetCollisionProfileName(TEXT("Ragdoll"));
 	SetSimulatePhysics(true);
 	// Pushed backwards by the shot; the body looks along its Y axis.
-	AddImpulse(GetRightVector() * -220, Chest, true);
+	AddImpulse(GetRightVector() * -220, bMannequin ? TEXT("spine_04") : Chest, true);
 }
 
-void UCharacterView::Walk(const Character& Body, float Seconds)
+void UCharacterView::Walk(Vec3 Feet, float Seconds)
 {
-	const FVector Place = FUnits::Place(Body.feet());
+	const FVector Place = FUnits::Place(Feet);
 	const float Now = Seconds > 0 ? FMath::Min(FVector::Dist2D(Place, LastPlace) / Seconds, 600.0) : 0;
 	LastPlace = Place;
 	Speed = FMath::FInterpTo(Speed, Now, Seconds, 8);

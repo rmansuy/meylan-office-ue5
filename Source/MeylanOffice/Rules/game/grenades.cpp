@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "game/archive.h"
+
 namespace {
 
 constexpr float kFuse = 2.2f;       // seconds
@@ -69,4 +71,16 @@ void Grenades::move(Grenade& grenade, const std::vector<Box>& walls, float dt) {
             grenade.speed[axis] *= -kBounce;
             if (axis == 1) grenade.speed.x *= kRolls, grenade.speed.z *= kRolls;
         }
+}
+
+void Grenades::sync(Archive& data) {
+    flying_.resize(data.sync_count(flying_.size(), 20));
+    for (Grenade& grenade : flying_) {
+        data.sync(grenade.place);
+        data.sync(grenade.speed);
+        data.sync(grenade.fuse);
+        data.sync(grenade.turned);
+    }
+    for (int* count : {&left_, &wave_, &thrown_, &bounces_}) data.sync_short(*count);
+    data.sync(ready_in_);
 }

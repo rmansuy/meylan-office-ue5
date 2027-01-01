@@ -6,6 +6,8 @@
 #include "core/vec3.h"
 #include "game/nav_grid.h"
 
+class Archive;
+
 // Somebody who walks by themself: Lolo or a hacker.
 class Character {
 public:
@@ -28,6 +30,9 @@ public:
     int point() const { return point_; }        // of the grid, where they are or are going to
     float yaw() const { return yaw_; }
     float walked() const { return walked_; }    // in metres, to move the legs
+
+    void put(Vec3 feet, float yaw) { feet_ = feet, yaw_ = yaw; }  // somebody of a game on another computer
+    void sync(Archive& data);  // without where they go
 
 private:
     template <typename Next>

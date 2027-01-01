@@ -5,6 +5,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/Paths.h"
@@ -22,10 +23,11 @@ constexpr int32 WindowWidth = 1600, WindowHeight = 900;  // when it is not the f
 
 FString UMenuDesk::File() { return FPaths::ProjectSavedDir() / TEXT("settings.txt"); }
 
-void UMenuDesk::Start(Menu::Page First)
+void UMenuDesk::Start(Menu::Page First, Menu::Role Role)
 {
 	Shown = Menu(Settings::load(TCHAR_TO_UTF8(*File())));
 	Shown.open(First);
+	Shown.set_role(Role);
 	if (Shown.settings().full_screen) Apply();
 	Applied = Shown.settings();
 }
@@ -55,6 +57,7 @@ Menu::Action UMenuDesk::ReadKeys(const APlayerController& Player)
 			if (Player.WasInputKeyJustPressed(Key)) return true;
 		return false;
 	};
+	if (Shown.page() == Menu::Page::Multiplayer) TypeAddress(Player);
 	if (Pressed({EKeys::Up, EKeys::W, EKeys::Z})) Shown.move(-1);
 	if (Pressed({EKeys::Down, EKeys::S})) Shown.move(1);
 	if (Pressed({EKeys::Left, EKeys::A, EKeys::Q})) Shown.change(-1);
@@ -79,6 +82,7 @@ Menu::Action UMenuDesk::ReadKeys(const APlayerController& Player)
 		if (Mouse.X >= FMenuView::BarPlace(Line, Shown, Screen).Min.X - Screen.Y * 0.01) Shown.slide_to(FMenuView::PartAt(Mouse, Sliding = Line, Shown, Screen));
 		return Menu::Action::None;
 	}
+	if (Shown.lines()[Line].kind == Menu::Line::Kind::Address) return Menu::Action::None;
 	if (!Shown.lines()[Line].value.empty())
 	{
 		// The left arrow, or anywhere else for the next value.
@@ -87,6 +91,25 @@ Menu::Action UMenuDesk::ReadKeys(const APlayerController& Player)
 		return Menu::Action::None;
 	}
 	return Shown.press();
+}
+
+// The digits of a QWERTY keyboard, the same keys of an AZERTY one, or what was copied.
+void UMenuDesk::TypeAddress(const APlayerController& Player)
+{
+	static const TMap<FKey, char> Letters = {
+		{EKeys::Zero, '0'}, {EKeys::One, '1'}, {EKeys::Two, '2'}, {EKeys::Three, '3'}, {EKeys::Four, '4'}, {EKeys::Five, '5'}, {EKeys::Six, '6'}, {EKeys::Seven, '7'}, {EKeys::Eight, '8'}, {EKeys::Nine, '9'},
+		{EKeys::NumPadZero, '0'}, {EKeys::NumPadOne, '1'}, {EKeys::NumPadTwo, '2'}, {EKeys::NumPadThree, '3'}, {EKeys::NumPadFour, '4'}, {EKeys::NumPadFive, '5'}, {EKeys::NumPadSix, '6'}, {EKeys::NumPadSeven, '7'}, {EKeys::NumPadEight, '8'}, {EKeys::NumPadNine, '9'},
+		{EKeys::A_AccentGrave, '0'}, {EKeys::Ampersand, '1'}, {EKeys::E_AccentAigu, '2'}, {EKeys::Quote, '3'}, {EKeys::Apostrophe, '4'}, {EKeys::LeftParantheses, '5'}, {EKeys::Hyphen, '6'}, {EKeys::E_AccentGrave, '7'}, {EKeys::Underscore, '8'}, {EKeys::C_Cedille, '9'},
+		{EKeys::Period, '.'}, {EKeys::Semicolon, '.'}, {EKeys::Decimal, '.'}, {EKeys::Colon, ':'}};
+	for (const auto& [Key, Letter] : Letters)
+		if (Player.WasInputKeyJustPressed(Key)) Shown.type(Letter);
+	if (Player.WasInputKeyJustPressed(EKeys::BackSpace)) Shown.erase();
+	const bool bCommand = Player.IsInputKeyDown(EKeys::LeftCommand) || Player.IsInputKeyDown(EKeys::RightCommand) || Player.IsInputKeyDown(EKeys::LeftControl) || Player.IsInputKeyDown(EKeys::RightControl);
+	if (!bCommand || !Player.WasInputKeyJustPressed(EKeys::V)) return;
+	FString Copied;
+	FPlatformApplicationMisc::ClipboardPaste(Copied);
+	while (!Shown.settings().address.empty()) Shown.erase();
+	for (const TCHAR Letter : Copied.Left(64)) Shown.type(Letter < 128 ? static_cast<char>(Letter) : ' ');
 }
 
 void UMenuDesk::GiveMouse(APlayerController& Player)
@@ -142,9 +165,15 @@ void UMenuDesk::ApplyImage()
 		Percentage->Set(ScreenPercentage(Settings::kImages[Shown.settings().image], Screen.Y), ECVF_SetByConsole);
 }
 
+bool UMenuDesk::IsTitle() const
+{
+	const Menu::Page Page = Shown.page();
+	return Page == Menu::Page::Title || Page == Menu::Page::Multiplayer || (Page == Menu::Page::Options && Shown.opened_from() == Menu::Page::Title);
+}
+
 void UMenuDesk::PlayMusic(float Seconds)
 {
-	const bool bWanted = Shown.page() == Menu::Page::Title || (Shown.page() == Menu::Page::Options && Shown.opened_from() == Menu::Page::Title);
+	const bool bWanted = IsTitle();
 	if (bWanted && !Music)
 	{
 		USoundWave* Sound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Music/menu_1"));

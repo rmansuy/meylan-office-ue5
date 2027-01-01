@@ -33,6 +33,8 @@ struct AmmoSpec {
     int each_box;
 };
 
+class Archive;
+
 // The weapons of the player: which one is in the hands, what is left in each, reloading and changing.
 // The axe must be found first.
 class Arsenal {
@@ -71,6 +73,7 @@ public:
     int swings() const { return swings_; }    // started since the beginning
     int clicks() const { return clicks_; }    // shots without anything to shoot, since the beginning
     int reloads() const { return reloads_; }  // started since the beginning
+    void sync(Archive& data);  // to copy it on another computer
 
 private:
     void choose(const Wish& wish);

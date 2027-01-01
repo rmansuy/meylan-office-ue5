@@ -4,6 +4,8 @@
 #include <cmath>
 #include <numbers>
 
+#include "game/archive.h"
+
 namespace {
 
 constexpr int kCount = static_cast<int>(WeaponKind::Count);
@@ -152,4 +154,16 @@ float Arsenal::lowered() const {
     const float done = reloaded();
     const float down = std::min({done / kGoDown, (1 - done) / kGoDown, 1.0f});
     return spec().pump ? down * kPumpDown : down;
+}
+
+void Arsenal::sync(Archive& data) {
+    data.sync_choice(kind_, WeaponKind::Count);
+    data.sync_choice(wanted_, WeaponKind::Count);
+    for (int& rounds : rounds_) data.sync_short(rounds);
+    for (int& spare : spare_) data.sync_short(spare);
+    data.sync_short(wave_);
+    for (float* value : {&reload_left_, &change_left_, &ready_in_, &recoil_, &spin_, &turned_, &strike_in_}) data.sync(*value);
+    data.sync(pulled_);
+    data.sync(has_axe_);
+    for (int* count : {&swings_, &clicks_, &reloads_}) data.sync(*count);
 }

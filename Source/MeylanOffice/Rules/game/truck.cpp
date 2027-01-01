@@ -5,6 +5,8 @@
 #include <iterator>
 #include <stdexcept>
 
+#include "game/archive.h"
+
 namespace {
 
 constexpr float kCornerRadius = 6.0f;
@@ -117,4 +119,11 @@ std::optional<float> Truck::hit_by_ray(Vec3 origin, Vec3 direction) const {
     if (state_ == State::Away) return std::nullopt;
     const Vec3 half{kSize.x / 2, 0, kSize.z / 2};
     return Box{half * -1, half + Vec3{0, kSize.y, 0}, {}}.hit_by_ray(from_truck(origin - place()), from_truck(direction));
+}
+
+void Truck::sync(Archive& data) {
+    data.sync_choice(state_, static_cast<State>(static_cast<int>(State::Leaving) + 1));
+    data.sync(distance_);
+    data.sync(speed_);
+    data.sync_part(doors_);
 }

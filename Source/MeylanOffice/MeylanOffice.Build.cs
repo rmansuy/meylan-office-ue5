@@ -14,6 +14,6 @@ public class MeylanOffice : ModuleRules
 
 		PublicIncludePaths.AddRange(new string[] { ModuleDirectory, Path.Combine(ModuleDirectory, "Rules") });
 		PublicDependencyModuleNames.AddRange(new string[] {
-			"ApplicationCore", "Core", "CoreUObject", "Engine", "InputCore", "ProceduralMeshComponent", "RHI", "SlateCore", "Slate" });
+			"ApplicationCore", "Core", "CoreUObject", "Engine", "InputCore", "ProceduralMeshComponent", "RHI", "SlateCore", "Slate", "Sockets" });
 	}
 }

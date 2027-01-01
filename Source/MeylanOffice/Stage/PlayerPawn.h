@@ -18,6 +18,7 @@ class APlayerPawn : public APawn
 
 public:
 	APlayerPawn();
+	virtual void Tick(float Seconds) override;
 
 	Controls ReadControls(bool bOver) const;  // bOver: the game is, R starts another one
 	void Show(const Game& Now, const Camera& Eyes, bool bWeapon, USurfaceLibrary& Surfaces);

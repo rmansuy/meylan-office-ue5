@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "game/archive.h"
+
 namespace {
 
 constexpr float kRadius = 0.3f;  // a player is a box, 0.6 m wide
@@ -154,4 +156,23 @@ bool Player::climb(const Box& box, const Room& room) {
     feet_ = above;
     climbing_ += height;
     return true;
+}
+
+void Player::sync(Archive& data) {
+    data.sync(gone_);
+    if (gone_) return;
+    arrival_.sync(data);
+    health_.sync(data);
+    arsenal_.sync(data);
+    grenades_.sync(data);
+    data.sync(feet_);
+    data.sync(speed_);
+    for (float* value : {&yaw_, &pitch_, &fall_speed_, &fallen_, &shaken_, &news_, &climbing_}) data.sync(*value);
+    data.sync(shots_);
+    data.sync(on_ground_);
+}
+
+void Player::put(Vec3 feet, float yaw) {
+    feet_ = feet;
+    yaw_ = yaw;
 }

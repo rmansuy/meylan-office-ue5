@@ -18,3 +18,4 @@ void ride_tests();
 void wreckage_tests();
 void pickup_tests();
 void players_tests();
+void network_tests();

@@ -68,25 +68,38 @@ void lines_go_round() {
     CHECK(menu.chosen() == 0);
 }
 
-// It is seen, but nothing chooses it: keys go over it, a click on it starts nothing.
-void multiplayer_is_locked() {
+void other_computers_are_joined_by_their_address() {
     Menu menu;
     menu.open(Menu::Page::Title);
-    const auto lines = menu.lines();
-    int locked = -1;
-    for (int i = 0; i < static_cast<int>(lines.size()); ++i)
-        if (lines[i].kind == Kind::Multiplayer) locked = i;
-    CHECK(locked == 1 && lines[1].locked && lines[1].value == "COMING SOON");
-    menu.choose(locked);
-    CHECK(menu.chosen() == 0);
-    menu.move(1);
-    CHECK(menu.chosen() == 2);
-    menu.move(-1);
-    CHECK(menu.chosen() == 0);
-    for (int i = 0; i < 12; ++i) {
-        menu.move(i < 6 ? 1 : -1);
+    menu.type('1');
+    CHECK(menu.settings().address.empty());  // only on its page
+    choose(menu, Kind::Multiplayer);
+    CHECK(menu.press() == Menu::Action::None && menu.page() == Menu::Page::Multiplayer);
+    // Without an address, keys go over the line that joins, and a click on it starts nothing.
+    for (int i = 0; i < 8; ++i) {
+        menu.move(i < 5 ? 1 : -1);
         CHECK(!menu.lines()[menu.chosen()].locked);
     }
+    for (char letter : std::string("192.168 x/1.12")) menu.type(letter);
+    CHECK(menu.settings().address == "192.1681.12" && menu.press() == Menu::Action::Join && menu.is_open());
+    while (!menu.settings().address.empty()) menu.erase();
+    menu.erase();
+    CHECK(!menu.lines()[menu.chosen()].locked);
+    for (int i = 0; i < 40; ++i) menu.type('1');
+    CHECK(menu.settings().address.size() == Settings::kLongestAddress);
+    CHECK(menu.back() == Menu::Action::None && menu.page() == Menu::Page::Title && menu.lines()[menu.chosen()].kind == Kind::Multiplayer);
+    menu.press();
+    choose(menu, Kind::Host);
+    CHECK(menu.press() == Menu::Action::Host && !menu.is_open());
+}
+
+void a_guest_cannot_start_again() {
+    Menu menu;
+    menu.set_role(Menu::Role::Guest);
+    menu.open(Menu::Page::Pause);
+    for (const Menu::Line& line : menu.lines()) CHECK(line.kind != Kind::PlayAgain);
+    choose(menu, Kind::GoToTitle);
+    CHECK(menu.press() == Menu::Action::GoToTitle);
 }
 
 void values_change_and_stop() {
@@ -185,7 +198,8 @@ void menu_tests() {
     menu_leads_to_the_game_and_back();
     options_come_back_where_they_were_opened();
     lines_go_round();
-    multiplayer_is_locked();
+    other_computers_are_joined_by_their_address();
+    a_guest_cannot_start_again();
     values_change_and_stop();
     settings_are_kept();
     harder_hurts_more();

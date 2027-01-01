@@ -17,6 +17,10 @@ struct Settings {
     int image = 1;  // which one of kImages
     bool full_screen = false;
     Difficulty difficulty = Difficulty::Normal;
+    std::string address;  // of the last computer whose game was joined
+
+    static constexpr std::size_t kLongestAddress = 21;  // with the port
+    static bool in_address(char letter) { return (letter >= '0' && letter <= '9') || letter == '.' || letter == ':'; }
 
     // Without the file, or for what is wrong in it: the values above, or the closest good ones.
     static Settings load(const std::string& path);

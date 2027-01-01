@@ -2,6 +2,8 @@
 
 #include "core/vec3.h"
 
+class Archive;
+
 // How the player comes: on the side of a helicopter, then under a parachute, down to the ground.
 class Arrival {
 public:
@@ -27,6 +29,7 @@ public:
     float yaw() const { return yaw_; }
     float rotor() const { return helicopter_time_ * 25; }  // radians
     float canopy() const { return canopy_; }  // of the parachute: 0 folded, 1 open
+    void sync(Archive& data);  // to copy it on another computer
 
 private:
     static constexpr float kHelicopterStays = 16;  // seconds
