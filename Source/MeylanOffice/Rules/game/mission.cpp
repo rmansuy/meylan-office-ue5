@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "game/cover.h"
+#include "game/escort.h"
 
 namespace {
 
@@ -35,7 +36,7 @@ constexpr float kFasterPerWave = 0.2f;
 
 constexpr float kReach = 0.9f;          // to hold Lolo
 constexpr float kDropped = 1.5f;        // seconds before moving again, after dropping Lolo
-constexpr float kEscort = 1.4f;         // the others keep this distance from the kidnapper
+constexpr float kRegroup = 0.2f;        // seconds between two looks at where the kidnapper is
 constexpr float kFieldLifetime = 0.4f;  // seconds between two searches of the way to Lolo
 constexpr float kBodyLifetime = 4.0f;
 
@@ -292,7 +293,7 @@ bool Mission::sees(const Hacker& hacker, Vec3 place, float far) const {
 // They stop to aim, which leaves the time to hide, shoot a few times, then go on for a while.
 bool Mission::aim_at(Vec3 player, Hacker& hacker, float dt) {
     const bool holds_lolo = !kidnapper() && length(hacker.body.feet() - lolo_.body().feet()) <= kReach;
-    if (hacker.carries_lolo || holds_lolo) {
+    if (hacker.carries_lolo || holds_lolo || (kidnapper() && hacker.shields)) {
         hacker.aiming = 0;
         hacker.bullets = 0;
         return false;
@@ -359,7 +360,7 @@ void Mission::hear_shot(Vec3 from) {
 }
 
 void Mission::take_cover(Hacker& hacker) {
-    if (!player_ || hacker.unhurried > 0 || hacker.carries_lolo || hacker.tactic != Hacker::Tactic::None) return;
+    if (!player_ || kidnapper() || hacker.unhurried > 0 || hacker.carries_lolo || hacker.tactic != Hacker::Tactic::None) return;
     std::vector<Vec3> taken;
     for (const Hacker& other : hackers_)
         if (&other != &hacker && other.alive() && other.tactic != Hacker::Tactic::None)
@@ -380,7 +381,8 @@ void Mission::take_cover(Hacker& hacker) {
 bool Mission::use_cover(Vec3 player, Hacker& hacker, float dt) {
     using Tactic = Hacker::Tactic;
     if (hacker.tactic == Tactic::None) return false;
-    if (hacker.carries_lolo || length(hacker.body.feet() - lolo_.body().feet()) <= kReach) {
+    if (kidnapper() || length(hacker.body.feet() - lolo_.body().feet()) <= kReach) {  // Lolo is what matters
+        hacker.path.clear();
         hacker.tactic = Tactic::None;
         return false;
     }
@@ -450,6 +452,43 @@ void Mission::look_around(Hacker& hacker, float seconds) {
     hacker.facing = hacker.body.yaw();
 }
 
+// They come as fast as they can, then walk with the one who carries Lolo, between them and the player. The
+// ones without a gun are in front: the others shoot.
+void Mission::guard(Hacker& hacker, const Hacker& carrier, float dt) {
+    hacker.looking = 0;
+    const NavGrid& grid = ground_->grid;
+    if (to_lolo_[static_cast<std::size_t>(hacker.body.point())] > Escort::kAround) {
+        hacker.path.clear();
+        hacker.regroup = 0;
+        hacker.body.walk(grid, to_lolo_, hacker.speed * kHurry * dt);
+        return;
+    }
+    hacker.regroup -= dt;
+    if (hacker.regroup <= 0) {
+        hacker.regroup = kRegroup;
+        int rank = 0;
+        std::vector<int> taken;
+        for (const Hacker& other : hackers_) {
+            if (&other == &hacker || &other == &carrier || !other.alive()) continue;
+            const bool before = other.armed != hacker.armed ? !other.armed : other.number < hacker.number;
+            rank += before;
+            if (before) taken.push_back(other.path.empty() ? other.body.point() : other.path.front());
+        }
+        hacker.shields = rank == 0 && hacker.kind != HackerKind::Boss;
+        if (player_ && sees(hacker, *player_ + Vec3{0, kChest, 0}, kSight)) notice_player(*player_);
+        // Where the kidnapper will be when they get there.
+        const Vec3 ahead = Vec3{std::sin(carrier.body.yaw()), 0, -std::cos(carrier.body.yaw())} * (carrier.spec().carrying * kRegroup);
+        hacker.path = Escort::way(grid, hacker.body.point(), carrier.body, Escort::place(carrier.body, rank, player_seen_) + ahead, taken);
+    }
+    if (hacker.path.empty()) {
+        if (player_seen_) hacker.body.look_at(*player_seen_);
+        return;
+    }
+    // Not faster than needed: they arrive with the others.
+    const float left = length(grid.position(hacker.path.front()) - hacker.body.feet());
+    hacker.body.follow(grid, hacker.path, std::min(carrier.spec().carrying + left * 2, hacker.speed * kHurry) * dt);
+}
+
 void Mission::move_hacker(Hacker& hacker, float dt) {
     const NavGrid& grid = ground_->grid;
     if (hacker.carries_lolo) {
@@ -459,10 +498,7 @@ void Mission::move_hacker(Hacker& hacker, float dt) {
         return;
     }
     const float away = length(hacker.body.feet() - lolo_.body().feet());
-    if (kidnapper()) {
-        if (away > kEscort) hacker.body.walk(grid, to_lolo_, hacker.speed * dt);
-        return;
-    }
+    if (const Hacker* carrier = kidnapper()) return guard(hacker, *carrier, dt);
     if (away > kReach) {
         hacker.grabbing = std::max(0.0f, hacker.grabbing - dt);
         if (hunt(hacker, dt)) return;
@@ -478,6 +514,10 @@ void Mission::move_hacker(Hacker& hacker, float dt) {
     hacker.grabbing += dt;
     if (hacker.grabbing < hacker.spec().struggle) return;
     hacker.carries_lolo = true;
+    for (Hacker& other : hackers_) {
+        other.regroup = 0;
+        other.shields = false;
+    }
     hacker.shaken = 0;
     lolo_.be_carried(hacker.body);
 }

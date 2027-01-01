@@ -40,6 +40,8 @@ struct Hacker {
     float crouch = 0;       // 0 standing, 1 crouched
     float waiting = 0;      // seconds before leaving the cover
     float unhurried = 0;    // seconds before they may run for cover again
+    float regroup = 0;      // seconds before choosing their place again, around the one who carries Lolo
+    bool shields = false;   // stays between the player and the kidnapper, without stopping to shoot
     float hunting = 0;      // seconds to go where the player was seen or heard
 
     // Only for the ones with a gun.
