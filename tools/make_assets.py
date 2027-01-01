@@ -13,7 +13,7 @@ sys.dont_write_bytecode = True
 from assets.common import IMPORT, import_files
 from assets.level import make_level
 from assets.materials import make_block, make_blood, make_fall, make_fire, make_glass, make_land, make_mark, make_puddle, make_puff, make_stars, make_surface
-from assets.models import import_furniture, import_trees, import_vehicles, import_weapon
+from assets.models import import_furniture, import_pickups, import_trees, import_vehicles, import_weapon
 from assets.people import fit_all_animations, import_people
 
 
@@ -46,7 +46,7 @@ def make_materials():
 
 
 STEPS = {"import": import_all, "furniture": import_furniture, "trees": import_trees, "vehicles": import_vehicles,
-         "weapon": import_weapon, "people": import_people, "animations": fit_all_animations, "materials": make_materials, "level": make_level}
+         "weapon": import_weapon, "pickups": import_pickups, "people": import_people, "animations": fit_all_animations, "materials": make_materials, "level": make_level}
 for step in sys.argv[1:] or STEPS:
     STEPS[step]()
     unreal.log_warning("MADE " + step)

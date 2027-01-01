@@ -75540,3 +75540,101 @@
 ( -764 37 38 ) ( -764 37 39 ) ( -764 38 38 ) office/extinguisher 0 0 0 1 1
 }
 }
+// entity 1506
+{
+"classname" "pickup"
+"item" "first_aid"
+"origin" "867 56 209"
+"angle" "90"
+}
+// entity 1507
+{
+"classname" "pickup"
+"item" "first_aid"
+"origin" "330 -504 465"
+"angle" "0"
+}
+// entity 1508
+{
+"classname" "pickup"
+"item" "first_aid"
+"origin" "-762 -497 257"
+"angle" "180"
+}
+// entity 1509
+{
+"classname" "pickup"
+"item" "first_aid"
+"origin" "-564 -225 -16"
+"angle" "0"
+}
+// entity 1510
+{
+"classname" "pickup"
+"item" "ammo"
+"origin" "68 -11 209"
+"angle" "180"
+}
+// entity 1511
+{
+"classname" "pickup"
+"item" "ammo"
+"origin" "889 -116 257"
+"angle" "90"
+}
+// entity 1512
+{
+"classname" "pickup"
+"item" "ammo"
+"origin" "17 563 465"
+"angle" "270"
+}
+// entity 1513
+{
+"classname" "pickup"
+"item" "ammo"
+"origin" "627 626 0"
+"angle" "180"
+}
+// entity 1514
+{
+"classname" "pickup"
+"item" "ammo"
+"origin" "1057 550 465"
+"angle" "180"
+}
+// entity 1515
+{
+"classname" "pickup"
+"item" "vest"
+"origin" "1324 258 446"
+"angle" "180"
+}
+// entity 1516
+{
+"classname" "pickup"
+"item" "vest"
+"origin" "-890 543 238"
+"angle" "270"
+}
+// entity 1517
+{
+"classname" "pickup"
+"item" "grenades"
+"origin" "-365 124 417"
+"angle" "270"
+}
+// entity 1518
+{
+"classname" "pickup"
+"item" "grenades"
+"origin" "449 580 263"
+"angle" "0"
+}
+// entity 1519
+{
+"classname" "pickup"
+"item" "grenades"
+"origin" "-156 185 -16"
+"angle" "90"
+}

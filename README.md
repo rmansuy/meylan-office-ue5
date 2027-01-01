@@ -102,7 +102,16 @@ is about a second to hide.
 | Firewall | Shotgun | 11 m | 7 pellets of 8 |
 | The Root | Machine gun, 14 shots | 22 m | 6 |
 
-The health of the player comes back after 4 seconds without a wound. At zero, the game is lost.
+The health of the player comes back after 4 seconds without a wound, but only up to the half. At zero, the game is lost.
+
+Some things help, in the offices and under the building (`pickups.cpp`, and the `pickup` entities of the map). Walk over them, or up to
+the table where they are; each one is there again two waves later:
+
+- a first aid kit gives all the health back;
+- a vest takes the next 75 points of damage;
+- a box of ammunition gives 12 shots to the shotgun and 100 to the machine gun. Only the pistol never runs out;
+- two grenades, up to six in all.
+
 See `hacker_gun.cpp` and `health.cpp` in the same folder.
 
 ## Start the game on a Mac
@@ -110,7 +119,7 @@ See `hacker_gun.cpp` and `health.cpp` in the same folder.
 It needs Xcode, and Unreal Engine 5.9 installed with the Epic Games Launcher.
 
     tools/run.sh            compiles, then starts the game
-    tools/make_assets.sh    makes the textures, sounds, furniture, trees, car, weapons, materials and level again (after a change in Import)
+    tools/make_assets.sh    makes the textures, sounds, furniture, trees, car, weapons, pickups, materials and level again (after a change in Import)
 
 If Unreal is not in `/Users/Shared/Epic Games/UE_5.9`, give its folder in `UNREAL_ENGINE`.
 
@@ -272,6 +281,7 @@ How the code works, and where to change what: [docs/ARCHITECTURE.md](docs/ARCHIT
 - `Content/Data/models`: from the Furniture Kit of Kenney, in the public domain (CC0).
 - `Import/arsenal`: the weapons, by [javadbayat](https://sketchfab.com/javadbayat), [8sianDude](https://sketchfab.com/haoliu95), [Nik Vega](https://sketchfab.com/nik_vega),
   [Everton Bohnenberger](https://sketchfab.com/BOHNEN) and [FJH](https://sketchfab.com/FJH), under the [CC-BY 4.0](http://creativecommons.org/licenses/by/4.0/) licence. They were changed a little: see `LICENSE.txt`.
+- `Import/pickups`: the first aid kit by [Brandon Baldwin](https://sketchfab.com/Fecalmancer) and the vest by [Santeri Riikonen](https://sketchfab.com/eKross), under CC Attribution 4.0; the ammunition box from Poly Haven (CC0).
 - `Content/Vehicles`: a sports car that comes with Unreal Engine, under the licence of Epic.
 - `Import/people`: the bodies of Lolo and of the hackers, from the Microsoft Rocketbox library, under the MIT licence of their `LICENSE.txt`.
   Their pictures are smaller than the originals, and some were repainted: dark clothes, masks and gloves, a red jacket, "FIREWALL" labels.

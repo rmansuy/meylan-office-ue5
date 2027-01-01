@@ -18,12 +18,12 @@ constexpr float kFrame = 1.0f / 30;
 
 void health_comes_back() {
     Health health;
-    health.hurt(40, {1, 2, 3});
-    CHECK(health.left() == 60 && health.pain() == 1 && health.wounds() == 1 && health.from().y == 2);
+    health.hurt(60, {1, 2, 3});
+    CHECK(health.left() == 40 && health.pain() == 1 && health.wounds() == 1 && health.from().y == 2);
     for (int i = 0; i < 30 * 3; ++i) health.update(kFrame);
-    CHECK(health.left() == 60 && health.pain() == 0);  // not yet
+    CHECK(health.left() == 40 && health.pain() == 0);  // not yet
     for (int i = 0; i < 30 * 4; ++i) health.update(kFrame);
-    CHECK(health.left() == Health::kFull && !health.down());
+    CHECK(health.left() == Health::kAlone && !health.down());
     health.hurt(130, {});
     health.hurt(10, {});
     CHECK(health.down() && health.left() == 0 && health.wounds() == 2);

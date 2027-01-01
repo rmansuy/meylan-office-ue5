@@ -38,7 +38,7 @@ bool Grenades::toss(Vec3 from, Vec3 ahead, Vec3 carried) {
 void Grenades::start_wave(int wave) {
     if (wave <= wave_) return;
     wave_ = wave;
-    left_ = kPerWave;
+    left_ = std::max(left_, kPerWave);
 }
 
 void Grenades::update(const std::vector<Box>& walls, float dt) {

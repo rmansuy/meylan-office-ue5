@@ -34,6 +34,7 @@ private:
 	void DrawDark(float Dark);  // over the whole screen
 	void DrawBoss(const Hacker& Boss);
 	void DrawHealth(const Health& Now);
+	void DrawPickup(const Game& Now);  // the name of the one the player looks at, or what it gave
 	void DrawWound(const Health& Now, const Camera& Eyes);  // red edges, and where the shot came from
 	void DrawWeapon(const Arsenal& Weapons);  // what is in the hands, and what is left in it
 	void DrawGrenades(const Grenades& Now);

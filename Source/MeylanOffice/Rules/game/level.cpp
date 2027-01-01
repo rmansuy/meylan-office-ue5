@@ -1,6 +1,7 @@
 #include "game/level.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <numbers>
@@ -224,6 +225,12 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             std::optional<AxePlace>& axe = owner == "lolo" ? level.lolo_axe : level.axe;
             if (axe) throw std::runtime_error("the map has two axes for the same person");
             axe = AxePlace{MapLoader::position(entity.property("origin")), yaw_from(entity.property("angle"))};
+        } else if (kind == "pickup") {
+            constexpr std::array<const char*, static_cast<std::size_t>(PickupKind::Count)> kNames{"first_aid", "ammo", "vest", "grenades"};
+            const std::string item = entity.property("item");
+            const auto found = std::find(kNames.begin(), kNames.end(), item);
+            if (found == kNames.end()) throw std::runtime_error("a pickup needs an \"item\": first_aid, ammo, vest or grenades, not \"" + item + "\"");
+            level.pickups.push_back({static_cast<PickupKind>(found - kNames.begin()), MapLoader::position(entity.property("origin")), yaw_from(entity.property("angle"))});
         } else if (kind == "truck_path") {
             int step = 0;
             std::istringstream(entity.property("step")) >> step;

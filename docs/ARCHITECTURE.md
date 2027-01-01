@@ -93,6 +93,7 @@ The main classes of `game`:
 | `outside` | Around the building; `looks` says what to draw: a car, a tree, a building |
 | `walk_area` | Where people can walk outside |
 | `lolo`, `hiding_place`, `back_door`, `axe` | The places of the story |
+| `pickup` | Something to take; `item` is `first_aid`, `ammo`, `vest` or `grenades` |
 | `truck_path` | The way of the truck, by `step` |
 | `info_player_start`, `landscape`, `street_lamp`, `floor_text` | The start, the land, the lamps, the names of the rooms |
 
@@ -107,7 +108,8 @@ Models, pictures and sounds go through two folders: `Import` has the files as th
 | --- | --- |
 | Who comes in each wave | `kWaves` in `game/mission.cpp` |
 | How strong a hacker is | `kSpecs` in `game/hacker_spec.cpp` |
-| How strong a weapon is | `game/arsenal.cpp` |
+| How strong a weapon is, and its ammunition | `game/arsenal.cpp` |
+| What a first aid kit or a vest gives | `game/health.h` |
 | How hard each difficulty is | `game/difficulty.cpp` |
 | How the hackers think | `game/mission.cpp`, `cover.cpp`, `escort.cpp`, `hacker_gun.cpp` |
 | What somebody says | `Content/Data/voices.txt`, then `tools/make_voices.py` |

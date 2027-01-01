@@ -146,6 +146,11 @@ def import_vehicles():
             library.save_loaded_asset(asset)
 
 
+def import_pickups():
+    make_model_material()
+    import_models("Pickups")
+
+
 def import_weapon():
     """The weapons of Import, and how the mannequins hold a pistol and a rifle."""
     make_model_material()
