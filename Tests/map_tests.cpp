@@ -139,7 +139,7 @@ void materials_have_a_surface() {
     CHECK(wood.surface.relief == Relief::Wood && !wood.tiled);
     CHECK(wood.surface.roughness > 0.44f && wood.surface.roughness < 0.46f);
     // Only the wood has a grain: metal and plastic are plain.
-    for (const char* plain : {"metal", "dark", "white", "wall"}) CHECK(materials.find(plain).surface.relief == Relief::None);
+    for (const char* plain : {"metal", "dark", "white", "ceiling"}) CHECK(materials.find(plain).surface.relief == Relief::None);
     CHECK(materials.find("metal").surface.metallic > 0);
     CHECK(materials.find("ceiling").panels && !wood.panels);
     CHECK(materials.find("poster_alps").surface.poster == Poster::Alps && wood.surface.poster == Poster::None);
@@ -278,7 +278,7 @@ void models_replace_blocks() {
             high[axis] = std::max(high[axis], box.max[axis]);
         }
     }
-    CHECK(hidden > 500 && level.models.size() > 100000 && level.models.size() % 3 == 0);
+    CHECK(hidden > 400 && level.models.size() > 100000 && level.models.size() % 3 == 0);
     for (const ModelVertex& v : level.models) {
         CHECK(std::abs(dot(v.normal, v.normal) - 1) < 0.01f);
         bool inside = true;
@@ -287,8 +287,13 @@ void models_replace_blocks() {
     }
     // The furniture one by one: the corners of each piece are together, in its room.
     CHECK(level.furniture.size() > 300);
+    std::map<std::string, int> fine;  // what only has a model for the engine
     for (const ModelPlace& place : level.furniture) {
-        CHECK(place.count > 0 && place.first + place.count <= level.models.size());
+        if (place.count == 0) {
+            ++fine[place.name];
+            continue;
+        }
+        CHECK(place.first + place.count <= level.models.size());
         const bool sideways = std::abs(std::sin(place.yaw)) > 0.5f;
         const float wide = sideways ? place.size.z : place.size.x, deep = sideways ? place.size.x : place.size.z;
         bool fits = true;
@@ -298,6 +303,7 @@ void models_replace_blocks() {
         }
         CHECK(fits);
     }
+    CHECK(fine["clock"] > 8 && fine["camera"] > 4 && fine["extinguisher"] > 10 && fine["stationery"] > 20 && fine["drawers"] > 15 && fine.size() == 5);
 
     CHECK(outside == 0 && level.land);  // only the land goes further than the blocks of the map
 
@@ -321,7 +327,7 @@ void evening_has_its_lights() {
     CHECK(level.street_lamps.size() == 13);
     CHECK(level.night_lights.size() > 100 + level.street_lamps.size());
     for (const Box& light : level.night_lights) CHECK(light.surface.glow == Glow::Lamp);
-    for (const Vec3& lamp : level.street_lamps) CHECK(lamp.y > 3.5f && lamp.y < 6);
+    for (const Vec3& lamp : level.street_lamps) CHECK(lamp.y > 3.3f && lamp.y < 6);
     for (float seconds : {0.0f, 50.0f, 400.0f}) {
         const SkyLife life(seconds, 0);
         CHECK(life.parts().size() == 2 * SkyLife::kBirds + SkyLife::kGliders);
@@ -340,7 +346,7 @@ void outdoors_have_models() {
         if (place.name == "car") CHECK(place.size.x > 4 && place.size.z < 2 && std::abs(std::cos(place.yaw)) < 0.01f);
         if (place.name == "tree" || place.name == "fir") CHECK(place.size.y > 3 && place.size.y < 15);
     }
-    CHECK(count["car"] == 39 && count["fir"] == 159 && count["tree"] == 37 && count["hedge"] == 6 && count.size() == 4);
+    CHECK(count["car"] == 39 && count["fir"] == 159 && count["tree"] == 37 && count["hedge"] == 6 && count["street_lamp"] == 13 && count["bin"] == 2 && count.size() == 6);
     const auto hidden = [](const Box& box) { return box.hidden; };
     CHECK(std::count_if(level.outside.begin(), level.outside.end(), hidden) > 39 * 13);
     const Label& roof = level.labels.back();

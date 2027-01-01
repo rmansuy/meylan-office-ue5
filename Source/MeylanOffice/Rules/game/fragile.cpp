@@ -20,6 +20,7 @@ const Fragile::Spec& Fragile::spec(Kind kind) {
         {45, false, false},   // Poster
         {40, false, false},   // Cable
         {1, false, false},    // Extinguisher
+        {1, false, false},    // Gadget
     };
     static_assert(std::size(kSpecs) == static_cast<std::size_t>(Kind::Count));
     return kSpecs[static_cast<std::size_t>(kind)];
@@ -27,6 +28,8 @@ const Fragile::Spec& Fragile::spec(Kind kind) {
 
 std::optional<Fragile::Kind> Fragile::kind_of(bool furniture, const std::string& model, const std::vector<std::string>& materials) {
     const auto some = [&](const char* start) { return std::any_of(materials.begin(), materials.end(), [&](const std::string& name) { return name.starts_with(start); }); };
+    if (model == "clock" || model == "camera") return Kind::Gadget;
+    if (model == "stationery") return Kind::Cup;
     if (!furniture) {
         if (some("mug_")) return Kind::Cup;
         if (some("poster_")) return Kind::Poster;

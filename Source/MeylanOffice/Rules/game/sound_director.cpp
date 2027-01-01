@@ -179,7 +179,7 @@ void SoundDirector::hear_wreckage(const Game& game, std::vector<SoundCue>& cues)
         const Fragile& fragile = game.level().fragiles[one.what];
         const char* name = "crash";
         switch (fragile.kind) {
-            case Kind::Screen: case Kind::Lamp: name = "glass"; break;
+            case Kind::Screen: case Kind::Lamp: case Kind::Gadget: name = "glass"; break;
             case Kind::Rack: name = "metal"; break;
             case Kind::Plant: case Kind::Basin: case Kind::Cup: name = "plates"; break;
             case Kind::Extinguisher: name = "parachute"; break;  // the gas

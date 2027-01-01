@@ -72,7 +72,7 @@ it, a room without its lamps gets dark, and the ceiling comes down above a blast
 
 The cars of the car park come from `OutdoorLibrary.cpp`: eleven kinds, in many colors. Birds and paragliders fly around
 until the evening (`sky_life.cpp`). When the night falls, the street lamps come on, and windows of the neighbours too. In the map, a
-`street_lamp` has an `origin`, an `angle` (where its arm looks) and a `height`.
+`street_lamp` has an `origin` and a `height`. `scenery` may have a `model` too: `clock`, `camera`, `extinguisher` or `stationery`.
 
 ### The night
 
@@ -262,7 +262,7 @@ takes a picture of each view in `Saved/Tour` and writes how long it takes to dra
 - `Import/music`: parts of "The Recon Mission", "Fight Them Until We Can't" and "Dragged Through Hellfire", by
   [Zander Noriega](https://opengameart.org/users/zander-noriega), under the CC-BY 3.0 licence.
   The music of the end is "Serenade Guitar" by [Pro Sensory](https://opengameart.org/content/serenade-guitar), in the public domain (CC0).
-- `Import/furniture`, `Import/trees`: mostly from Poly Haven, in the public domain (CC0). The list is in their `LICENSE.txt`.
+- `Import/furniture`, `Import/trees`, and four pictures of `Import/surfaces`: mostly from Poly Haven, in the public domain (CC0). The list is in their `LICENSE.txt`.
 - `Import/cars`: based on ["Generic passenger car pack"](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5)
   by [Comrade1280](https://sketchfab.com/comrade1280), under the [CC-BY 4.0](http://creativecommons.org/licenses/by/4.0/) licence, with other colors.
 - `Content/Data/models`: from the Furniture Kit of Kenney, in the public domain (CC0).

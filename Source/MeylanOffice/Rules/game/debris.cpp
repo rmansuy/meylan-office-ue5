@@ -307,6 +307,10 @@ void Debris::break_fragile(const Game& game, const Wreckage::Break& one) {
         case Kind::Cup: throw_pieces(7, Look::Chip, {0.010f, 0.005f, 0.010f}, {0.04f, 0.008f, 0.035f}, color, 1.6f, 14); break;
         case Kind::Poster: throw_pieces(6, Look::Chip, {0.08f, 0.003f, 0.10f}, {0.26f, 0.004f, 0.24f}, color, 0.9f, 25); break;
         case Kind::Cable: throw_pieces(2, Look::Chip, {0.012f, 0.012f, 0.15f}, {0.014f, 0.014f, 0.35f}, color, 1.0f, 20); break;
+        case Kind::Gadget:
+            throw_pieces(4, Look::Plank, {0.05f, 0.01f, 0.05f}, {0.12f, 0.02f, 0.11f}, color, 1.8f, 40);
+            throw_pieces(14, Look::Chip, {0.01f, 0.004f, 0.01f}, {0.04f, 0.006f, 0.05f}, {0.55f, 0.57f, 0.58f}, 2.2f, 18);
+            break;
         case Kind::Extinguisher:
             for (int i = 0; i < 46; ++i) smoke(middle, around({0, 0.4f, 0}) * dice_.between(0.6f, 5.5f), {0.86f, 0.88f, 0.90f}, 0.42f, 4.5f);
             throw_pieces(3, Look::Plank, {0.08f, 0.05f, 0.12f}, {0.12f, 0.08f, 0.22f}, {0.50f, 0.03f, 0.025f}, 3.5f, 40);

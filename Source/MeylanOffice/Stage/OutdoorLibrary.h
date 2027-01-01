@@ -27,6 +27,7 @@ private:
 	static TArray<FPiece> Car(const ModelPlace& Where, int32 Number);
 	static TArray<FPiece> SportsCar(const ModelPlace& Where);
 	static TArray<FPiece> Hedge(const ModelPlace& Where);
+	static TArray<FPiece> Thing(const ModelPlace& Where, UStaticMesh* Mesh);  // as high as its room
 	static TArray<FPiece> Tree(const ModelPlace& Where, UStaticMesh* Mesh, int32 Number);
 	static UStaticMesh* Find(const TCHAR* Path);
 };

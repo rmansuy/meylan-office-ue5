@@ -23,7 +23,7 @@ UStaticMesh* FOutdoorLibrary::Find(const TCHAR* Path)
 {
 	const FString Name = FPaths::GetBaseFilename(Path);
 	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/%s.%s"), Path, *Name));
-	if (!Mesh) UE_LOG(LogMeylan, Error, TEXT("%s is missing: run tools/make_assets.sh trees vehicles"), Path);
+	if (!Mesh) UE_LOG(LogMeylan, Error, TEXT("%s is missing: run tools/make_assets.sh furniture trees vehicles"), Path);
 	return Mesh;
 }
 
@@ -31,6 +31,8 @@ TArray<FOutdoorLibrary::FPiece> FOutdoorLibrary::Pieces(const ModelPlace& Where,
 {
 	if (Where.name == "car") return Car(Where, Number);
 	if (Where.name == "hedge") return Hedge(Where);
+	if (Where.name == "bin") return Thing(Where, Find(TEXT("Furniture/bin/SM_bin")));
+	if (Where.name == "street_lamp") return Thing(Where, Find(TEXT("Furniture/street_lamp/SM_street_lamp")));
 	if (Where.name == "tree") return Tree(Where, Find(TEXT("Trees/leafy/SM_leafy")), Number);
 	// From the tallest to the smallest, so that none is stretched too much.
 	const TCHAR* Firs[] = {TEXT("Trees/fir/SM_fir_a"), TEXT("Trees/fir/SM_fir_b"), TEXT("Trees/fir/SM_fir_c")};
@@ -78,6 +80,12 @@ TArray<FOutdoorLibrary::FPiece> FOutdoorLibrary::Tree(const ModelPlace& Where, U
 	// The foot of the trunk is at the origin of the mesh.
 	const double Scale = Where.size.y * 100 / Mesh->GetBoundingBox().Max.Z;
 	return {{Mesh, FTransform(FRotator(0, Number * 77 % 360, 0), FUnits::Place(Where.base), FVector(Scale))}};
+}
+
+TArray<FOutdoorLibrary::FPiece> FOutdoorLibrary::Thing(const ModelPlace& Where, UStaticMesh* Mesh)
+{
+	if (!Mesh) return {};
+	return {{Mesh, FTransform(FRotator::ZeroRotator, FUnits::Place(Where.base), FVector(Where.size.y * 100 / Mesh->GetBoundingBox().Max.Z))}};
 }
 
 TArray<FOutdoorLibrary::FPiece> FOutdoorLibrary::Hedge(const ModelPlace& Where)
