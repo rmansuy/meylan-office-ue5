@@ -68,9 +68,9 @@ std::array<float, 2> picture(float down, float around) {
     const float inside = half > 12 ? 1 - 7 / half : 0.4f;  // not on the very edge, which is blurred
     float across = middle + side * half * std::sin(aside) * inside;
     const float behind = smooth(kPi * 0.50f, kPi * 0.62f, std::abs(around));
-    const float hair = 40 + 75 * std::min(1.0f, high / 235) + 2 * std::sin(around * 7);
+    const float hair = 90 + 32 * std::min(1.0f, high / 235) + 2 * std::sin(around * 7);
     const Slice there = at(hair);
-    const float edge = (there.left + there.right) / 2 + side * ((there.right - there.left) / 2 - 14);
+    const float edge = (there.left + there.right) / 2 + side * ((there.right - there.left) / 2 - 20);
     const float neck = smooth(250, 275, high);
     float row = high + (hair - high) * behind;
     across += (edge - across) * behind;
