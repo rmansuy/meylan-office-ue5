@@ -262,14 +262,17 @@ bool FWeaponTest::RunTest(const FString&)
 	TArray<const UPartsView*> Long;  // the pistol, the shotgun, the machine gun, then the axe
 	TInlineComponentArray<UPartsView*> All(Office);
 	for (const UPartsView* One : All)
-		if (One->GetAttachParent() == Arms) Long.Add(One);
+		if (One->GetAttachParent() && One->GetAttachParent()->GetAttachParent() == View) Long.Add(One);
 	if (!TestEqual(TEXT("there are a pistol, a shotgun, a machine gun and an axe"), Long.Num(), 4)) return false;
+	USkeletalMeshComponent* Short = Arms;
 	for (const WeaponKind Kind : {WeaponKind::Shotgun, WeaponKind::MachineGun})
 	{
 		Controls Change;
 		Change.take = Kind;
 		for (int32 I = 0; I < 60; ++I) Rules.update(Change, 1.0f / 60);
 		View->Show(WeaponModel(Rules), Rules.shots());
+		Arms = Cast<USkeletalMeshComponent>(Long[Kind == WeaponKind::Shotgun ? 1 : 2]->GetAttachParent());
+		if (!TestTrue(TEXT("the long weapons have arms of their own"), Arms && Arms != Short && Arms->IsVisible() && !Short->IsVisible())) return false;
 		Arms->TickAnimation(0, false);
 		Arms->RefreshBoneTransforms();
 		Arms->UpdateChildTransforms();
@@ -292,14 +295,17 @@ bool FWeaponTest::RunTest(const FString&)
 	}
 	Controls Back;
 	Back.take = WeaponKind::Pistol;
+	const USkeletalMeshComponent* LongArms = Arms;
+	Arms = Short;
 	for (int32 I = 0; I < 60; ++I) Rules.update(Back, 1.0f / 60);
 	View->Show(WeaponModel(Rules), Rules.shots());
 	Arms->TickAnimation(0, false);
 	Arms->RefreshBoneTransforms();
 	Arms->UpdateChildTransforms();
-	TestTrue(TEXT("the pistol comes back in two hands"), Pistol->IsVisible() && !Arms->IsBoneHiddenByName(TEXT("upperarm_r")) && FVector::Dist(View->GetMuzzle(), Muzzle) < 2);
+	TestTrue(TEXT("the pistol comes back in two hands"), Arms->IsVisible() && !LongArms->IsVisible() && Pistol->IsVisible() && !Arms->IsBoneHiddenByName(TEXT("upperarm_r")) && FVector::Dist(View->GetMuzzle(), Muzzle) < 2);
+	TestTrue(TEXT("these arms never followed others: a piece of the skin would stay there"), !Arms->LeaderPoseComponent.IsValid() && LongArms->LeaderPoseComponent.IsValid());
 	View->Hide();
-	TestTrue(TEXT("everything is hidden"), !Arms->IsVisible() && !Pistol->IsVisible() && !Flash->IsVisible() && Light->Intensity == 0);
+	TestTrue(TEXT("everything is hidden"), !LongArms->IsVisible() && !Arms->IsVisible() && !Pistol->IsVisible() && !Flash->IsVisible() && Light->Intensity == 0);
 	return true;
 }
 

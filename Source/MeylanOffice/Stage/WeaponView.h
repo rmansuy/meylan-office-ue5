@@ -33,15 +33,18 @@ public:
 
 private:
 	void Make();
+	USkeletalMeshComponent* MakeArms();
 	void Take(WeaponKind Kind);
 	void HoldLong(WeaponKind Kind);  // the shotgun or the machine gun, with the left shoulder out of the view
 	void ShowFlash(const WeaponModel& Now, int32 Shot);
 	USceneComponent* GetWeapon() const;
 
 	UPROPERTY(Transient)
-	TObjectPtr<USkeletalMeshComponent> Arms;
+	TObjectPtr<USkeletalMeshComponent> Arms;  // with the pistol or the axe
 	UPROPERTY(Transient)
-	TObjectPtr<UPosedBones> Bones;  // that the arms follow with a long weapon
+	TObjectPtr<USkeletalMeshComponent> LongArms;  // with the shotgun or the machine gun: arms that followed the bones once cannot move alone again
+	UPROPERTY(Transient)
+	TObjectPtr<UPosedBones> Bones;  // that the long arms follow
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> HoldPistol;
 	UPROPERTY(Transient)
