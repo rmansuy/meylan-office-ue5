@@ -6,7 +6,7 @@
 
 namespace {
 
-constexpr std::size_t kMost = 700;  // the oldest ones go first
+constexpr std::size_t kMost = 1300;  // the oldest ones go first
 constexpr float kGravity = 9.8f;
 constexpr float kBounce = 0.35f;
 constexpr float kStops = 0.5f;      // metres per second: too slow to bounce again
@@ -77,6 +77,7 @@ void Debris::follow(const Game& game, float dt) {
     for (const Hit& hit : game.hits()) add_hit(game, hit, amount);
     for (const Hit& hit : game.stray()) add_hit(game, hit, 0.6f);
     for (const Gunshot& shot : game.gunfire()) add_tracer(shot);
+    for (const Wreckage::Break& one : game.wreckage().news()) break_fragile(game, one);
     for (const Vec3& place : game.grenades().blasts()) blow_up(game, place);
     if (pieces_.size() > kMost) pieces_.erase(pieces_.begin(), pieces_.end() - kMost);
 }
@@ -120,15 +121,22 @@ Vec3 Debris::around(Vec3 way) {
 }
 
 void Debris::add(const Game& game, Piece piece) {
+    // The floor under where it goes, not only under where it starts.
+    add(piece, floor_under(game, piece.place + Vec3{piece.speed.x * 0.4f, 0.01f, piece.speed.z * 0.4f}));
+}
+
+void Debris::add(Piece piece, float floor) {
     piece.axis = anywhere();
     piece.angle = dice_.between(0, 6);
-    // The floor under where it goes, not only under where it starts.
-    const Vec3 from = piece.place + Vec3{piece.speed.x * 0.4f, 0.01f, piece.speed.z * 0.4f};
+    piece.floor = floor;
+    pieces_.push_back(piece);
+}
+
+float Debris::floor_under(const Game& game, Vec3 place) {
     float down = 1000;
     for (const Box& box : game.solids())
-        if (const auto distance = box.hit_by_ray(from, {0, -1, 0}); distance && *distance > 0) down = std::min(down, *distance);
-    piece.floor = from.y - down;
-    pieces_.push_back(piece);
+        if (const auto distance = box.hit_by_ray(place, {0, -1, 0}); distance && *distance > 0) down = std::min(down, *distance);
+    return place.y - down;
 }
 
 void Debris::smoke(Vec3 place, Vec3 speed, Vec3 color, float size, float life) {
@@ -212,9 +220,125 @@ void Debris::bleed(const Game& game, const Hit& hit, float amount) {
     }
 }
 
+// Each kind of thing has its own pieces. They all fall on the same floor: there may be many of them.
+void Debris::break_fragile(const Game& game, const Wreckage::Break& one) {
+    using Kind = Fragile::Kind;
+    const Fragile& fragile = game.level().fragiles[one.what];
+    const bool gone = game.wreckage().state(one.what) == Wreckage::State::Gone;
+    const Vec3 low = fragile.room.min, size = fragile.room.max - low, color = fragile.room.color, middle = fragile.middle();
+    const float floor = floor_under(game, {middle.x, gone ? middle.y : low.y - 0.01f, middle.z});
+    const auto inside = [&] { return low + Vec3{size.x * dice_.between(0, 1), size.y * dice_.between(0, 1), size.z * dice_.between(0, 1)}; };
+    const auto throw_pieces = [&](int count, Look look, Vec3 smallest, Vec3 largest, Vec3 paint, float push, float life) {
+        for (; count > 0; --count) {
+            Piece piece{look, inside(), one.direction * dice_.between(0, push) + anywhere() * dice_.between(0.2f, 0.6f * push) + Vec3{0, 0.3f * push, 0}, {}};
+            piece.spin = dice_.between(-9, 9);
+            for (int axis = 0; axis < 3; ++axis) piece.size[axis] = dice_.between(smallest[axis], largest[axis]);
+            piece.color = paint * dice_.between(0.75f, 1.1f);
+            piece.life = life * dice_.between(0.7f, 1.3f);
+            add(piece, floor);
+        }
+    };
+    const auto sparks = [&](int count) {
+        for (; count > 0; --count) {
+            Piece piece{Look::Spark, inside(), anywhere() * dice_.between(1, 5), {}};
+            piece.size = {0.006f, dice_.between(0.03f, 0.10f), 0.006f};
+            piece.color = {1, dice_.between(0.55f, 0.85f), 0.35f};
+            piece.life = dice_.between(0.2f, 0.9f);
+            add(piece, floor);
+        }
+    };
+    const auto cloud = [&](int count, Vec3 paint, float wide, float life) {
+        for (; count > 0; --count) smoke(inside(), anywhere() * 0.5f + one.direction * 0.3f, paint, wide, life);
+    };
+    // As large as the thing, but never larger than a door.
+    const Vec3 part{std::min(size.x, 1.6f), 0, std::min(size.z, 1.6f)};
+    constexpr Vec3 kPaper{0.85f, 0.84f, 0.80f}, kDark{0.07f, 0.075f, 0.085f}, kSoil{0.10f, 0.06f, 0.035f}, kMetal{0.34f, 0.36f, 0.40f};
+    switch (fragile.kind) {
+        case Kind::Screen:
+            throw_pieces(16, Look::Shard, {0.02f, 0.004f, 0.02f}, {0.07f, 0.006f, 0.06f}, kDark * 4, 1.6f, 8);
+            sparks(14);
+            cloud(2, kSoot, 0.08f, 1.4f);
+            if (gone) throw_pieces(2, Look::Plank, {0.25f, 0.03f, 0.18f}, {0.45f, 0.04f, 0.28f}, kDark, 1.2f, 50);
+            break;
+        case Kind::Lamp:
+            throw_pieces(18, Look::Shard, {0.02f, 0.004f, 0.02f}, {0.12f, 0.006f, 0.05f}, kGlass, 0.8f, 9);
+            sparks(22);
+            break;
+        case Kind::Rack:
+            sparks(34);
+            cloud(5, kSoot, 0.22f, 3.0f);
+            throw_pieces(6, Look::Chip, {0.02f, 0.01f, 0.02f}, {0.06f, 0.02f, 0.05f}, kDark, 1.8f, 12);
+            break;
+        case Kind::Plant:
+            throw_pieces(24, Look::Chip, {0.03f, 0.004f, 0.05f}, {0.08f, 0.006f, 0.15f}, {0.10f, 0.27f, 0.08f}, 1.3f, 22);
+            throw_pieces(7, Look::Chip, {0.05f, 0.015f, 0.05f}, {0.13f, 0.025f, 0.12f}, {0.62f, 0.60f, 0.56f}, 1.1f, 26);
+            throw_pieces(12, Look::Chip, {0.015f, 0.012f, 0.015f}, {0.05f, 0.04f, 0.05f}, kSoil, 0.9f, 26);
+            break;
+        case Kind::Chair:
+            throw_pieces(3, Look::Plank, {0.28f, 0.05f, 0.22f}, {0.46f, 0.09f, 0.42f}, {0.10f, 0.11f, 0.13f}, 2.0f, 50);
+            throw_pieces(6, Look::Plank, {0.025f, 0.025f, 0.22f}, {0.04f, 0.04f, 0.45f}, kMetal, 2.2f, 50);
+            throw_pieces(10, Look::Chip, {0.02f, 0.015f, 0.02f}, {0.06f, 0.04f, 0.06f}, {0.55f, 0.50f, 0.38f}, 2.0f, 9);  // the foam
+            break;
+        case Kind::Desk:
+            throw_pieces(5, Look::Plank, {part.x * 0.3f, 0.028f, part.z * 0.3f}, {part.x * 0.6f, 0.034f, part.z * 0.55f}, color, 1.7f, 60);
+            throw_pieces(5, Look::Plank, {0.035f, 0.035f, 0.35f}, {0.05f, 0.05f, 0.7f}, kMetal, 2.0f, 60);
+            throw_pieces(18, Look::Chip, {0.01f, 0.008f, 0.05f}, {0.03f, 0.02f, 0.22f}, color * 0.8f, 2.6f, 14);
+            throw_pieces(7, Look::Chip, {0.15f, 0.002f, 0.21f}, {0.16f, 0.003f, 0.22f}, kPaper, 1.2f, 30);  // sheets of paper
+            break;
+        case Kind::Cabinet:
+            throw_pieces(6, Look::Plank, {part.x * 0.3f, 0.025f, part.z * 0.3f}, {part.x * 0.7f, 0.032f, part.z * 0.7f}, color, 1.6f, 60);
+            throw_pieces(18, Look::Chip, {0.01f, 0.008f, 0.05f}, {0.03f, 0.02f, 0.20f}, color * 0.8f, 2.4f, 14);
+            for (std::size_t block : fragile.blocks) {
+                // What was on the shelves.
+                const Box& box = game.level().boxes[block];
+                const Vec3 thick = box.max - box.min;
+                if (thick.x * thick.y * thick.z < 0.03f && thick.y > 0.1f) throw_pieces(1, Look::Plank, {0.16f, 0.03f, 0.22f}, {0.20f, 0.05f, 0.28f}, box.color, 1.5f, 45);
+            }
+            break;
+        case Kind::Sofa:
+            throw_pieces(4, Look::Plank, {0.45f, 0.12f, 0.40f}, {0.65f, 0.18f, 0.55f}, color, 1.6f, 60);
+            throw_pieces(26, Look::Chip, {0.03f, 0.03f, 0.03f}, {0.10f, 0.07f, 0.10f}, {0.80f, 0.76f, 0.62f}, 2.0f, 22);
+            break;
+        case Kind::Basin:
+            throw_pieces(24, Look::Chip, {0.03f, 0.015f, 0.03f}, {0.17f, 0.035f, 0.13f}, {0.88f, 0.89f, 0.90f}, 1.9f, 40);
+            cloud(3, kSmoke, 0.14f, 1.0f);
+            break;
+        case Kind::Carton: throw_pieces(9, Look::Plank, {0.15f, 0.006f, 0.15f}, {0.40f, 0.008f, 0.35f}, color, 1.5f, 40); break;
+        case Kind::Cup: throw_pieces(7, Look::Chip, {0.010f, 0.005f, 0.010f}, {0.04f, 0.008f, 0.035f}, color, 1.6f, 14); break;
+        case Kind::Poster: throw_pieces(6, Look::Chip, {0.08f, 0.003f, 0.10f}, {0.26f, 0.004f, 0.24f}, color, 0.9f, 25); break;
+        case Kind::Cable: throw_pieces(2, Look::Chip, {0.012f, 0.012f, 0.15f}, {0.014f, 0.014f, 0.35f}, color, 1.0f, 20); break;
+        case Kind::Extinguisher:
+            for (int i = 0; i < 46; ++i) smoke(middle, around({0, 0.4f, 0}) * dice_.between(0.6f, 5.5f), {0.86f, 0.88f, 0.90f}, 0.42f, 4.5f);
+            throw_pieces(3, Look::Plank, {0.08f, 0.05f, 0.12f}, {0.12f, 0.08f, 0.22f}, {0.50f, 0.03f, 0.025f}, 3.5f, 40);
+            break;
+        case Kind::Count: break;
+    }
+}
+
+// The plates right above a blast, if it is under a ceiling.
+void Debris::bring_down_ceiling(const Game& game, Vec3 place) {
+    constexpr float kReach = 4.0f, kPlate = 0.6f;
+    float up = kReach;
+    for (const Box& box : game.solids())
+        if (const auto distance = box.hit_by_ray(place, {0, 1, 0}); distance && *distance > 0) up = std::min(up, *distance);
+    if (up >= kReach) return;
+    const float floor = floor_under(game, place);
+    for (int i = 0; i < 12; ++i) {
+        const float away = dice_.between(0, 2.2f), turn = dice_.between(0, 2 * std::numbers::pi_v<float>);
+        Piece plate{Look::Plank, place + Vec3{away * std::cos(turn), up - 0.05f, away * std::sin(turn)}, anywhere() * 0.5f, {}};
+        plate.spin = dice_.between(-4, 4);
+        plate.size = {kPlate * dice_.between(0.4f, 1), 0.018f, kPlate * dice_.between(0.4f, 1)};
+        plate.color = Vec3{1, 1, 1} * dice_.between(0.62f, 0.85f);
+        plate.life = dice_.between(35, 60);
+        smoke(plate.place, {0, -0.6f, 0}, kSmoke, 0.30f, 2.5f);
+        add(plate, floor);
+    }
+}
+
 // A ball of fire, then black smoke that stays; pieces that burn all around.
 void Debris::blow_up(const Game& game, Vec3 place) {
     const Vec3 from = place + Vec3{0, 0.2f, 0};
+    bring_down_ceiling(game, from);
     for (int i = 0; i < 26; ++i) {
         const Vec3 way = around({0, 1, 0});
         smoke(from + way * 0.3f, way * dice_.between(1.0f, 7), kFire * dice_.between(0.5f, 1.5f), 0.65f, 0.5f);

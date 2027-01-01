@@ -37,6 +37,7 @@ private:
     void hear_shot(const Game& game, std::vector<SoundCue>& cues) const;
     void hear_cases(const Game& game, float dt, std::vector<SoundCue>& cues);
     void hear_grenades(const Game& game, std::vector<SoundCue>& cues) const;
+    void hear_wreckage(const Game& game, std::vector<SoundCue>& cues) const;
     void hear_weapon(const Arsenal& arsenal, std::vector<SoundCue>& cues) const;
     void hear_gunfire(const Game& game, std::vector<SoundCue>& cues) const;  // of the hackers
     void hear_pain(const Game& game, float dt, std::vector<SoundCue>& cues);  // of the hackers and of the player

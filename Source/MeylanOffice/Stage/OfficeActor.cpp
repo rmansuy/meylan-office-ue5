@@ -58,13 +58,14 @@ void AOfficeActor::Build()
 		return;
 	}
 	Surfaces = NewObject<USurfaceLibrary>(this, NAME_None, RF_Transient);
+	FindOwners();
 
 	AddCubes();
 	AddFurniture();
 	AddOutdoors();
 	AddFurnitureWalls();
 	AddShapes();
-	AddWindows();
+	AddBreakables();
 	AddLand();
 	AddLabels();
 	UE_LOG(LogMeylan, Display, TEXT("Office built in %d parts"), Parts.Num());
@@ -75,12 +76,15 @@ void AOfficeActor::AddShapes()
 	TMap<FIntPoint, FBlockMesh> Near;
 	for (const auto* Blocks : {&Map.boxes, &Map.outside, &Map.scenery})
 		for (const Box& Block : *Blocks)
-			if (!Block.hidden && !Block.glass && !IsPlain(Block)) Near.FindOrAdd(Square((Block.min + Block.max) * 0.5f)).Add(Block);
+			if (!Block.hidden && !Block.glass && !IsPlain(Block) && OwnerOf(Block) == INDEX_NONE) Near.FindOrAdd(Square((Block.min + Block.max) * 0.5f)).Add(Block);
 
+	TBitArray<> Broken(false, static_cast<int32>(Map.models.size()));  // drawn with what breaks
+	for (const Fragile& One : Map.fragiles)
+		if (One.furniture) Broken.SetRange(static_cast<int32>(Map.furniture[*One.furniture].first), static_cast<int32>(Map.furniture[*One.furniture].count), true);
 	TMap<FIntPoint, std::vector<ModelVertex>> Models;
 	for (std::size_t I = 0; I + 2 < Map.models.size(); I += 3)
 	{
-		if (Replaced[I]) continue;
+		if (Replaced[I] || Broken[I]) continue;
 		std::vector<ModelVertex>& Group = Models.FindOrAdd(Square(Map.models[I].position));
 		Group.insert(Group.end(), Map.models.begin() + I, Map.models.begin() + I + 3);
 	}
@@ -88,28 +92,76 @@ void AOfficeActor::AddShapes()
 	for (const auto& [Place, Mesh] : Near) Mesh.Show(*AddMesh(true), *Surfaces);
 }
 
-void AOfficeActor::AddWindows()
+void AOfficeActor::FindOwners()
 {
-	for (const Box& Block : Map.boxes)
+	BlockOwners.Init(INDEX_NONE, static_cast<int32>(Map.boxes.size()));
+	DecorOwners.Init(INDEX_NONE, static_cast<int32>(Map.scenery.size()));
+	FurnitureOwners.Init(INDEX_NONE, static_cast<int32>(Map.furniture.size()));
+	for (std::size_t I = 0; I < Map.fragiles.size(); ++I)
 	{
-		const FIntPoint Where = Square((Block.min + Block.max) * 0.5f);
-		if (Block.glass && !Windows.Contains(Where)) Windows.Add(Where, AddMesh(true));
+		for (const std::size_t Block : Map.fragiles[I].blocks) BlockOwners[Block] = static_cast<int32>(I);
+		for (const std::size_t Block : Map.fragiles[I].decor) DecorOwners[Block] = static_cast<int32>(I);
+		if (Map.fragiles[I].furniture) FurnitureOwners[*Map.fragiles[I].furniture] = static_cast<int32>(I);
 	}
-	for (const auto& [Where, Mesh] : Windows) DrawWindows(Where, {});
+	Shown.SetNum(static_cast<int32>(Map.fragiles.size()));
+	States.assign(Map.fragiles.size(), Wreckage::State::Whole);
 }
 
-void AOfficeActor::DrawWindows(FIntPoint Where, const std::vector<Box>& Broken)
+int32 AOfficeActor::OwnerOf(const Box& Block) const
 {
-	FBlockMesh Panes;
+	const auto In = [&](const std::vector<Box>& Blocks) { return !Blocks.empty() && &Block >= &Blocks.front() && &Block <= &Blocks.back(); };
+	if (In(Map.boxes)) return BlockOwners[&Block - Map.boxes.data()];
+	return In(Map.scenery) ? DecorOwners[&Block - Map.scenery.data()] : INDEX_NONE;
+}
+
+void AOfficeActor::Remember(int32 What, UInstancedStaticMeshComponent* Group, int32 Number, const FTransform& Place, bool bLight)
+{
+	if (What != INDEX_NONE) Shown[What].Add({Group, Number, Place, bLight});
+}
+
+void AOfficeActor::AddBreakables()
+{
+	const auto Need = [this](FIntPoint Where) { if (!Breakables.Contains(Where)) Breakables.Add(Where, AddMesh(true)); };
+	for (const Box& Block : Map.boxes)
+		if (Block.glass) Need(Square((Block.min + Block.max) * 0.5f));
+	for (const Fragile& One : Map.fragiles) Need(Square(One.middle()));
+	for (const auto& [Where, Mesh] : Breakables) DrawBreakables(Where);
+}
+
+void AOfficeActor::DrawBreakables(FIntPoint Where)
+{
+	FBlockMesh Mesh;
 	for (const Box& Block : Map.boxes)
 	{
 		if (!Block.glass || Square((Block.min + Block.max) * 0.5f) != Where) continue;
 		const auto Same = [](Vec3 A, Vec3 B) { return A.x == B.x && A.y == B.y && A.z == B.z; };
-		const bool bBroken = std::any_of(Broken.begin(), Broken.end(), [&](const Box& Other) { return Same(Other.min, Block.min) && Same(Other.max, Block.max); });
-		if (bBroken) Panes.AddShards(BrokenPane(Block).triangles());
-		else Panes.Add(Block);
+		const bool bBroken = std::any_of(BrokenWindows.begin(), BrokenWindows.end(), [&](const Box& Other) { return Same(Other.min, Block.min) && Same(Other.max, Block.max); });
+		if (bBroken) Mesh.AddShards(BrokenPane(Block).triangles());
+		else Mesh.Add(Block);
 	}
-	Panes.Show(*Windows[Where], *Surfaces);
+	for (std::size_t I = 0; I < Map.fragiles.size(); ++I)
+	{
+		const Fragile& One = Map.fragiles[I];
+		if (States[I] == Wreckage::State::Gone || Square(One.middle()) != Where) continue;
+		const bool bDark = States[I] == Wreckage::State::Dark;
+		const auto Add = [&](const Box& Block) {
+			const bool bLight = Block.surface.glow != Glow::None;
+			if (Block.hidden || (IsPlain(Block) && !(bDark && bLight))) return;
+			Box Now = Block;
+			if (bDark && bLight)
+			{
+				Now.surface = {One.kind == Fragile::Kind::Lamp ? 0.7f : 0.25f, 0};
+				Now.color = One.kind == Fragile::Kind::Lamp ? Vec3{0.22f, 0.22f, 0.21f} : Vec3{0.012f, 0.014f, 0.018f};
+			}
+			Mesh.Add(Now);
+		};
+		for (const std::size_t Block : One.blocks) Add(Map.boxes[Block]);
+		for (const std::size_t Block : One.decor) Add(Map.scenery[Block]);
+		if (!One.furniture) continue;
+		const ModelPlace& Model = Map.furniture[*One.furniture];
+		if (Model.count > 0 && !Replaced[static_cast<int32>(Model.first)]) Mesh.Add(std::vector<ModelVertex>(Map.models.begin() + Model.first, Map.models.begin() + Model.first + Model.count));
+	}
+	Mesh.Show(*Breakables[Where], *Surfaces);
 }
 
 void AOfficeActor::ShowWindows(const std::vector<Box>& Broken)
@@ -122,7 +174,29 @@ void AOfficeActor::ShowWindows(const std::vector<Box>& Broken)
 	for (std::size_t I = bMore ? BrokenWindows.size() : 0; I < From.size(); ++I) Changed.Add(Square((From[I].min + From[I].max) * 0.5f));
 	BrokenWindows = Broken;
 	for (const FIntPoint& Where : Changed)
-		if (Windows.Contains(Where)) DrawWindows(Where, Broken);
+		if (Breakables.Contains(Where)) DrawBreakables(Where);
+}
+
+void AOfficeActor::ShowWreckage(const Wreckage& Broken)
+{
+	if (Broken.count() == WreckageSeen) return;
+	WreckageSeen = Broken.count();
+	TSet<FIntPoint> Changed;
+	for (std::size_t I = 0; I < Map.fragiles.size(); ++I)
+	{
+		const Wreckage::State Now = Broken.state(I);
+		if (Now == States[I]) continue;
+		States[I] = Now;
+		Changed.Add(Square(Map.fragiles[I].middle()));
+		// An instance cannot be hidden: it waits far under the ground.
+		for (const FShown& One : Shown[static_cast<int32>(I)])
+		{
+			FTransform Place = One.Place;
+			if (Now == Wreckage::State::Gone || (Now == Wreckage::State::Dark && One.bLight)) Place.AddToTranslation(FVector(0, 0, -100000));
+			One.Group->UpdateInstanceTransform(One.Number, Place, false, true, true);
+		}
+	}
+	for (const FIntPoint& Where : Changed) DrawBreakables(Where);
 }
 
 void AOfficeActor::AddLand()
@@ -196,6 +270,9 @@ void AOfficeActor::AddCubes()
 			const float Data[] = {Block.color.x, Block.color.y, Block.color.z, Block.surface.roughness, Block.surface.metallic,
 				static_cast<float>(FBlockMesh::Grain(Block))};
 			Group->SetCustomData(Number, MakeArrayView(Data));
+			FTransform Place;
+			Group->GetInstanceTransform(Number, Place);
+			Remember(OwnerOf(Block), Group, Number, Place, Block.surface.glow != Glow::None);
 		}
 	for (const auto& [Place, Group] : Groups) Group->RegisterComponent();
 }
@@ -205,8 +282,9 @@ void AOfficeActor::AddFurniture()
 	Replaced.Init(false, static_cast<int32>(Map.models.size()));
 	TMap<TPair<UStaticMesh*, FIntPoint>, UInstancedStaticMeshComponent*> Groups;
 	TMap<FString, int32> Numbers;
-	for (const ModelPlace& Where : Map.furniture)
+	for (std::size_t I = 0; I < Map.furniture.size(); ++I)
 	{
+		const ModelPlace& Where = Map.furniture[I];
 		const TArray<FFurnitureLibrary::FPiece> Pieces = FFurnitureLibrary::Pieces(Where, Numbers.FindOrAdd(UTF8_TO_TCHAR(Where.name.c_str()))++);
 		if (Pieces.IsEmpty()) continue;
 		Replaced.SetRange(static_cast<int32>(Where.first), static_cast<int32>(Where.count), true);
@@ -214,7 +292,7 @@ void AOfficeActor::AddFurniture()
 		{
 			UInstancedStaticMeshComponent*& Group = Groups.FindOrAdd({Piece.Mesh, Square(Where.base)});
 			if (!Group) Group = AddGroup(Piece.Mesh, false);
-			Group->AddInstance(Piece.Place);
+			Remember(FurnitureOwners[I], Group, Group->AddInstance(Piece.Place), Piece.Place, false);
 		}
 	}
 	for (const auto& [Place, Group] : Groups) Group->RegisterComponent();
@@ -249,8 +327,11 @@ void AOfficeActor::AddFurnitureWalls()
 	Group->SetVisibility(false);
 	for (const auto* Blocks : {&Map.boxes, &Map.outside})
 		for (const Box& Block : *Blocks)
-			if (Block.hidden)
-				Group->AddInstance(FTransform(FQuat::Identity, FUnits::Place((Block.min + Block.max) * 0.5f), FUnits::Size(Block.max - Block.min) / 100.0));
+		{
+			if (!Block.hidden) continue;
+			const FTransform Place(FQuat::Identity, FUnits::Place((Block.min + Block.max) * 0.5f), FUnits::Size(Block.max - Block.min) / 100.0);
+			Remember(OwnerOf(Block), Group, Group->AddInstance(Place), Place, false);
+		}
 	Group->RegisterComponent();
 }
 

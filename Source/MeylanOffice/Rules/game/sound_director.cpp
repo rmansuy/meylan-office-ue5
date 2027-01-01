@@ -51,6 +51,7 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
     hear_weapon(game.arsenal(), cues);
     hear_gunfire(game, cues);
     hear_grenades(game, cues);
+    hear_wreckage(game, cues);
     hear_pain(game, dt, cues);
     hear_steps(game, cues);
     if (!game.ride().on()) hear_vehicles(game, dt, cues);
@@ -168,6 +169,25 @@ void SoundDirector::hear_grenades(const Game& game, std::vector<SoundCue>& cues)
     if (grenades.blasts().empty()) return;
     for (const Hit& hit : game.hits())
         if (hit.kind == HitKind::Glass) return cues.push_back({"glass", hit.place, 1});
+}
+
+// Each noise once, for the first thing that makes it.
+void SoundDirector::hear_wreckage(const Game& game, std::vector<SoundCue>& cues) const {
+    using Kind = Fragile::Kind;
+    std::set<std::string> heard;
+    for (const Wreckage::Break& one : game.wreckage().news()) {
+        const Fragile& fragile = game.level().fragiles[one.what];
+        const char* name = "crash";
+        switch (fragile.kind) {
+            case Kind::Screen: case Kind::Lamp: name = "glass"; break;
+            case Kind::Rack: name = "metal"; break;
+            case Kind::Plant: case Kind::Basin: case Kind::Cup: name = "plates"; break;
+            case Kind::Extinguisher: name = "parachute"; break;  // the gas
+            case Kind::Poster: case Kind::Cable: continue;
+            default: break;
+        }
+        if (heard.insert(name).second) cues.push_back({name, fragile.middle(), fragile.kind == Kind::Cup ? 0.5f : 0.9f});
+    }
 }
 
 // One scream at a time for each of them; the last one is always heard, but not without a head.

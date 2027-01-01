@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "game/level.h"
+#include "game/wreckage.h"
 
 #include "OfficeActor.generated.h"
 
@@ -25,6 +26,7 @@ public:
 	const Level& GetLevel() const { return Map; }
 	USurfaceLibrary& GetSurfaces() const { return *Surfaces; }
 	void ShowWindows(const std::vector<Box>& Broken);  // the others are whole
+	void ShowWreckage(const Wreckage& Broken);
 
 	// In the Content folder of the project.
 	UPROPERTY(EditAnywhere, Category = "Office")
@@ -38,8 +40,11 @@ private:
 	void AddFurnitureWalls();
 	UInstancedStaticMeshComponent* AddGroup(class UStaticMesh* Mesh, bool bStops);
 	void AddShapes();
-	void AddWindows();
-	void DrawWindows(FIntPoint Square, const std::vector<Box>& Broken);
+	void AddBreakables();
+	void DrawBreakables(FIntPoint Square);
+	void FindOwners();
+	void Remember(int32 What, UInstancedStaticMeshComponent* Group, int32 Number, const FTransform& Place, bool bLight);
+	int32 OwnerOf(const Box& Block) const;
 	void AddLand();
 	UProceduralMeshComponent* AddMesh(bool bShadows);  // still empty
 	void AddLabels();
@@ -51,8 +56,21 @@ private:
 	TArray<TObjectPtr<USceneComponent>> Parts;
 
 	UPROPERTY(Transient)
-	TMap<FIntPoint, TObjectPtr<UProceduralMeshComponent>> Windows;  // by square of the office
+	TMap<FIntPoint, TObjectPtr<UProceduralMeshComponent>> Breakables;  // by square of the office: the windows, and what is not an instance
 	std::vector<Box> BrokenWindows;
+
+	// Where a thing that breaks is among the instances.
+	struct FShown
+	{
+		UInstancedStaticMeshComponent* Group;  // kept by Parts
+		int32 Number;
+		FTransform Place;
+		bool bLight;  // it goes out before the rest
+	};
+	TArray<TArray<FShown>> Shown;  // by number in Map.fragiles
+	TArray<int32> BlockOwners, DecorOwners, FurnitureOwners;  // the thing that each box is a part of, or INDEX_NONE
+	std::vector<Wreckage::State> States;
+	int32 WreckageSeen = 0;
 
 	Level Map;
 	TBitArray<> Replaced;  // the corners of Map.models that a detailed mesh stands for

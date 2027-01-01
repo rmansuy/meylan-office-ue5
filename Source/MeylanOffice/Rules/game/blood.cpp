@@ -53,6 +53,12 @@ void Blood::follow(const Game& game, float dt) {
     }
     elapsed_ = game.elapsed();
     for (Stain& stain : stains_) stain.age += dt;
+    for (const Wreckage::Break& one : game.wreckage().news()) {
+        if (game.wreckage().state(one.what) != Wreckage::State::Gone) continue;
+        const Box& room = game.level().fragiles[one.what].room;
+        const Vec3 edge{0.03f, 0.03f, 0.03f};
+        std::erase_if(stains_, [&](const Stain& stain) { return stain.place.y > room.min.y + 0.05f && room.overlaps(stain.place - edge, stain.place + edge); });
+    }
     if (!game.mission()) return;
 
     std::map<int, int> now;

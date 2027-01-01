@@ -15,3 +15,4 @@ void tactics_tests();
 void grenade_tests();
 void daylight_tests();
 void ride_tests();
+void wreckage_tests();

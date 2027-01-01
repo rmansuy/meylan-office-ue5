@@ -61,6 +61,12 @@ Lolo and the player never bleed.
 The toilets of both floors overflow. The water spreads during the game, around the walls and out through the doors (`flood.cpp`).
 It is heard, and so are the feet of who walks in it: listen for the hackers. It slows nobody down.
 
+### What breaks
+
+Screens, lamps, chairs, desks, shelves, sofas, plants, toilets, mugs: bullets, the axe and grenades break them, and so do the
+shots of the hackers. `fragile.cpp` says how strong each kind is, `wreckage.cpp` what is broken. What stood on a desk falls with
+it, a room without its lamps gets dark, and the ceiling comes down above a blast. All is new again in the next game.
+
 ### The night
 
 The game begins in the afternoon, and each wave comes later: the sun goes down, and the last wave fights at dusk, under

@@ -20,6 +20,7 @@
 #include "game/mission.h"
 #include "game/ride.h"
 #include "game/weapon_motion.h"
+#include "game/wreckage.h"
 
 // What the player asks for during one frame.
 struct Controls {
@@ -55,7 +56,8 @@ public:
     const std::vector<Hit>& stray() const { return stray_; }      // where it hits something else than the player
     const Health& health() const { return health_; }
     const std::vector<Box>& broken() const { return broken_; }    // the windows, since the beginning
-    const std::vector<Box>& solids() const { return solids_; }    // without them
+    const Wreckage& wreckage() const { return wreckage_; }        // the furniture, the lamps...
+    const std::vector<Box>& solids() const { return solids_; }    // without all this
     Vec3 feet() const { return feet_; }
     bool on_ground() const { return on_ground_; }
     const Grenades& grenades() const { return grenades_; }
@@ -84,6 +86,8 @@ private:
     void be_shot(Gunshot& shot);
     void update_grenades(bool toss, Vec3 carried, float dt);
     void blow_up(Vec3 place);
+    void break_around(Vec3 place);
+    void clear_away();  // what has just been broken is no longer solid
     bool open_between(Vec3 from, Vec3 to) const;  // no wall, no truck
 
     // What stops a bullet: the truck, or a block of solids_.
@@ -93,12 +97,13 @@ private:
         bool truck;
     };
     std::optional<Wall> wall_ahead(Vec3 from, Vec3 direction) const;
-    bool strike(const Wall& wall, Vec3 from, Vec3 direction, std::vector<Hit>& hits);  // true: it was a window, the bullet goes on
+    bool strike(const Wall& wall, Vec3 from, Vec3 direction, int damage, std::vector<Hit>& hits);  // true: it was a window, the bullet goes on
 
     Level level_;
     Flood flood_;
     std::vector<Box> solids_;
     std::vector<Box> broken_;
+    Wreckage wreckage_;
     std::optional<Box> around_;  // the player stays in it; none: anywhere
     Arrival arrival_;
     std::optional<Mission> mission_;

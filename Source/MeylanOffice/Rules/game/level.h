@@ -6,6 +6,7 @@
 
 #include "core/vec3.h"
 #include "game/box.h"
+#include "game/fragile.h"
 #include "game/label.h"
 #include "game/landscape.h"
 #include "game/map_loader.h"
@@ -47,6 +48,7 @@ public:
     std::vector<ModelPlace> furniture;  // the same furniture, one by one
     std::vector<Box> outside;  // solid too, but around the building: not a part of its rooms
     std::vector<Box> scenery;  // only drawn: the decoration
+    std::vector<Fragile> fragiles;     // what breaks, among the boxes, the scenery and the furniture
     std::vector<ModelPlace> outdoors;  // the cars and the plants that have a finer model: their blocks are hidden
     std::optional<Landscape> land;     // around all this, if the map has one
     std::vector<Label> labels;
