@@ -66,6 +66,7 @@ private:
     bool use_cover(Vec3 player, Hacker& hacker, float dt);  // false: they do something else
     bool hunt(Hacker& hacker, float dt);
     void look_around(Hacker& hacker, float seconds);
+    void guard(Hacker& hacker, const Hacker& kidnapper, float dt);  // the one who carries Lolo
     void move_hacker(Hacker& hacker, float dt);
     void search(Hacker& hacker, float dt);
     void look_into(Hacker& hacker, std::size_t spot);

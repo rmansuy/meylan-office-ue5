@@ -7,6 +7,7 @@
 #include <set>
 
 #include "game/cover.h"
+#include "game/escort.h"
 #include "game/game.h"
 #include "support.h"
 #include "tests.h"
@@ -132,9 +133,71 @@ void hackers_search_everywhere() {
     CHECK(rooms[0].size() >= 5 && rooms[1].size() >= 5);
 }
 
+// Each one has a place; the first ones are between the kidnapper and the player.
+void escort_has_places() {
+    const NavGrid grid({{{-10, -1, -10}, {10, 0, 10}, {}}, {{1, 0, -10}, {1.2f, 3, 10}, {}}}, {0, 0, 0});  // a wall on the right
+    const Character kidnapper(grid, grid.nearest({0, 0, 0}));
+    const Vec3 threat{-8, 0, 0};
+    CHECK(Escort::place(kidnapper, 0, threat).x < -1 && std::abs(Escort::place(kidnapper, 0, threat).z) < 0.01f);
+    CHECK(Escort::place(kidnapper, 0, std::nullopt).z < -1);  // ahead
+    std::vector<int> taken;
+    for (int rank = 0; rank < 6; ++rank) {
+        const auto way = Escort::way(grid, grid.nearest({0, 0, 4}), kidnapper, Escort::place(kidnapper, rank, Vec3{8, 0, 0}), taken);
+        CHECK(!way.empty());
+        if (way.empty()) continue;
+        const Vec3 goal = grid.position(way.front());
+        CHECK(goal.x < 1);  // not on the other side of the wall
+        for (int other : taken) CHECK(length(grid.position(other) - goal) > 0.3f);
+        taken.push_back(way.front());
+    }
+}
+
+// The player watches from eight metres away: how often somebody stands in the way of the shot.
+void hackers_protect_the_kidnapper() {
+    int seen = 0, shielded = 0, close = 0, guards = 0, shots = 0, kidnappings = 0;
+    for (std::uint32_t seed = 1; seed <= 10; ++seed) {
+        Mission mission(meylan(), seed);
+        bool before = false;
+        float since = 0;
+        for (int i = 0; i < 30 * 240 && mission.state() == Mission::State::Playing; ++i) {
+            const Hacker* carrier = mission.kidnapper();
+            kidnappings += carrier && !before;
+            before = carrier != nullptr;
+            since = carrier ? since + kFrame : 0;
+            if (!carrier) {
+                mission.update(kFrame);
+                continue;
+            }
+            const Vec3 chest = carrier->body.feet() + Vec3{0, 1.2f, 0};
+            const Vec3 player = carrier->body.feet() + Vec3{std::sin(static_cast<float>(seed)), 0, std::cos(static_cast<float>(seed))} * 8.0f;
+            const Vec3 eyes = player + Vec3{0, 1.65f, 0};
+            mission.update(kFrame, player);
+            shots += static_cast<int>(mission.gunshots().size());
+            carrier = mission.kidnapper();
+            if (!carrier || since < 4) continue;  // the time to come
+            for (const Hacker& other : mission.hackers()) {
+                if (!other.alive() || &other == carrier) continue;
+                CHECK(other.tactic == Tactic::None);  // nobody hides
+                ++guards;
+                close += length(other.body.feet() - carrier->body.feet()) < 4;
+            }
+            if (mission.hackers().size() < 2 || blocked(meylan().boxes, eyes, chest)) continue;  // alone, or behind a wall
+            ++seen;
+            const Vec3 way = normalize(chest - eyes);
+            shielded += std::any_of(mission.hackers().begin(), mission.hackers().end(), [&](const Hacker& other) {
+                return other.alive() && !other.carries_lolo && (other.body.body_hit(eyes, way, other.spec().size) || other.body.head_hit(eyes, way, other.spec().size)) && length(other.body.feet() - player) < 8;
+            });
+        }
+    }
+    std::printf("Escort: %d kidnappings, %d%% of the others close by, a shield %d%% of the time, %d shots\n", kidnappings, close * 100 / std::max(1, guards), shielded * 100 / std::max(1, seen), shots);
+    CHECK(kidnappings >= 5 && close * 10 > guards * 7 && shielded * 2 > seen && shots > 0);
+}
+
 }  // namespace
 
 void tactics_tests() {
+    escort_has_places();
+    hackers_protect_the_kidnapper();
     steps_are_in_order();
     cover_hides();
     crouched_hackers_are_lower();

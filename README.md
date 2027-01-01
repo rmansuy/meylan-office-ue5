@@ -72,6 +72,8 @@ is about a second to hide.
   Then they come out and shoot again. The boss never hides.
 - If you hide while they aim, they may shoot there all the same.
 - They hear your shots, and come to look for you.
+- When one of them carries Lolo, the others stop hiding and protect them (`escort.cpp`): one stands between you and the kidnapper,
+  the others walk around and shoot. A grenade would not hurt Lolo.
 
 | Hacker | Weapon | Range | Damage, out of 100 |
 |---|---|---|---|
