@@ -7,10 +7,8 @@ namespace {
 constexpr float kQuarterTurn = std::numbers::pi_v<float> / 2;
 constexpr float kLoloScale = 0.78f;  // smaller than the others
 
-constexpr Vec3 kSkin{0.90f, 0.72f, 0.58f};
 constexpr Vec3 kShadow{0.03f, 0.03f, 0.04f};
 constexpr Vec3 kGlow{0.25f, 1.00f, 0.35f};  // of a terminal
-constexpr Vec3 kHair{0.21f, 0.125f, 0.075f};
 constexpr Vec3 kWhite{0.88f, 0.88f, 0.86f};
 
 }  // namespace
@@ -83,10 +81,7 @@ void CharacterModel::dress_boss() {
 
 CharacterModel CharacterModel::lolo() {
     CharacterModel model;
-    // Hair around the head, but for its front: the picture has some.
-    model.add({0, 1.722f, 0.018f}, {0.280f, 0.300f, 0.246f}, kHair, {}, 0.105f);
-    // The whole head: the picture is on its front, and goes around its round edges.
-    model.face_ = Box{{-0.135f, 1.475f, -0.135f}, {0.135f, 1.855f, 0.125f}, kSkin}.rounded(0.110f);
+    model.head_ = &HeadModel::triangles();
     return model;
 }
 

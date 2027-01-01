@@ -145,10 +145,10 @@ void UCharacterView::Behead()
 void UCharacterView::Wear(const CharacterModel& Drawn, USurfaceLibrary& Surfaces)
 {
 	FBlockMesh OnHead, OnChest;
-	if (Drawn.face()) OnHead.Add(*Drawn.face(), true);
+	if (Drawn.head()) OnHead.AddHead(*Drawn.head());
 	for (const Box& Block : Drawn.boxes()) OnHead.Add(Block);
 	for (const Box& Block : Drawn.chest()) OnChest.Add(Block);
-	if (Drawn.face() || !Drawn.boxes().empty()) Attach(OnHead, Head, Surfaces);
+	if (Drawn.head() || !Drawn.boxes().empty()) Attach(OnHead, Head, Surfaces);
 	if (!Drawn.chest().empty()) Attach(OnChest, Chest, Surfaces);
 }
 

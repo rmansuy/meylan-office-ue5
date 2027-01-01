@@ -129,9 +129,14 @@ void looks_follow_the_game() {
     CHECK(shot.flash() > 0 && shot.slide_back() > 0.5f);
     CHECK(now(shot).z > rest.z + 0.03f && now(shot).y > rest.y);  // backwards and up
 
-    CHECK(CharacterModel::lolo().face() && !CharacterModel::lolo().boxes().empty());
+    CHECK(CharacterModel::lolo().head() && !CharacterModel::lolo().head()->empty());
+    for (const HeadModel::Corner& corner : HeadModel::triangles()) {
+        CHECK(corner.u > 0 && corner.u < 1 && corner.v > 0 && corner.v < 1 && std::abs(dot(corner.normal, corner.normal) - 1) < 0.01f);
+        CHECK(corner.position.y > 1.47f && corner.position.y < 1.86f && std::abs(corner.position.x) < 0.15f && std::abs(corner.position.z) < 0.18f);
+    }
+    CHECK(HeadModel::skin(0.576f, 0.16f).z < HeadModel::skin(0.576f, -0.35f).z - 0.02f);  // the nose comes out
     CHECK(CharacterModel::place(Lolo(), true).m[13] > CharacterModel::place(Lolo(), false).m[13] + 1);  // on a shoulder
-    CHECK(!CharacterModel::hacker(HackerKind::Regular).face() && !CharacterModel::hacker(HackerKind::Regular).boxes().empty());
+    CHECK(!CharacterModel::hacker(HackerKind::Regular).head() && !CharacterModel::hacker(HackerKind::Regular).boxes().empty());
 
     const Mission mission(meylan());
     truck_stays_in_its_room(mission.truck());
