@@ -64,6 +64,8 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> ArmedWalk;
 	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> ArmedRun;
+	UPROPERTY(Transient)
 	TObjectPtr<UAnimationAsset> Playing;
 
 	UPROPERTY(Transient)
@@ -71,6 +73,7 @@ private:
 
 	FVector LastPlace = FVector::ZeroVector;
 	float Speed = 0;
+	float WalkStride = 1, RunStride = 1;  // of the ones with a weapon
 	int32 LastPunches = 0;
 	float Punching = 0;  // seconds before the end of the punch
 };
