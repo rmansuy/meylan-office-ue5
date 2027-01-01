@@ -245,6 +245,8 @@ takes a picture of each view in `Saved/Tour` and writes how long it takes to dra
 
 ## Folders
 
+How the code works, and where to change what: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 - `Content/Data`: the TrenchBroom map, its materials and its models. The office is built from them each
   time the level opens.
 - `Import`: the pictures and the sounds, as files. `tools/make_assets.py`, with `tools/assets`, brings them into `Content`.
