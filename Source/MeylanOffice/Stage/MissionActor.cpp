@@ -17,6 +17,7 @@
 #include "Stage/PartsView.h"
 #include "Stage/PlayerPawn.h"
 #include "Stage/MusicBox.h"
+#include "Stage/SkyView.h"
 #include "Stage/SoundBox.h"
 #include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
@@ -41,6 +42,7 @@ AMissionActor::AMissionActor()
 	Add(Axes, TEXT("Axes"));
 	Add(DebrisMeshes, TEXT("Debris"));
 	Add(Thrown, TEXT("Grenades"));
+	Add(Sky, TEXT("Sky"));
 	Add(Stains, TEXT("Blood"));
 	Add(Water, TEXT("Water"));
 }
@@ -148,6 +150,8 @@ void AMissionActor::Tick(float Seconds)
 	ShowVehicles();
 	ShowAxes();
 	Thrown->Show(Rules->grenades(), Step, Office->GetSurfaces());
+	Day.follow(*Rules, bMenu ? 0 : Step);
+	Sky->Show(Tour.GetNight() >= 0 ? Daylight(Tour.GetNight()) : Day);
 	Stains->Show(Spilt);
 	Water->Show(Rules->flood(), Rules->elapsed());
 	Office->ShowWindows(Rules->broken());

@@ -25,6 +25,7 @@ FScreenTour::FScreenTour()
 	if (Name == TEXT("title")) Page = Menu::Page::Title;
 	if (Name == TEXT("pause")) Page = Menu::Page::Pause;
 	if (Name == TEXT("options")) Page = Menu::Page::Options;
+	FParse::Value(Line, TEXT("MeylanNight="), Night);
 	bFrozen = FParse::Param(Line, TEXT("MeylanFreeze"));
 }
 
