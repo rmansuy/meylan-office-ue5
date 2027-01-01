@@ -2,24 +2,18 @@
 
 #include <vector>
 
-#include "core/mat4.h"
-#include "game/box.h"
+#include "looks/mesh_part.h"
 
-// The look of the machine gun: six long barrels that turn together in front of a big motor, and a
-// drum of cartridges. Around the top of its grip, looking towards -Z.
+// The look of the machine gun: six long barrels that turn together in front of a big motor. Around the
+// top of its back handle, looking towards -Z: the left hand holds the one in front.
 class MachineGunModel {
 public:
-    struct Part {
-        Mat4 placement;
-        std::vector<Box> boxes;
-    };
-
     explicit MachineGunModel(float turned);  // the barrels, in radians
 
     static Vec3 muzzle();
 
-    const std::vector<Part>& parts() const { return parts_; }
+    const std::vector<MeshPart>& parts() const { return parts_; }
 
 private:
-    std::vector<Part> parts_;
+    std::vector<MeshPart> parts_;
 };

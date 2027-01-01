@@ -25,7 +25,7 @@ public:
 	UCharacterView();
 
 	void DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces);
-	void Arm(WeaponKind Kind, USurfaceLibrary& Surfaces);  // after DressHacker
+	void Arm(WeaponKind Kind);  // after DressHacker
 	void DressPlayer(USurfaceLibrary& Surfaces);  // seen from outside: a helmet on the body of the arms
 	static void PaintPlayer(USkeletalMeshComponent& Player);  // the dark clothes of the player
 	void DressLolo(USurfaceLibrary& Surfaces);  // with the picture of the face
@@ -39,7 +39,7 @@ private:
 	void WalkArmed(bool bAiming);  // or stands, the weapon in front of them
 	void Crouch();
 	void Behead();
-	void TakeAxe(USurfaceLibrary& Surfaces);  // hidden until Lolo has it
+	void TakeAxe();  // hidden until Lolo has it
 	void Fall();  // the physics of Unreal move the body from there
 	void Play(UAnimSequence* Animation);
 	void TakeBody(const FString& Name);

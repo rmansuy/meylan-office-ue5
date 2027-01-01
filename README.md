@@ -266,7 +266,9 @@ takes a picture of each view in `Saved/Tour` and writes how long it takes to dra
 - `Import/cars`: based on ["Generic passenger car pack"](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5)
   by [Comrade1280](https://sketchfab.com/comrade1280), under the [CC-BY 4.0](http://creativecommons.org/licenses/by/4.0/) licence, with other colors.
 - `Content/Data/models`: from the Furniture Kit of Kenney, in the public domain (CC0).
-- `Content/Vehicles`, `Content/Weapons`: a sports car and the pistol that come with Unreal Engine, under the licence of Epic.
+- `Import/arsenal`: the weapons, by [javadbayat](https://sketchfab.com/javadbayat), [8sianDude](https://sketchfab.com/haoliu95), [Nik Vega](https://sketchfab.com/nik_vega),
+  [Everton Bohnenberger](https://sketchfab.com/BOHNEN) and [FJH](https://sketchfab.com/FJH), under the [CC-BY 4.0](http://creativecommons.org/licenses/by/4.0/) licence. They were changed a little: see `LICENSE.txt`.
+- `Content/Vehicles`: a sports car that comes with Unreal Engine, under the licence of Epic.
 - `Import/people`: the bodies of Lolo and of the hackers, from the Microsoft Rocketbox library, under the MIT licence of their `LICENSE.txt`.
   Their pictures are smaller than the originals, and some were repainted: dark clothes, masks and gloves, a red jacket, "FIREWALL" labels.
 - `Content/Characters`: these bodies, and the mannequins that come with Unreal, only to be used with Unreal: they are the arms of the player

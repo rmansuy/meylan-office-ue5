@@ -6,6 +6,7 @@
 #include <map>
 #include <set>
 #include <stdexcept>
+#include <string>
 
 #include "game/blood.h"
 #include "game/debris.h"
@@ -127,14 +128,14 @@ void lolo_takes_the_axe() {
 
 void axes_have_a_shape() {
     const AxeModel red(AxeModel::Owner::Player), blue(AxeModel::Owner::Lolo);
-    CHECK(red.parts().size() == 1 && red.parts()[0].triangles && red.parts()[0].triangles != blue.parts()[0].triangles);
+    CHECK(red.parts().size() == 1 && std::string(red.parts()[0].mesh) != blue.parts()[0].mesh);
     // Leaning, it stands on the floor and does not go through the wall.
     const AxePlace& place = *meylan().axe;
     const AxeModel waiting = AxeModel::leaning(AxeModel::Owner::Player, place);
     const Mat4& m = waiting.parts()[0].placement;
     float lowest = 9, nearest = 99;
-    for (const ModelVertex& v : *waiting.parts()[0].triangles) {
-        const Vec3 p = v.position;
+    // The two ends of the handle, the edge of the blade and the point behind it.
+    for (const Vec3 p : {Vec3{-0.015f, -0.17f, 0.02f}, Vec3{0.015f, -0.17f, -0.02f}, Vec3{0, 0.49f, 0}, Vec3{0.015f, 0.42f, -0.103f}, Vec3{-0.015f, 0.42f, 0.101f}}) {
         lowest = std::min(lowest, m.m[1] * p.x + m.m[5] * p.y + m.m[9] * p.z + m.m[13] - place.base.y);
         nearest = std::min(nearest, m.m[0] * p.x + m.m[4] * p.y + m.m[8] * p.z + m.m[12]);
     }

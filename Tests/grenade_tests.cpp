@@ -38,7 +38,7 @@ void three_for_each_wave() {
 void bounces_then_blows_up() {
     Grenades grenades;
     grenades.toss({0, 1.6f, 0}, {0, 0, -1}, {});
-    CHECK(GrenadeModel(grenades).parts().size() == 1 && !GrenadeModel(grenades).parts()[0].triangles->empty());
+    CHECK(GrenadeModel(grenades).parts().size() == 1);
     int blasts = 0;
     float when = 0;
     for (int step = 1; step <= 240; ++step) {

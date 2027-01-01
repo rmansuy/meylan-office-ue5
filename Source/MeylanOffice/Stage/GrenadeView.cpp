@@ -24,10 +24,10 @@ void UGrenadeView::Make()
 	Light->RegisterComponent();
 }
 
-void UGrenadeView::Show(const Grenades& Now, float Seconds, USurfaceLibrary& Surfaces)
+void UGrenadeView::Show(const Grenades& Now, float Seconds)
 {
 	if (!Shells) Make();
-	Shells->Show(GrenadeModel(Now).parts(), Surfaces);
+	Shells->Show(GrenadeModel(Now).parts());
 	Strength = FMath::Max(0.0f, Strength - Seconds / Lasts);
 	if (!Now.blasts().empty())
 	{

@@ -159,7 +159,7 @@ void AMissionActor::Tick(float Seconds)
 	ShowVehicles();
 	Leaving->Show(GetRide(), Office->GetSurfaces());
 	ShowAxes();
-	Thrown->Show(Rules->grenades(), Step, Office->GetSurfaces());
+	Thrown->Show(Rules->grenades(), Step);
 	Day.follow(*Rules, bMenu ? 0 : Step);
 	const Daylight Hour = Tour.GetNight() >= 0 ? Daylight(Tour.GetNight()) : Day;
 	Sky->Show(Hour);
@@ -192,7 +192,7 @@ void AMissionActor::ShowPeople(float Seconds)
 			View->SetupAttachment(RootComponent);
 			View->RegisterComponent();
 			View->DressHacker(Who.kind, Office->GetSurfaces());
-			if (Who.armed) View->Arm(Who.gun().weapon, Office->GetSurfaces());
+			if (Who.armed) View->Arm(Who.gun().weapon);
 		}
 		View->Show(Who, Seconds);
 	}
@@ -217,7 +217,7 @@ void AMissionActor::ShowVehicles()
 
 void AMissionActor::ShowAxes()
 {
-	std::vector<AxeModel::Part> Parts;
+	std::vector<MeshPart> Parts;
 	const auto Add = [&](AxeModel::Owner Whose, const std::optional<AxePlace>& Place, bool bTaken) {
 		if (!Place || bTaken) return;
 		const AxeModel Waiting = AxeModel::leaning(Whose, *Place);
@@ -226,7 +226,7 @@ void AMissionActor::ShowAxes()
 	const Level& Place = Rules->level();
 	Add(AxeModel::Owner::Player, Place.axe, Rules->arsenal().has(WeaponKind::Axe));
 	Add(AxeModel::Owner::Lolo, Place.lolo_axe, Rules->mission() && Rules->mission()->lolo().has_axe());
-	Axes->Show(Parts, Office->GetSurfaces());
+	Axes->Show(Parts);
 }
 
 void AMissionActor::PlaySounds(float Seconds)

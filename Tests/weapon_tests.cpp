@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 
 #include "game/arsenal.h"
 #include "game/debris.h"
@@ -155,6 +156,7 @@ void machine_gun_has_barrels_that_turn() {
     CHECK(still.parts().size() == turned.parts().size() && !still.parts().empty());
     const Mat4 &a = still.parts().back().placement, &b = turned.parts().back().placement;
     CHECK(std::abs(a.m[0] - b.m[0]) > 0.4f);
+    CHECK(std::filesystem::exists("Content/Arsenal/minigun/SM_barrels.uasset") && still.parts().back().mesh == turned.parts().back().mesh);
     CHECK(a.m[13] == b.m[13] && a.m[14] == b.m[14] && b.m[10] == 1);  // around their own axis
 }
 

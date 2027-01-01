@@ -1,4 +1,4 @@
-"""The furniture, the trees and the cars of Import, the car and the pistol of the templates of Unreal."""
+"""The furniture, the trees and the cars of Import, and the car of the templates of Unreal."""
 import os
 import shutil
 
@@ -147,21 +147,16 @@ def import_vehicles():
 
 
 def import_weapon():
-    """The pistol that comes with the templates of Unreal, and how the mannequins hold a pistol and a rifle."""
+    """The weapons of Import, and how the mannequins hold a pistol and a rifle."""
+    make_model_material()
+    import_models("Arsenal")
     templates = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.root_dir()), "Templates", "TemplateResources")
     content = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir())
-    weapons = os.path.join(templates, "Standard", "Weapons", "Content")
     animations = os.path.join(templates, "High", "Characters", "Content", "Mannequins", "Anims")
     files = {os.path.join(animations, kind, "MF_%s_Idle_ADS.uasset" % kind): "Characters/Mannequins/Anims/" + kind for kind in ("Pistol", "Rifle")}
     files.update({os.path.join(animations, kind, "Walk", "MF_%s_Walk_Fwd.uasset" % kind): "Characters/Mannequins/Anims/" + kind for kind in ("Pistol", "Rifle")})
-    for folder, names in {"Pistol/Materials": ("MI_Weapon_Pistol",), "Pistol/Meshes": ("SKM_Pistol", "SK_Pistol", "PA_Pistol"),
-                          "Pistol/Textures": ("T_Pistol_D", "T_Pistol_N", "T_Pistol_Masks", "T_Pistol_AORM"),
-                          "Rifle/Materials": ("M_Weapon",)}.items():
-        for name in names:
-            files[os.path.join(weapons, folder, name + ".uasset")] = "Weapons/" + folder
     for source, folder in files.items():
         os.makedirs(os.path.join(content, folder), exist_ok=True)
         if not os.path.exists(os.path.join(content, folder, os.path.basename(source))):
             shutil.copy(source, os.path.join(content, folder))
-    unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(["/Game/Weapons"], True)
     make_flash()

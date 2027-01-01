@@ -224,7 +224,7 @@ bool FWeaponTest::RunTest(const FString&)
 	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
 	UWeaponView* View = AddTo<UWeaponView>(*Office);
 	Game Rules(Office->GetLevel());
-	View->Show(WeaponModel(Rules), 0, Office->GetSurfaces());
+	View->Show(WeaponModel(Rules), 0);
 	TArray<USceneComponent*> Children;
 	View->GetChildrenComponents(true, Children);
 	const auto Find = [&]<typename T>(T*) {
@@ -233,10 +233,12 @@ bool FWeaponTest::RunTest(const FString&)
 		return static_cast<T*>(nullptr);
 	};
 	USkeletalMeshComponent* Arms = Find(static_cast<USkeletalMeshComponent*>(nullptr));
-	UPoseableMeshComponent* Pistol = Find(static_cast<UPoseableMeshComponent*>(nullptr));
-	const UStaticMeshComponent* Flash = Find(static_cast<UStaticMeshComponent*>(nullptr));
+	const UPartsView* Pistol = Find(static_cast<UPartsView*>(nullptr));
+	const UStaticMeshComponent* Flash = nullptr;
+	for (const USceneComponent* Child : View->GetAttachChildren())
+		if (const UStaticMeshComponent* Plane = Cast<UStaticMeshComponent>(Child)) Flash = Plane;
 	const UPointLightComponent* Light = Find(static_cast<UPointLightComponent*>(nullptr));
-	if (!TestTrue(TEXT("there are arms, a pistol and a flash"), Arms && Arms->GetSkeletalMeshAsset() && Pistol && Pistol->GetSkinnedAsset() && Flash && Light)) return false;
+	if (!TestTrue(TEXT("there are arms, a pistol and a flash"), Arms && Arms->GetSkeletalMeshAsset() && Pistol && Pistol->GetNumChildrenComponents() == 2 && Flash && Light)) return false;
 	TestTrue(TEXT("the head does not hide the view"), Arms->IsBoneHiddenByName(TEXT("neck_01")));
 	Arms->TickAnimation(0, false);  // nothing moves alone in this world
 	Arms->RefreshBoneTransforms();
@@ -245,31 +247,31 @@ bool FWeaponTest::RunTest(const FString&)
 	AddInfo(TEXT("The muzzle is at ") + Muzzle.ToString());
 	TestTrue(TEXT("the pistol is on the right, below the eyes, and looks ahead"), Muzzle.X > 50 && Muzzle.X < 90 && FMath::Abs(Muzzle.Y - 12.5) < 5 && Muzzle.Z < 0 && Muzzle.Z > -20);
 	TestTrue(TEXT("no flash before the shot"), !Flash->IsVisible() && Light->Intensity == 0);
-	const auto Slide = [&] { return Pistol->GetBoneLocationByName(TEXT("Slide"), EBoneSpaces::ComponentSpace).Y; };
+	const auto Slide = [&] { return Pistol->GetChildComponent(1)->GetRelativeLocation().X; };
 	const double Closed = Slide();
 
 	Controls Shoot;
 	Shoot.shoot = true;
 	Rules.update(Shoot, 1.0f / 60);
-	View->Show(WeaponModel(Rules), Rules.shots(), Office->GetSurfaces());
+	View->Show(WeaponModel(Rules), Rules.shots());
 	TestTrue(TEXT("a flash with the shot"), Flash->IsVisible() && Light->Intensity > 0);
 	TestTrue(TEXT("the slide goes back"), Slide() < Closed - 2);
 
-	TArray<const UPartsView*> Long;  // the shotgun, the machine gun, then the axe
+	TArray<const UPartsView*> Long;  // the pistol, the shotgun, the machine gun, then the axe
 	TInlineComponentArray<UPartsView*> All(Office);
 	for (const UPartsView* One : All)
 		if (One->GetAttachParent() == Arms) Long.Add(One);
-	if (!TestEqual(TEXT("there are a shotgun, a machine gun and an axe"), Long.Num(), 3)) return false;
+	if (!TestEqual(TEXT("there are a pistol, a shotgun, a machine gun and an axe"), Long.Num(), 4)) return false;
 	for (const WeaponKind Kind : {WeaponKind::Shotgun, WeaponKind::MachineGun})
 	{
 		Controls Change;
 		Change.take = Kind;
 		for (int32 I = 0; I < 60; ++I) Rules.update(Change, 1.0f / 60);
-		View->Show(WeaponModel(Rules), Rules.shots(), Office->GetSurfaces());
+		View->Show(WeaponModel(Rules), Rules.shots());
 		Arms->TickAnimation(0, false);
 		Arms->RefreshBoneTransforms();
 		Arms->UpdateChildTransforms();
-		TestTrue(TEXT("only the weapon in the hands is shown"), !Pistol->IsVisible() && Long[0]->IsVisible() == (Kind == WeaponKind::Shotgun) && Long[1]->IsVisible() == (Kind == WeaponKind::MachineGun));
+		TestTrue(TEXT("only the weapon in the hands is shown"), !Pistol->IsVisible() && Long[1]->IsVisible() == (Kind == WeaponKind::Shotgun) && Long[2]->IsVisible() == (Kind == WeaponKind::MachineGun));
 		const FVector End = View->GetMuzzle();
 		AddInfo(TEXT("The muzzle is at ") + End.ToString());
 		TestTrue(TEXT("a long weapon looks ahead"), End.X > 50 && End.X < 145 && FMath::Abs(End.Y) < 20 && End.Z < 0 && End.Z > -35);
@@ -386,11 +388,11 @@ bool FGrenadeTest::RunTest(const FString&)
 	Grenades Thrown;
 	Thrown.toss({0, 1.6f, 0}, {0, 0, -1}, {});
 	const auto Shown = [&] {
-		View->Show(Thrown, 1.0f / 60, Office->GetSurfaces());
+		View->Show(Thrown, 1.0f / 60);
 		TArray<USceneComponent*> Parts;
 		View->GetChildrenComponents(true, Parts);
 		int32 Count = 0;
-		for (USceneComponent* Part : Parts) Count += Part->IsA<UProceduralMeshComponent>() && Part->IsVisible();
+		for (USceneComponent* Part : Parts) Count += Part->IsA<UStaticMeshComponent>() && Part->IsVisible();
 		return Count;
 	};
 	TestEqual(TEXT("one in the air"), Shown(), 1);
@@ -525,7 +527,7 @@ bool FHackerGunTest::RunTest(const FString&)
 		Who.health = 100;
 		Who.aiming = 0.5f;
 		Who.body = Story.lolo().body();
-		View->Arm(Who.gun().weapon, Office->GetSurfaces());
+		View->Arm(Who.gun().weapon);
 		const TArray<USceneComponent*> Held = View->GetAttachChildren().FilterByPredicate([](USceneComponent* Child) { return Child->IsA<UHackerGunView>(); });
 		TestEqual(TEXT("one weapon"), Held.Num(), 1);
 		if (Held.Num() != 1) return false;
@@ -650,7 +652,7 @@ bool FStrideTest::RunTest(const FString&)
 			{
 				View = AddTo<UCharacterView>(*Office);
 				View->DressHacker(Who.kind, Office->GetSurfaces());
-				if (Who.armed) View->Arm(Who.gun().weapon, Office->GetSurfaces());
+				if (Who.armed) View->Arm(Who.gun().weapon);
 			}
 			View->Show(Who, Frame);
 			View->TickAnimation(Frame, false);

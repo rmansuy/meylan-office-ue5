@@ -7,10 +7,12 @@
 #include "core/mat4.h"
 #include "game/box.h"
 #include "game/level.h"
+#include "looks/mesh_part.h"
 
 #include "PartsView.generated.h"
 
 class UProceduralMeshComponent;
+class UStaticMeshComponent;
 class USurfaceLibrary;
 
 // Shows something made of a few parts that move on their own: a truck, a helicopter, a parachute.
@@ -34,6 +36,8 @@ public:
 		HideFrom(Number);
 	}
 
+	void Show(const std::vector<MeshPart>& Parts);  // these ones are not made here
+
 	bool bShadows = true;
 
 private:
@@ -43,6 +47,10 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UProceduralMeshComponent>> Meshes;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Models;
+	TArray<const char*> Names;  // of their meshes
 
 	TArray<uint32> Fingerprints;
 	TArray<const void*> Lists;  // of triangles, the last ones shown

@@ -10,10 +10,8 @@ class UAnimSequence;
 class UMaterialInstanceDynamic;
 class UPartsView;
 class UPointLightComponent;
-class UPoseableMeshComponent;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
-class USurfaceLibrary;
 class WeaponModel;
 
 // The weapon and the arms of the player, in front of the eyes: a mannequin of Unreal without its head
@@ -27,7 +25,7 @@ public:
 	UWeaponView();
 
 	// Shot: the number of the shot, so that two flashes never look the same.
-	void Show(const WeaponModel& Now, int32 Shot, USurfaceLibrary& Surfaces);
+	void Show(const WeaponModel& Now, int32 Shot);
 	void Hide();
 
 	FVector GetMuzzle() const;  // from the eyes, at the size of the drawing
@@ -45,7 +43,7 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> HoldRifle;
 	UPROPERTY(Transient)
-	TObjectPtr<UPoseableMeshComponent> Pistol;
+	TObjectPtr<UPartsView> Pistol;
 	UPROPERTY(Transient)
 	TObjectPtr<UPartsView> Shotgun;
 	UPROPERTY(Transient)
@@ -60,5 +58,4 @@ private:
 	TObjectPtr<UPointLightComponent> Light;
 
 	WeaponKind Taken = WeaponKind::Count;  // none yet
-	FVector SlideAtRest = FVector::ZeroVector;
 };
