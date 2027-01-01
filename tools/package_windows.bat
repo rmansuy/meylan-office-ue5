@@ -15,7 +15,7 @@ call "%UNREAL_ENGINE%\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun -project=
 if errorlevel 1 goto failed
 
 if not exist "%share%\Windows\Licences" mkdir "%share%\Windows\Licences"
-for %%N in (furniture trees people sounds) do copy /y "%project%\Import\%%N\LICENSE.txt" "%share%\Windows\Licences\%%N.txt" >nul
+for %%N in (furniture trees people sounds music) do copy /y "%project%\Import\%%N\LICENSE.txt" "%share%\Windows\Licences\%%N.txt" >nul
 powershell -NoProfile -Command "Compress-Archive -Force -Path '%share%\Windows\*' -DestinationPath '%share%\MeylanOffice-Windows.zip'"
 if errorlevel 1 goto failed
 

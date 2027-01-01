@@ -1,0 +1,8 @@
+Music by Zander Noriega (https://opengameart.org/users/zander-noriega), under the licence
+Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
+
+- fight_1, menu_1: "The Recon Mission", https://opengameart.org/content/the-recon-mission
+- fight_2: "Fight Them Until We Can't", https://opengameart.org/content/fight-them-until-we-cant
+- boss_1: "Dragged Through Hellfire", https://opengameart.org/content/dragged-through-hellfire
+
+Changes: tools/cut_music.cpp cut a part of each one, made it start again without a gap, and changed how loud it is.

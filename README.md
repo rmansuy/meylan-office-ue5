@@ -178,7 +178,7 @@ takes a picture of each view in `Saved/Tour` and writes how long it takes to dra
 - `Source/MeylanOffice/Rules`: the rules, that come from the first game. They know nothing about Unreal.
 - `Source/MeylanOffice/Stage`: what shows the rules with Unreal.
 - `Content/Data/voices.txt`: what Lolo and the player say. `tools/make_voices.py` records it with a voice model; the game shows the words.
-- `tools/cut_sounds.py`: makes the noises and the screams from real recordings. `tools/make_sounds.py`: the motor of the machine gun. `tools/make_music.cpp`: the music of the menu.
+- `tools/cut_sounds.py`: makes the noises and the screams from real recordings. `tools/make_sounds.py`: the motor of the machine gun. `tools/cut_music.cpp`: cuts the music out of the songs.
 - `Import/menu`: the poster of the first screen.
 - `Tests` and `Source/MeylanOffice/Tests`: the unit tests of the rules, and of the stage.
 
@@ -186,6 +186,8 @@ takes a picture of each view in `Saved/Tour` and writes how long it takes to dra
 
 - `Import/sounds`: the noises and the screams are real recordings in the public domain (CC0); the voices come from a voice model.
   The list is in their `LICENSE.txt`.
+- `Import/music`: parts of "The Recon Mission", "Fight Them Until We Can't" and "Dragged Through Hellfire", by
+  [Zander Noriega](https://opengameart.org/users/zander-noriega), under the CC-BY 3.0 licence.
 - `Import/furniture`, `Import/trees`: mostly from Poly Haven, in the public domain (CC0). The list is in their `LICENSE.txt`.
 - `Content/Data/models`: from the Furniture Kit of Kenney, in the public domain (CC0).
 - `Content/Vehicles`, `Content/Weapons`: the car and the pistol that come with Unreal Engine, under the licence of Epic.
