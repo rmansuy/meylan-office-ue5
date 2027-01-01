@@ -24,7 +24,9 @@ std::vector<Menu::Line> Menu::lines() const {
     const Line difficulty{Kind::Difficulty, "DIFFICULTY", DifficultySpec::of(settings_.difficulty).name, {}};
     switch (page_) {
         case Page::Closed: return {};
-        case Page::Title: return {{Kind::Play, "PLAY", "", {}}, difficulty, {Kind::Options, "OPTIONS", "", {}}, {Kind::Quit, "QUIT", "", {}}};
+        case Page::Title:
+            return {{Kind::Play, "PLAY", "", {}}, {Kind::Multiplayer, "MULTIPLAYER", "COMING SOON", {}, true}, difficulty,
+                    {Kind::Options, "OPTIONS", "", {}}, {Kind::Quit, "QUIT", "", {}}};
         case Page::Pause:
             return {{Kind::Resume, "RESUME", "", {}}, {Kind::Options, "OPTIONS", "", {}}, {Kind::PlayAgain, "START AGAIN", "", {}},
                     {Kind::GoToTitle, "TITLE SCREEN", "", {}}, {Kind::Quit, "QUIT", "", {}}};
@@ -43,11 +45,15 @@ std::vector<Menu::Line> Menu::lines() const {
 }
 
 void Menu::choose(int line) {
-    if (line >= 0 && line < static_cast<int>(lines().size())) chosen_ = line;
+    const auto all = lines();
+    if (line >= 0 && line < static_cast<int>(all.size()) && !all[line].locked) chosen_ = line;
 }
 
 void Menu::move(int steps) {
-    if (is_open()) chosen_ = around(chosen_ + steps, static_cast<int>(lines().size()));
+    if (!is_open()) return;
+    const auto all = lines();
+    do chosen_ = around(chosen_ + steps, static_cast<int>(all.size()));
+    while (all[chosen_].locked);
 }
 
 void Menu::change(int steps) {

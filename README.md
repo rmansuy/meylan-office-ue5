@@ -36,6 +36,8 @@ The game begins with a menu. Its options are kept for the next time:
 - Image: how many lines are drawn, then enlarged to the window. **If the game is slow, lower this first.**
 - Full screen.
 
+MULTIPLAYER is shown but locked: it does not exist yet.
+
 ### Weapons
 
 | Weapon | Shots | Reload | Damage, out of 100 |
