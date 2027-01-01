@@ -52,9 +52,11 @@ WeaponModel::WeaponModel(const Game& game) : kind_(game.arsenal().kind()) {
 // The shotgun is against the shoulder, the machine gun at the hip.
 Vec3 WeaponModel::rest(WeaponKind kind) {
     if (kind == WeaponKind::Pistol) return {0.125f, -0.135f, -0.42f};
-    if (kind == WeaponKind::Shotgun) return {0.095f, -0.19f, -0.12f};
+    if (kind == WeaponKind::Shotgun) return {0.17f, -0.17f, -0.20f};
     if (kind == WeaponKind::Axe) return {0.12f, -0.23f, -0.44f};
-    return {0.13f, -0.32f, -0.36f};
+    return {0.20f, -0.22f, -0.33f};
 }
+
+float WeaponModel::aside(WeaponKind kind) { return kind == WeaponKind::Shotgun ? 0.175f : kind == WeaponKind::MachineGun ? 0.21f : 0; }
 
 float WeaponModel::flash_size() const { return kind_ == WeaponKind::Shotgun ? 0.55f : kind_ == WeaponKind::Pistol ? 0.34f : 0.46f; }

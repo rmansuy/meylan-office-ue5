@@ -11,6 +11,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Stage/CharacterView.h"
 #include "Stage/PartsView.h"
+#include "Stage/PosedBones.h"
 #include "Stage/Units.h"
 #include "looks/axe_model.h"
 #include "looks/machine_gun_model.h"
@@ -30,6 +31,16 @@ const FQuat Ahead(FVector::UpVector, -UE_HALF_PI);
 const FTransform InHands(FRotator(0, -4, 0), FVector(3, 0, -1));
 // Then each one moves, to have what the left hand holds in it: the pump, the front handle.
 const FVector PumpInHand(0, -1.5, -3.5), HandleInHand(0, -5, 3);
+// They are drawn larger than they are, from what the left hand holds.
+constexpr double ShotgunSize = 1.3, MachineGunSize = 1.3;
+// The left shoulder goes down and back, in the space of the mannequin: as far as the arm can reach.
+// For the handle of the machine gun the arm comes from below, or it would hide the hand.
+const FVector Lower(8, -10, -17), LowerForHandle(8, 10, -32);
+const FName RightGrip(TEXT("HandGrip_R")), RightArm(TEXT("upperarm_r"));
+// Where the left hand takes the bar of the front handle of the machine gun, in its space, and where the knuckles are from it.
+const FVector FrontHandle(38.7, -2, -2.3), OverHandle(-1.5, 0, 2);
+// The hand follows the forearm, or the wrist would look broken.
+const FRotator HandTurned(30, 18, 0);
 // Of the axe in the two hands: it leans forwards and to the left.
 const FRotator AxeLeans(-20, 0, -20);
 const FVector AxeGrip(1, 0, -3);
@@ -52,14 +63,21 @@ void UWeaponView::Make()
 	Arms->RegisterComponent();
 	HoldPistol = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Mannequins/Anims/Pistol/MF_Pistol_Idle_ADS.MF_Pistol_Idle_ADS"));
 	HoldRifle = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Mannequins/Anims/Rifle/MF_Rifle_Idle_ADS.MF_Rifle_Idle_ADS"));
-	for (const TCHAR* Bone : {TEXT("neck_01"), TEXT("thigh_l"), TEXT("thigh_r")}) Arms->HideBoneByName(Bone, PBO_None);
+	Bones = NewObject<UPosedBones>(Owner, NAME_None, RF_Transient);
+	Bones->SetSkinnedAssetAndUpdate(Arms->GetSkeletalMeshAsset());
+	Bones->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Bones->SetHiddenInGame(true);
+	Bones->SetupAttachment(this);
+	Bones->RegisterComponent();
+	for (const TCHAR* Bone : {TEXT("neck_01"), TEXT("thigh_l"), TEXT("thigh_r")})
+		for (USkinnedMeshComponent* One : std::initializer_list<USkinnedMeshComponent*>{Arms, Bones}) One->HideBoneByName(Bone, PBO_None);
 	UCharacterView::PaintPlayer(*Arms);
 
 	for (TObjectPtr<UPartsView>* Made : {&Pistol, &Shotgun, &MachineGun, &Axe})
 	{
 		*Made = NewObject<UPartsView>(Owner, NAME_None, RF_Transient);
 		(*Made)->bShadows = false;
-		(*Made)->SetupAttachment(Arms, TEXT("HandGrip_R"));
+		(*Made)->SetupAttachment(Arms, RightGrip);
 		(*Made)->SetRelativeTransform(FTransform(FRotator(0, 90, 0)) * InHands);  // the weapons of Unreal look along +Y
 		(*Made)->RegisterComponent();
 	}
@@ -104,7 +122,54 @@ void UWeaponView::Take(WeaponKind Kind)
 {
 	if (Taken == Kind) return;
 	Taken = Kind;
-	Arms->PlayAnimation(Kind == WeaponKind::Pistol || Kind == WeaponKind::Axe ? HoldPistol : HoldRifle, true);
+	const bool bShort = Kind == WeaponKind::Pistol || Kind == WeaponKind::Axe;
+	Arms->SetLeaderPoseComponent(nullptr);
+	for (USkinnedMeshComponent* One : std::initializer_list<USkinnedMeshComponent*>{Arms, Bones}) One->UnHideBoneByName(RightArm);
+	Arms->PlayAnimation(bShort ? HoldPistol : HoldRifle, true);
+	if (!bShort) HoldLong(Kind);
+}
+
+void UWeaponView::HoldLong(WeaponKind Kind)
+{
+	const FName Shoulder(TEXT("clavicle_l")), Arm(TEXT("upperarm_l")), Forearm(TEXT("lowerarm_l")), Hand(TEXT("hand_l"));
+	Arms->TickAnimation(0, false);
+	Arms->RefreshBoneTransforms();
+	Bones->CopyPoseFromSkeletalComponent(Arms);
+	FVector Held = Bones->Where(Hand);
+	FQuat Turned = Bones->Turned(Hand);
+	if (!bPlaced)
+	{
+		// Larger, without leaving the left hand. They do not follow the right one any more: it does not move alone.
+		bPlaced = true;
+		const FTransform Grip = Arms->GetSocketTransform(RightGrip, RTS_Component);
+		const FVector Left = Grip.InverseTransformPosition(Held);
+		const auto Place = [&](USceneComponent& Weapon, double Size) {
+			const FTransform InBody = Weapon.GetRelativeTransform() * FTransform(FQuat::Identity, Left * (1 - Size), FVector(Size)) * Grip;
+			Weapon.AttachToComponent(Arms, FAttachmentTransformRules::KeepRelativeTransform);
+			Weapon.SetRelativeTransform(InBody);
+		};
+		Place(*Shotgun, ShotgunSize);
+		Place(*MachineGun, MachineGunSize);
+	}
+	if (Kind == WeaponKind::MachineGun)
+	{
+		// The knuckles over the bar of its front handle, the fingers around it.
+		const FTransform Weapon = MachineGun->GetRelativeTransform();
+		const FVector Fingers = Weapon.TransformVectorNoScale(HandTurned.Vector()), Aside = Weapon.TransformVectorNoScale(HandTurned.RotateVector(FVector(0, -1, 0)));
+		const FVector Middle = Bones->Where(TEXT("middle_01_l"));
+		const FQuat Now = FRotationMatrix::MakeFromXY(Middle - Held, Bones->Where(TEXT("pinky_01_l")) - Bones->Where(TEXT("index_01_l"))).ToQuat();
+		const FQuat Turn = FRotationMatrix::MakeFromXY(Fingers, Aside).ToQuat() * Now.Inverse();
+		Held = Weapon.TransformPosition(FrontHandle) + Turn.RotateVector(Held - Middle) + Weapon.TransformVectorNoScale(OverHandle);
+		Turned = Turn * Turned;
+	}
+	Bones->SetBoneLocationByName(Shoulder, Bones->Where(Shoulder) + (Kind == WeaponKind::MachineGun ? LowerForHandle : Lower), EBoneSpaces::ComponentSpace);
+	Bones->Reach(Arm, Forearm, Hand, Held, FVector(Kind == WeaponKind::MachineGun ? 0.1 : 0.5, 0, -1));
+	Bones->SetBoneRotationByName(Hand, Turned.Rotator(), EBoneSpaces::ComponentSpace);
+	// The right hand is behind the machine gun, too low to be seen.
+	if (Kind == WeaponKind::MachineGun)
+		for (USkinnedMeshComponent* One : std::initializer_list<USkinnedMeshComponent*>{Arms, Bones}) One->HideBoneByName(RightArm, PBO_None);
+	Bones->RefreshBoneTransforms();  // now, not in the next picture
+	Arms->SetLeaderPoseComponent(Bones, true);
 }
 
 void UWeaponView::Show(const WeaponModel& Now, int32 Shot)
@@ -112,7 +177,8 @@ void UWeaponView::Show(const WeaponModel& Now, int32 Shot)
 	if (!Arms) Make();
 	Take(Now.kind());
 	const FVector Grip = Now.kind() == WeaponKind::Pistol || Now.kind() == WeaponKind::Axe ? PistolGrip : RifleGrip;
-	const FTransform AtRest(Ahead, FUnits::Place(WeaponModel::rest(Now.kind())) - Ahead.RotateVector(Grip));
+	const FQuat Side = FQuat(FVector::UpVector, -WeaponModel::aside(Now.kind())) * Ahead;
+	const FTransform AtRest(Side, FUnits::Place(WeaponModel::rest(Now.kind())) - Side.RotateVector(Grip));
 	Arms->SetRelativeTransform(AtRest * FUnits::Transform(Now.moved()));
 	if (Now.kind() == WeaponKind::Pistol) Pistol->Show(PistolModel(Now.slide_back()).parts());
 	if (Now.kind() == WeaponKind::Shotgun) Shotgun->Show(ShotgunModel(Now.pump_back()).parts());

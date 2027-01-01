@@ -276,8 +276,28 @@ bool FWeaponTest::RunTest(const FString&)
 		TestTrue(TEXT("only the weapon in the hands is shown"), !Pistol->IsVisible() && Long[1]->IsVisible() == (Kind == WeaponKind::Shotgun) && Long[2]->IsVisible() == (Kind == WeaponKind::MachineGun));
 		const FVector End = View->GetMuzzle();
 		AddInfo(TEXT("The muzzle is at ") + End.ToString());
-		TestTrue(TEXT("a long weapon looks ahead"), End.X > 50 && End.X < 145 && FMath::Abs(End.Y) < 20 && End.Z < 0 && End.Z > -35);
+		TestTrue(TEXT("a long weapon looks ahead"), End.X > 50 && End.X < 145 && FMath::Abs(End.Y) < 20 && End.Z < 2 && End.Z > -35);
+		TestEqual(TEXT("the right hand is only seen on the shotgun"), Arms->IsBoneHiddenByName(TEXT("upperarm_r")), Kind == WeaponKind::MachineGun);
+		if (Kind == WeaponKind::MachineGun)
+		{
+			const double Far = FVector::Dist(Arms->GetBoneLocation(TEXT("middle_01_l")), Long[2]->GetComponentTransform().TransformPosition(FVector(38.7, -2, -2.3)));
+			AddInfo(FString::Printf(TEXT("The knuckles are %.1f cm from the front handle"), Far));
+			TestTrue(TEXT("the left hand is on its front handle"), Far < 3);
+			const FVector Wrist = Arms->GetBoneLocation(TEXT("hand_l"));
+			const FVector Forearm = (Wrist - Arms->GetBoneLocation(TEXT("lowerarm_l"))).GetSafeNormal(), Hand = (Arms->GetBoneLocation(TEXT("middle_01_l")) - Wrist).GetSafeNormal();
+			const double Bent = FMath::RadiansToDegrees(FMath::Acos(FVector::DotProduct(Forearm, Hand)));
+			AddInfo(FString::Printf(TEXT("The wrist is bent by %.0f degrees"), Bent));
+			TestTrue(TEXT("the wrist is not broken"), Bent < 35);
+		}
 	}
+	Controls Back;
+	Back.take = WeaponKind::Pistol;
+	for (int32 I = 0; I < 60; ++I) Rules.update(Back, 1.0f / 60);
+	View->Show(WeaponModel(Rules), Rules.shots());
+	Arms->TickAnimation(0, false);
+	Arms->RefreshBoneTransforms();
+	Arms->UpdateChildTransforms();
+	TestTrue(TEXT("the pistol comes back in two hands"), Pistol->IsVisible() && !Arms->IsBoneHiddenByName(TEXT("upperarm_r")) && FVector::Dist(View->GetMuzzle(), Muzzle) < 2);
 	View->Hide();
 	TestTrue(TEXT("everything is hidden"), !Arms->IsVisible() && !Pistol->IsVisible() && !Flash->IsVisible() && Light->Intensity == 0);
 	return true;
