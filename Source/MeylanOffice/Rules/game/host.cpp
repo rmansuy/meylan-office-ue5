@@ -48,7 +48,7 @@ void Host::hear(int player, const Archive::Bytes& packet) {
             guest.received = number - 1;
             guest.asked.push_back(one);
         }
-        if (again && (game_.won() || game_.lost()) && !guest.asked.empty()) guest.asked.back().controls.restart = true;
+        if (again && game_.may_start_again() && !guest.asked.empty()) guest.asked.back().controls.restart = true;
     } catch (const std::runtime_error&) {
     }
 }
@@ -87,10 +87,12 @@ void Host::tell() {
         Archive data;
         std::uint8_t version = kVersion, number = static_cast<std::uint8_t>(player);
         std::uint32_t story = game_.story();
+        Mode mode = game_.mode();
         data.sync(version);
         data.sync(map_);
         data.sync(told_);
         data.sync(story);
+        data.sync_choice(mode, Mode::Count);
         data.sync(number);
         data.sync(guest.done);
         game_.sync(data);

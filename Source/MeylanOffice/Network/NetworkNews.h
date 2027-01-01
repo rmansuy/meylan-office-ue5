@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/EngineBaseTypes.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "game/mode.h"
 
 #include "NetworkNews.generated.h"
 
@@ -18,7 +19,8 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
-	void Host(const UObject& World);
+	void Host(const UObject& World, Mode Played);
+	static Mode GetMode(const UWorld& World);  // the one it was opened for
 	void Join(APlayerController& Player, const FString& Address);
 	void Leave(const UObject& World);  // back to the first screen
 

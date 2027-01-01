@@ -8,6 +8,8 @@
 #include <utility>
 
 #include "game/archive.h"
+#include "game/nav_grid.h"
+#include "game/scatter.h"
 
 namespace {
 
@@ -22,10 +24,15 @@ constexpr float kBlastBreaks = 5.0f;   // metres
 constexpr float kBlastPower = 520.0f;  // on what it touches, less and less until there
 constexpr float kBeyond = 10.0f;   // how far from where the others walk the players may go
 constexpr float kChest = 1.1f;     // of a player
+constexpr float kNeck = 1.45f;     // of a player: above, it is the head
+constexpr std::size_t kArena = 40;  // places where the players come back
+constexpr float kBetweenPlaces = 5.0f;  // metres
+constexpr float kStorey = 3.0f;    // somebody above or below is as far as that many times more
+constexpr std::size_t kGoodPlaces = 4;  // one of the best ones, by chance
 
 }  // namespace
 
-Game::Game(Level level, std::uint32_t seed) : level_(std::move(level)), flood_(level_), solids_(level_.solids()), wreckage_(level_) {
+Game::Game(Level level, std::uint32_t seed, Mode mode) : level_(std::move(level)), flood_(level_), solids_(level_.solids()), wreckage_(level_), seed_(seed), dice_(mode == Mode::Deathmatch ? seed : 1) {
     for (const Box& area : level_.walk_areas) {
         if (!around_) around_ = area;
         for (int axis = 0; axis < 3; ++axis) {
@@ -33,8 +40,30 @@ Game::Game(Level level, std::uint32_t seed) : level_(std::move(level)), flood_(l
             around_->max[axis] = std::max(around_->max[axis], area.max[axis] + kBeyond);
         }
     }
-    if (level_.lolo) mission_.emplace(level_, seed);
+    set_mode(mode);
+}
+
+void Game::set_mode(Mode mode) {
+    mode_ = mode;
+    mission_.reset();
+    match_.reset();
+    if (mode == Mode::Deathmatch) {
+        match_.emplace();
+        if (arena_.empty()) arena_ = arena();
+    } else if (level_.lolo) {
+        mission_.emplace(level_, seed_);
+        mission_->set_difficulty(difficulty_);
+    }
     restart();
+}
+
+std::vector<Vec3> Game::arena() const {
+    const NavGrid grid(solids_, level_.lolo.value_or(level_.player_start), level_.walk_areas);
+    std::vector<Vec3> places;
+    for (int point : Scatter::points(grid, level_.boxes, -1000, kArena, kBetweenPlaces))
+        if (const Vec3 place = grid.position(point) + Vec3{0, 0.02f, 0}; Player::fits(place, solids_)) places.push_back(place);
+    if (places.empty()) places.push_back(level_.player_start);
+    return places;
 }
 
 void Game::set_difficulty(Difficulty difficulty) {
@@ -54,9 +83,9 @@ bool all_down(const std::vector<Player>& players) {
 
 }  // namespace
 
-bool Game::won() const { return !all_down(players_) && mission_ && mission_->state() == Mission::State::Won; }
+bool Game::won() const { return !match_ && !all_down(players_) && mission_ && mission_->state() == Mission::State::Won; }
 
-bool Game::lost() const { return all_down(players_) || (mission_ && mission_->state() == Mission::State::Lost); }
+bool Game::lost() const { return !match_ && (all_down(players_) || (mission_ && mission_->state() == Mission::State::Lost)); }
 
 void Game::restart() {
     ++story_;
@@ -73,6 +102,14 @@ void Game::restart() {
     panes_.clear();
     glides_.clear();
     pickups_ = Pickups(level_.pickups);
+    if (match_) {
+        match_.emplace();
+        std::vector<PickupPlace> items = level_.pickups;
+        items.insert(items.end(), level_.weapons.begin(), level_.weapons.end());
+        if (level_.axe) items.push_back({PickupKind::Axe, level_.axe->base, level_.axe->yaw});  // the last one
+        pickups_ = Pickups(items, Pickups::Clock::Seconds);
+    }
+    trails_.clear();
     elapsed_ = 0;
     const std::size_t count = std::max<std::size_t>(players_.size(), 1);
     std::vector<bool> gone;
@@ -81,10 +118,37 @@ void Game::restart() {
     while (players_.size() < count) {
         players_.push_back(newcomer());
         if (players_.size() <= gone.size() && gone[players_.size() - 1]) players_.back().leave();
+        else if (match_) match_->join(static_cast<int>(players_.size()) - 1);
     }
 }
 
-Player Game::newcomer() const {
+Player Game::fighter() {
+    std::vector<std::pair<float, Vec3>> places;  // how far the closest of the others is
+    for (const Vec3& place : arena_) {
+        float closest = 1000;
+        for (const Player& other : players_) {
+            if (other.down()) continue;
+            const Vec3 way = other.feet() - place;
+            closest = std::min(closest, std::sqrt(dot(way, way)) + std::abs(way.y) * (kStorey - 1));
+        }
+        places.emplace_back(closest, place);
+    }
+    std::stable_sort(places.begin(), places.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    const Vec3 place = places[dice_.below(players_.empty() ? places.size() : std::min(places.size(), kGoodPlaces))].second;
+    // They look where there is the most room.
+    float yaw = 0, farthest = -1;
+    for (int side = 0; side < 8; ++side) {
+        const float turn = static_cast<float>(side) * std::numbers::pi_v<float> / 4;
+        const auto wall = wall_ahead(place + Vec3{0, kChest, 0}, Camera{{}, turn, 0}.forward());
+        if (const float far = wall ? wall->distance : kLostBullet; far > farthest) farthest = far, yaw = turn;
+    }
+    Player player(place, yaw, 0);
+    player.start_with_pistol();
+    return player;
+}
+
+Player Game::newcomer() {
+    if (match_) return fighter();
     const Vec3 start = level_.player_start;
     const auto at = [&](Vec3 place) { return Player(place, level_.player_yaw, level_.player_drop); };
     if (players_.empty()) return at(start);
@@ -101,18 +165,23 @@ Player Game::newcomer() const {
 }
 
 std::size_t Game::join() {
-    for (std::size_t i = 0; i < players_.size(); ++i)
-        if (players_[i].gone()) {
-            players_[i] = newcomer();
-            return i;
-        }
-    if (players_.size() == kMostPlayers) throw std::runtime_error("no more players in this game");
-    players_.push_back(newcomer());
-    return players_.size() - 1;
+    std::size_t number = 0;
+    while (number < players_.size() && !players_[number].gone()) ++number;
+    if (number == kMostPlayers) throw std::runtime_error("no more players in this game");
+    if (number == players_.size()) players_.push_back(newcomer());
+    else players_[number] = newcomer();
+    if (number < trails_.size()) trails_[number].forget();
+    if (!match_) return number;
+    match_->join(static_cast<int>(number));
+    // Who waited alone may have found all the weapons: everyone starts with the same.
+    if (!match_->waiting() && match_->left() == Deathmatch::kLasts) restart();
+    return number;
 }
 
 void Game::leave(std::size_t player) {
-    if (player < players_.size()) players_[player].leave();
+    if (player >= players_.size()) return;
+    players_[player].leave();
+    if (match_) match_->leave(static_cast<int>(player));
 }
 
 void Game::watch(std::size_t player) {
@@ -122,6 +191,10 @@ void Game::watch(std::size_t player) {
 
 bool Game::axe_taken() const {
     return std::any_of(players_.begin(), players_.end(), [](const Player& player) { return player.arsenal().has(WeaponKind::Axe); });
+}
+
+bool Game::axe_waits() const {
+    return level_.axe && (match_ ? pickups_.there(pickups_.places().size() - 1) : !axe_taken());
 }
 
 void Game::update(const Controls& controls, float dt) {
@@ -154,7 +227,7 @@ void Game::play(const std::vector<std::vector<Command>>& asked, float dt) {
     for (std::size_t i = 0; i < std::min(asked.size(), players_.size()); ++i)
         for (const Command& one : asked[i]) {
             const float seconds = std::min(one.seconds, Command::kLongest);
-            commands[i].push_back({players_[i].able(ride_.on() ? Controls{} : one.controls, seconds), seconds});  // on the motorbike, they do nothing
+            commands[i].push_back({allowed(players_[i], {one.controls, seconds}), seconds, one.seen});
         }
     if (mission_) {
         Mission::Players seen;  // the ones who can be shot
@@ -167,14 +240,41 @@ void Game::play(const std::vector<std::vector<Command>>& asked, float dt) {
         gunfire_ = mission_->gunshots();
         for (Gunshot& shot : gunfire_) be_shot(shot);
     }
-    pickups_.update(mission_ ? mission_->wave() : 0, dt);
+    if (match_) {
+        match_->update(dt);
+        trails_.resize(players_.size());
+        for (std::size_t i = 0; i < players_.size(); ++i) {
+            if (!match_->must_come_back(static_cast<int>(i))) continue;
+            players_[i] = newcomer();
+            match_->come_back(static_cast<int>(i));
+            trails_[i].forget();
+            commands[i].clear();  // what they asked for while they were on the floor
+        }
+    }
+    pickups_.update(match_ ? static_cast<int>(elapsed_) : mission_ ? mission_->wave() : 0, dt);
     for (std::size_t i = 0; i < players_.size(); ++i)
-        for (const Command& one : commands[i]) obey(players_[i], one.controls, one.seconds);
+        for (const Command& one : commands[i]) obey(players_[i], one);
+    for (std::size_t i = 0; i < trails_.size(); ++i)
+        if (!players_[i].gone()) trails_[i].remember(elapsed_, players_[i].feet());
     clear_away();
 }
 
-void Game::obey(Player& player, const Controls& controls, float dt) {
+// On the motorbike, they do nothing; when a deathmatch is over, they only look.
+Controls Game::allowed(Player& player, const Command& command) {
+    Controls asked = ride_.on() ? Controls{} : command.controls;
+    if (match_ && match_->over()) {
+        asked = {};
+        asked.turn = command.controls.turn;
+        asked.look_up = command.controls.look_up;
+    }
+    return player.able(asked, command.seconds);
+}
+
+void Game::obey(Player& player, const Command& command) {
     if (player.gone()) return;
+    const Controls& controls = command.controls;
+    const float dt = command.seconds;
+    seen_ = command.seen;
     player.update(controls, room(), elapsed_, dt);
     look_for_axe(player);
     look_for_pickups(player);
@@ -253,7 +353,7 @@ void Game::blow_up(const Player& thrower, Vec3 ground) {
         const float far = std::sqrt(dot(way, way));
         player.shake(1 - far / kShakeFelt);
         const int damage = Grenades::damage_to_player(far);
-        if (damage > 0 && !player.down() && (open_between(place, chest) || open_between(place, player.feet() + Vec3{0, 0.3f, 0}))) player.health().hurt(damage, place);
+        if (damage > 0 && !player.down() && (open_between(place, chest) || open_between(place, player.feet() + Vec3{0, 0.3f, 0}))) wound(player, damage, place, thrower, WeaponKind::Count);
     }
 }
 
@@ -284,8 +384,52 @@ void Game::clear_away() {
     }
 }
 
+Box Game::body_seen(std::size_t player) const {
+    Box body = players_[player].body();
+    if (player >= trails_.size() || seen_ < 0) return body;
+    const Vec3 feet = players_[player].feet(), aside = trails_[player].at(seen_, feet) - feet;
+    body.min = body.min + aside;
+    body.max = body.max + aside;
+    return body;
+}
+
+std::optional<float> Game::wound_rival(const Player& player, Vec3 from, Vec3 direction, float max_distance, const Damage& damage) {
+    Player* hit = nullptr;  // the first one on its way
+    float far = max_distance, feet = 0;
+    for (std::size_t i = 0; i < players_.size(); ++i) {
+        if (&players_[i] == &player || players_[i].down()) continue;
+        const Box body = body_seen(i);
+        if (const auto distance = body.hit_by_ray(from, direction); distance && *distance < far) far = *distance, hit = &players_[i], feet = body.min.y;
+    }
+    if (!hit) return std::nullopt;
+    const Vec3 place = from + direction * far;
+    wound(*hit, Deathmatch::damage(damage.at(far, place.y > feet + kNeck)), from, player, player.arsenal().kind());
+    hits_.push_back({place, direction * -1.0f, direction, HitKind::Hacker, kBlood});
+    return far;
+}
+
+void Game::wound(Player& victim, int damage, Vec3 from, const Player& by, WeaponKind weapon) {
+    if (match_ && (match_->over() || match_->is_protected(number(victim)))) return;
+    const bool before = victim.down();
+    victim.health().hurt(damage, from);
+    if (match_ && !before && victim.down()) match_->fall(number(victim), number(by), weapon);
+}
+
+std::optional<std::size_t> Game::rival_in_sight() const {
+    if (!match_ || me().down()) return std::nullopt;
+    const Camera eyes = camera();
+    const auto wall = wall_ahead(eyes.position, eyes.forward());
+    float far = wall ? wall->distance : kLostBullet;
+    std::optional<std::size_t> found;
+    for (std::size_t i = 0; i < players_.size(); ++i)
+        if (i != me_ && !players_[i].down())
+            if (const auto distance = players_[i].body().hit_by_ray(eyes.position, eyes.forward()); distance && *distance < far) far = *distance, found = i;
+    return found;
+}
+
 void Game::shoot(Player& player) {
     player.count_shot();
+    if (match_) match_->attack(number(player));
     const Camera eyes = player.camera();
     if (mission_) mission_->hear_shot(eyes.position, number(player));
     const WeaponSpec& weapon = player.arsenal().spec();
@@ -299,13 +443,16 @@ void Game::shoot(Player& player) {
 // The axe is wide: whoever stands in front of it is hit, a little on the side too.
 void Game::strike(Player& player) {
     player.count_shot();
+    if (match_) match_->attack(number(player));
     const Camera eyes = player.camera();
     const WeaponSpec& axe = player.arsenal().spec();
-    if (mission_)
+    if (mission_ || match_)
         for (float aside : {0.0f, 0.15f, -0.15f, 0.3f, -0.3f, 0.45f, -0.45f}) {
             const Vec3 way = normalize(eyes.forward() + eyes.right() * aside);
             const auto wall = wall_ahead(eyes.position, way);
-            const auto distance = mission_->shoot(eyes.position, way, wall ? std::min(wall->distance, axe.reach) : axe.reach, axe.damage, number(player));
+            const float reach = wall ? std::min(wall->distance, axe.reach) : axe.reach;
+            if (match_ && wound_rival(player, eyes.position, way, reach, axe.damage)) return;
+            const auto distance = mission_ ? mission_->shoot(eyes.position, way, reach, axe.damage, number(player)) : std::nullopt;
             if (!distance) continue;
             hits_.push_back({eyes.position + way * *distance, way * -1.0f, way, HitKind::Hacker, kBlood});
             return;
@@ -318,7 +465,7 @@ void Game::strike(Player& player) {
 }
 
 void Game::look_for_axe(Player& player) {
-    if (!level_.axe || axe_taken() || player.down()) return;
+    if (!level_.axe || match_ || axe_taken() || player.down()) return;
     const Vec3 way = level_.axe->base - player.feet();
     if (std::hypot(way.x, way.z) > kArm || std::abs(way.y) > 0.5f) return;
     if (!sees(player, level_.axe->base + Vec3{0, 0.4f, 0})) return;  // on the other side of a wall
@@ -361,6 +508,14 @@ bool Game::use(Player& player, PickupKind kind) {
         if (!player.grenades().needs_more()) return false;
         player.grenades().find();
         return true;
+    case PickupKind::Shotgun:
+    case PickupKind::MachineGun:
+    case PickupKind::Axe: {
+        const WeaponKind weapon = kind == PickupKind::Shotgun ? WeaponKind::Shotgun : kind == PickupKind::Axe ? WeaponKind::Axe : WeaponKind::MachineGun;
+        if (player.arsenal().has(weapon) && (weapon == WeaponKind::Axe || player.arsenal().spare(weapon) >= Arsenal::ammo(weapon).most)) return false;
+        player.arsenal().find(weapon);
+        return true;
+    }
     case PickupKind::Count: break;
     }
     return false;
@@ -418,6 +573,7 @@ void Game::shoot(const Player& player, Vec3 from, Vec3 direction, const Damage& 
     while (true) {
         const auto wall = wall_ahead(from, direction);
         wreckage_.go_through(level_, from, direction, wall ? wall->distance : kLostBullet, damage.body);
+        if (match_ && wound_rival(player, from, direction, wall ? wall->distance : std::numeric_limits<float>::infinity(), damage)) return;
         if (mission_)
             if (auto distance = mission_->shoot(from, direction, wall ? wall->distance : std::numeric_limits<float>::infinity(), damage, number(player))) {
                 hits_.push_back({from + direction * *distance, direction * -1.0f, direction, HitKind::Hacker, kBlood});
@@ -464,6 +620,7 @@ void Game::sync(Archive& data) {
     for (Player& player : players_) player.sync(data);
 
     if (mission_) mission_->sync(data);
+    if (match_) match_->sync(data);
     pickups_.sync(data);
     wreckage_.sync(data);
     std::vector<std::uint16_t> panes = panes_;
@@ -489,10 +646,12 @@ void Game::begin_copy(float dt) {
     if (won()) ride_.update(dt);
     pickups_.fade(dt);
     if (mission_) mission_->fade(dt);
+    if (match_) match_->update(dt);
 }
 
-void Game::copy_again(std::uint32_t story) {
-    restart();
+void Game::copy_again(std::uint32_t story, Mode mode) {
+    if (mode == mode_) restart();
+    else set_mode(mode);
     story_ = story;
     told_ = 0;
 }
@@ -527,7 +686,7 @@ void Game::show(const Events& events) {
 
 void Game::predict(const Command& command) {
     Player& player = players_[me_];
-    const Controls controls = player.able(ride_.on() ? Controls{} : command.controls, command.seconds);
+    const Controls controls = allowed(player, command);
     player.update(controls, room(), elapsed_, command.seconds);
     Arsenal& arsenal = player.arsenal();
     if (arsenal.update({controls.shoot, controls.reload, controls.take, controls.next_weapon}, command.seconds)) player.count_shot();

@@ -17,6 +17,7 @@ const FLinearColor Green(0.10f, 0.90f, 0.17f);
 const FLinearColor Red(1.0f, 0.07f, 0.04f);
 const FLinearColor Orange(1.0f, 0.38f, 0.02f);
 const FLinearColor Blue(0.10f, 0.42f, 1.0f);
+FString NameOf(int32 Player) { return FString::Printf(TEXT("PLAYER %d"), Player + 1); }
 constexpr float Edge = 0.88f;  // the markers stay inside this part of the screen
 }
 
@@ -60,6 +61,7 @@ void AMissionHud::DrawHUD()
 
 	DrawWords(Words);
 	if (!News.IsEmpty()) DrawLine(News, 0.97f, 0.03f, Orange);
+	if (const Deathmatch* Match = Now->match()) return DrawMatch(*Now, *Match);
 	DrawPlayers(*Now);
 
 	const Mission* Story = Now->mission();
@@ -71,15 +73,92 @@ void AMissionHud::DrawHUD()
 		if (bKidnapped) DrawMarker(TEXT("TRUCK"), Story->truck().place() + Vec3{0, 3, 0}, 0.035f, Red);
 	}
 	DrawWound(Now->health(), Now->camera());
-	if (!Now->won() && !Now->lost())
-	{
-		DrawWeapon(Now->arsenal());
-		DrawGrenades(Now->grenades());
-		DrawHealth(Now->health());
-		DrawPickup(*Now);
-	}
+	if (!Now->won() && !Now->lost()) DrawPlayed(*Now);
 	DrawMessages(*Now, *Story);
 	if (Leaving) DrawDark(Leaving->dark());
+}
+
+void AMissionHud::DrawPlayed(const Game& Now)
+{
+	DrawWeapon(Now.arsenal());
+	DrawGrenades(Now.grenades());
+	DrawHealth(Now.health());
+	DrawPickup(Now);
+}
+
+void AMissionHud::DrawMatch(const Game& Now, const Deathmatch& Match)
+{
+	const int32 Me = static_cast<int32>(&Now.me() - Now.players().data());
+	if (Match.over())
+	{
+		DrawDark(0.45f);
+		const int32 Best = Match.winner();
+		DrawLine(Best == Me ? FString(TEXT("YOU WIN!")) : Best == Deathmatch::kNobody ? FString(TEXT("NOBODY WINS: A DRAW")) : NameOf(Best) + TEXT(" WINS"), 0.70f, 0.12f, Best == Me ? Green : Orange);
+		DrawScores(Match, Me, 0.48f);
+		if (Now.may_start_again()) DrawLine(TEXT("Press R to play again"), -0.70f, 0.05f, White);
+		return;
+	}
+	DrawWound(Now.health(), Now.camera());
+	const int32 Seconds = FMath::CeilToInt32(Match.left());
+	DrawLine(FString::Printf(TEXT("%d:%02d"), Seconds / 60, Seconds % 60), 0.90f, 0.06f, Seconds <= 60 ? Red : White);
+	const std::vector<int> Ranking = Match.ranking();
+	const int32 Kills = Match.score(Me).kills;
+	if (Match.waiting()) DrawLine(TEXT("WAITING FOR ANOTHER PLAYER"), 0.78f, 0.04f, Orange);
+	else
+	{
+		const int32 First = Ranking[0] == Me ? Ranking[1] : Ranking[0];  // the best of the others
+		DrawLine(FString::Printf(TEXT("YOU %d   -   %s %d"), Kills, *NameOf(First), Match.score(First).kills), 0.78f, 0.035f, White);
+	}
+	DrawKills(Match, Me);
+	const APlayerController* Player = GetOwningPlayerController();
+	if (Now.health().down())
+	{
+		DrawLine(TEXT("YOU ARE DOWN"), 0.60f, 0.09f, Red);
+		DrawLine(FString::Printf(TEXT("Back in %d"), FMath::Max(1, FMath::CeilToInt32(Match.before_back(Me)))), 0.47f, 0.045f, White);
+		DrawScores(Match, Me, 0.28f);
+		return;
+	}
+	if (const auto Seen = Now.rival_in_sight()) DrawMarker(NameOf(static_cast<int32>(*Seen)), Now.players()[*Seen].feet() + Vec3{0, 2.05f, 0}, 0.028f, Red);
+	DrawPlayed(Now);
+	if (Match.is_protected(Me)) DrawLine(TEXT("PROTECTED"), -0.62f, 0.035f, Blue);
+	if (Player && Player->IsInputKeyDown(EKeys::Tab)) DrawScores(Match, Me, 0.48f);
+}
+
+void AMissionHud::DrawKills(const Deathmatch& Match, int32 Me)
+{
+	const double Half = Canvas->ClipY / 2;
+	double Y = Half * 0.10;
+	for (const Deathmatch::Kill& Kill : Match.news())
+	{
+		const FString How = Kill.weapon == WeaponKind::Count ? FString(TEXT("GRENADE")) : UTF8_TO_TCHAR(Arsenal::spec(Kill.weapon).name);
+		const FString Victim = Kill.victim == Me ? FString(TEXT("YOU")) : NameOf(Kill.victim);
+		const FString Killer = Kill.killer == Me ? FString(TEXT("YOU")) : NameOf(Kill.killer);
+		DrawTextAt(Kill.killer == Deathmatch::kNobody ? Victim + TEXT("  -  OWN GRENADE") : Killer + TEXT("  >  ") + Victim + TEXT("  -  ") + How, FVector2D(Canvas->ClipX - Half * 0.62, Y), 0.028f,
+			Kill.killer == Me ? Green : Kill.victim == Me ? Red : White);
+		Y += Half * 0.07;
+		if (Kill.killer == Me && Kill.age < 2) DrawLine(TEXT("YOU GOT ") + Victim, -0.30f, 0.05f, Green);
+	}
+}
+
+void AMissionHud::DrawScores(const Deathmatch& Match, int32 Me, float Top)
+{
+	const double Half = Canvas->ClipY / 2, Middle = Canvas->ClipX / 2;
+	const std::vector<int> Ranking = Match.ranking();
+	constexpr double Step = 0.095;
+	DrawRect(FLinearColor(0, 0, 0, 0.6f), Middle - Half * 0.75, Half * (1 - Top - 0.07), Half * 1.5, Half * ((Ranking.size() + 1) * Step + 0.05));
+	double Y = Half * (1 - Top);
+	const auto Line = [&](const FString& Who, const FString& Kills, const FString& Falls, FLinearColor Color) {
+		DrawTextAt(Who, FVector2D(Middle - Half * 0.38, Y), 0.04f, Color);
+		DrawTextAt(Kills, FVector2D(Middle + Half * 0.22, Y), 0.04f, Color);
+		DrawTextAt(Falls, FVector2D(Middle + Half * 0.55, Y), 0.04f, Color);
+		Y += Half * Step;
+	};
+	Line(TEXT("PLAYER"), TEXT("KILLS"), TEXT("FALLS"), FLinearColor(0.35f, 0.35f, 0.35f));
+	for (const int32 Number : Ranking)
+	{
+		const Deathmatch::Score Now = Match.score(Number);
+		Line(Number == Me ? TEXT("YOU") : NameOf(Number), FString::FromInt(Now.kills), FString::FromInt(Now.falls), Number == Me ? Orange : White);
+	}
 }
 
 void AMissionHud::DrawPlayers(const Game& Now)
@@ -121,8 +200,8 @@ void AMissionHud::DrawHealth(const Health& Now)
 
 void AMissionHud::DrawPickup(const Game& Now)
 {
-	static const TCHAR* const Names[] = {TEXT("FIRST AID KIT"), TEXT("AMMUNITION"), TEXT("BULLETPROOF VEST"), TEXT("GRENADES")};
-	static const TCHAR* const Given[] = {TEXT("HEALTH RESTORED"), TEXT("AMMUNITION FOUND"), TEXT("VEST ON"), TEXT("2 MORE GRENADES")};
+	static const TCHAR* const Names[] = {TEXT("FIRST AID KIT"), TEXT("AMMUNITION"), TEXT("BULLETPROOF VEST"), TEXT("GRENADES"), TEXT("SHOTGUN"), TEXT("MACHINE GUN"), TEXT("AXE")};
+	static const TCHAR* const Given[] = {TEXT("HEALTH RESTORED"), TEXT("AMMUNITION FOUND"), TEXT("VEST ON"), TEXT("2 MORE GRENADES"), TEXT("SHOTGUN"), TEXT("MACHINE GUN"), TEXT("AXE")};
 	if (const auto News = Now.just_taken()) DrawLine(Given[static_cast<int32>(*News)], -0.45f, 0.045f, Green);
 	if (const auto Seen = Now.pickup_in_sight())
 	{

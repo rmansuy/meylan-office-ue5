@@ -28,8 +28,10 @@ std::vector<Menu::Line> Menu::lines() const {
             return {{Kind::Play, "PLAY", "", {}}, {Kind::Multiplayer, "MULTIPLAYER", "", {}}, difficulty,
                     {Kind::Options, "OPTIONS", "", {}}, {Kind::Quit, "QUIT", "", {}}};
         case Page::Multiplayer:
-            return {{Kind::Host, "HOST A GAME", "", {}}, difficulty, {Kind::Address, "ADDRESS TO JOIN", settings_.address + "_", {}},
-                    {Kind::Join, "JOIN", settings_.address.empty() ? "TYPE THE ADDRESS" : "", {}, settings_.address.empty()}, {Kind::Back, "BACK", "", {}}};
+            // The difficulty is the one of the hackers: there are none in a deathmatch.
+            return {{Kind::Host, "HOST A GAME", "", {}}, {Kind::Mode, "MODE", settings_.mode == Mode::Deathmatch ? "DEATHMATCH" : "PROTECT LOLO", {}},
+                    {Kind::Difficulty, difficulty.name, settings_.mode == Mode::Deathmatch ? "NO HACKERS" : difficulty.value, {}, settings_.mode == Mode::Deathmatch},
+                    {Kind::Address, "ADDRESS TO JOIN", settings_.address + "_", {}}, {Kind::Join, "JOIN", settings_.address.empty() ? "TYPE THE ADDRESS" : "", {}, settings_.address.empty()}, {Kind::Back, "BACK", "", {}}};
         case Page::Pause:
             // Only the computer that decides can start again in the middle of a game.
             if (role_ == Role::Guest) return {{Kind::Resume, "RESUME", "", {}}, {Kind::Options, "OPTIONS", "", {}}, {Kind::GoToTitle, "LEAVE THE GAME", "", {}}, {Kind::Quit, "QUIT", "", {}}};
@@ -65,6 +67,7 @@ void Menu::change(int steps) {
     if (!is_open()) return;
     switch (lines()[chosen_].kind) {
         case Kind::Difficulty: settings_.difficulty = static_cast<Difficulty>(around(static_cast<int>(settings_.difficulty) + steps, static_cast<int>(Difficulty::Count))); break;
+        case Kind::Mode: settings_.mode = static_cast<Mode>(around(static_cast<int>(settings_.mode) + steps, static_cast<int>(Mode::Count))); break;
         case Kind::Music: settings_.music += steps; break;
         case Kind::Voices: settings_.voices += steps; break;
         case Kind::Noises: settings_.noises += steps; break;
@@ -86,7 +89,7 @@ void Menu::type(char letter) {
 void Menu::erase() {
     if (page_ != Page::Multiplayer || settings_.address.empty()) return;
     settings_.address.pop_back();
-    if (lines()[chosen_].locked) --chosen_;
+    while (lines()[chosen_].locked) --chosen_;
 }
 
 void Menu::slide_to(float part) {
@@ -118,6 +121,7 @@ Menu::Action Menu::press() {
             open(Page::Options);
             return Action::None;
         case Kind::Difficulty:
+        case Kind::Mode:
         case Kind::Image:
         case Kind::FullScreen: change(1); return Action::None;
         default: return Action::None;

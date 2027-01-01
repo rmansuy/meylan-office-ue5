@@ -84,7 +84,7 @@ void axe_must_be_found() {
 
 void axe_strikes_without_shooting() {
     Arsenal arsenal;
-    arsenal.find_axe();
+    arsenal.find(WeaponKind::Axe);
     int blows = 0;
     float first = 0;
     for (float t = 0; t < 0.6f; t += kStep) arsenal.update({}, kStep);

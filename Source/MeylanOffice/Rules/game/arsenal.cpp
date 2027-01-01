@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <stdexcept>
 
 #include "game/archive.h"
 
@@ -34,19 +35,28 @@ Arsenal::Arsenal() {
     }
 }
 
+Arsenal Arsenal::only_pistol() {
+    Arsenal arsenal;
+    for (std::size_t i = 0; i < arsenal.has_.size(); ++i) {
+        arsenal.has_[i] = i == static_cast<std::size_t>(WeaponKind::Pistol);
+        if (!arsenal.has_[i]) arsenal.spare_[i] = std::min(arsenal.spare_[i], 0);
+    }
+    return arsenal;
+}
+
 const WeaponSpec& Arsenal::spec(WeaponKind kind) { return kSpecs[static_cast<std::size_t>(kind)]; }
 
 const AmmoSpec& Arsenal::ammo(WeaponKind kind) { return kAmmo[static_cast<std::size_t>(kind)]; }
 
 bool Arsenal::needs_ammo() const {
     for (std::size_t i = 0; i < spare_.size(); ++i)
-        if (spare_[i] < kAmmo[i].most) return true;
+        if (has_[i] && spare_[i] < kAmmo[i].most) return true;
     return false;
 }
 
 void Arsenal::receive(int AmmoSpec::*how_many) {
     for (std::size_t i = 0; i < spare_.size(); ++i)
-        if (spare_[i] >= 0) spare_[i] = std::min(kAmmo[i].most, spare_[i] + kAmmo[i].*how_many);
+        if (has_[i] && spare_[i] >= 0) spare_[i] = std::min(kAmmo[i].most, spare_[i] + kAmmo[i].*how_many);
 }
 
 void Arsenal::find_ammo() { receive(&AmmoSpec::each_box); }
@@ -108,15 +118,19 @@ bool Arsenal::update(const Wish& wish, float dt) {
     return true;
 }
 
-void Arsenal::find_axe() {
-    has_axe_ = true;
-    choose({.take = WeaponKind::Axe});
+void Arsenal::find(WeaponKind kind) {
+    const auto i = static_cast<std::size_t>(kind);
+    if (spare_[i] >= 0) spare_[i] = std::min(kAmmo[i].most, spare_[i] + kAmmo[i].each_box);
+    if (has_[i]) return;
+    has_[i] = true;
+    choose({.take = kind});
 }
 
 void Arsenal::choose(const Wish& wish) {
     WeaponKind wanted = wish.take.value_or(wanted_);
-    const int count = has_axe_ ? kCount : kCount - 1;  // the axe is the last one
-    if (wish.next != 0) wanted = static_cast<WeaponKind>(((static_cast<int>(wanted) + wish.next) % count + count) % count);
+    if (wish.next != 0)
+        do wanted = static_cast<WeaponKind>(((static_cast<int>(wanted) + wish.next) % kCount + kCount) % kCount);
+        while (!has(wanted));
     if (wanted == wanted_ || !has(wanted)) return;
     wanted_ = wanted;
     reload_left_ = 0;  // to be started again
@@ -164,6 +178,7 @@ void Arsenal::sync(Archive& data) {
     data.sync_short(wave_);
     for (float* value : {&reload_left_, &change_left_, &ready_in_, &recoil_, &spin_, &turned_, &strike_in_}) data.sync(*value);
     data.sync(pulled_);
-    data.sync(has_axe_);
+    for (bool& one : has_) data.sync(one);
+    if (!has(kind_) || !has(wanted_)) throw std::runtime_error("a packet gives a weapon that was not found");
     for (int* count : {&swings_, &clicks_, &reloads_}) data.sync(*count);
 }

@@ -98,6 +98,14 @@ packets. In `Source/MeylanOffice/Network`, `AMeylanPlayerController` carries the
 to the rules, and `UNetworkNews` opens, joins and leaves a game. On a guest there is no game mode: the controller creates
 the `AMissionActor`.
 
+### Two modes
+
+`Game` is made for a `Mode`, which the packets of the host tell to the guests. To protect Lolo, it has a `Mission`; in a
+deathmatch it has a `Deathmatch` instead, with the time, the scores and who must come back. **Whoever reads `Game::mission()`
+or `Game::match()` must expect that there is none.** In a deathmatch, `Trail` remembers where each player was for the last
+0.4 second, so that a guest hits what they see, and `Pickups` counts in seconds instead of waves. The mode is in the address
+of the level that the host opens (`?deathmatch`).
+
 ### Two spaces
 
 | | Rules | Unreal |
@@ -121,7 +129,7 @@ the `AMissionActor`.
 | `outside` | Around the building; `looks` says what to draw: a car, a tree, a building |
 | `walk_area` | Where people can walk outside |
 | `lolo`, `hiding_place`, `back_door`, `axe` | The places of the story |
-| `pickup` | Something to take; `item` is `first_aid`, `ammo`, `vest` or `grenades` |
+| `pickup` | Something to take; `item` is `first_aid`, `ammo`, `vest` or `grenades`; `shotgun` and `machine_gun` are only there in a deathmatch |
 | `truck_path` | The way of the truck, by `step` |
 | `info_player_start`, `landscape`, `street_lamp`, `floor_text` | The start, the land, the lamps, the names of the rooms |
 
@@ -173,7 +181,6 @@ files of the sports car and of the mannequin seem to be (0.5 MB). There is no wo
 | What | Why | Size |
 | --- | --- | --- |
 | `Mission` (624 lines) | It has the waves, what the hackers know, and how they think. The way they think should be a class of its own, before the multiplayer and before any new kind of hacker | Large |
-| One player on the screen | The rules have several players (`Game::join`), but the sounds and the stage only show the one who plays on this computer (`Game::me`): the others are not seen nor heard yet | Large |
 | `Level::build` (95 lines) | One function reads every class of entity. One small function for each would be easier to read | Small |
 | `Debris::break_fragile` (96 lines) | The pieces of each thing are numbers in the code. They could be a table | Small |
 | `StageTests.cpp` (704 lines) | One file for 18 tests. One file for each, as for the rules | Small |

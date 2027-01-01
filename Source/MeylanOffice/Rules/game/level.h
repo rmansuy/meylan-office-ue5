@@ -64,6 +64,7 @@ public:
     std::optional<AxePlace> axe;       // for the player, well hidden
     std::optional<AxePlace> lolo_axe;  // for Lolo only
     std::vector<PickupPlace> pickups;  // what helps the player
+    std::vector<PickupPlace> weapons;  // the same, only in a deathmatch
     std::vector<Vec3> truck_path;      // of the hackers; the last point is where they park
     std::vector<Box> walk_areas;       // where Lolo and the hackers may go, seen from above; empty: everywhere
     Vec3 player_start;         // between the feet

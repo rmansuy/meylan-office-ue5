@@ -3,6 +3,7 @@
 #include <string>
 
 #include "game/difficulty.h"
+#include "game/mode.h"
 
 // What the player chooses in the options, kept from one game to the next.
 struct Settings {
@@ -17,6 +18,7 @@ struct Settings {
     int image = 1;  // which one of kImages
     bool full_screen = false;
     Difficulty difficulty = Difficulty::Normal;
+    Mode mode = Mode::Mission;  // with other players
     std::string address;  // of the last computer whose game was joined
 
     static constexpr std::size_t kLongestAddress = 21;  // with the port

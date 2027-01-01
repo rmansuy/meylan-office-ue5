@@ -28,6 +28,7 @@ private:
     struct News {  // a packet, once it is read
         std::uint32_t told = 0, story = 0, done = 0;
         std::uint8_t player = 0;
+        Mode mode = Mode::Mission;
     };
     void read(const Archive::Bytes& packet);
 
@@ -41,5 +42,6 @@ private:
     std::uint32_t story_ = 0;
     Events events_;                      // to show during this frame
     float since_ = 0;                    // seconds since the last packet
+    float seen_ = -1;                    // see Command
     bool again_ = false;                 // they want to play again
 };

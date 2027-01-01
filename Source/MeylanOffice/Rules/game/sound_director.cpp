@@ -24,11 +24,14 @@ constexpr float kPainUnderVoice = 0.6f;  // a scream goes through everything
 constexpr float kScream = 0.9f;        // seconds
 constexpr float kCaseFalls = 0.6f;     // seconds after the shot
 constexpr float kShellFalls = 1.0f;
+constexpr float kLastMinute = 60.0f;   // of a deathmatch
 constexpr float kClose = 12.0f;        // Lolo sees the hackers and stands up to them
 
 const char* sound_of(PickupKind kind) {
     switch (kind) {
     case PickupKind::Ammo: return "reload_pistol";
+    case PickupKind::Shotgun: return "pump";
+    case PickupKind::MachineGun: return "reload_machine_gun";
     case PickupKind::Grenades: return "bounce";
     case PickupKind::Vest: return "parachute";  // cloth
     default: return "take";
@@ -64,6 +67,7 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
     hear_wreckage(game, cues);
     hear_pain(game, dt, cues);
     hear_others(game, dt, cues);
+    if (game.match()) hear_match(*game.match(), static_cast<int>(&game.me() - game.players().data()), cues);
     hear_steps(game, cues);
     if (!game.ride().on()) hear_vehicles(game, dt, cues);
     if (game.ride().begins()) cues.push_back({"ride", {}, 1});
@@ -106,6 +110,7 @@ void SoundDirector::remember(const Game& game) {
     bounces_ = game.grenades().bounces();
     wounds_ = game.health().wounds();
     down_ = game.health().down();
+    if (game.match()) left_ = game.match()->left();
     if (!game.mission()) return;
     const Mission& mission = *game.mission();
     for (const Hacker& hacker : mission.hackers()) {
@@ -137,6 +142,10 @@ void SoundDirector::hear_shot(const Game& game, std::vector<SoundCue>& cues) con
                 cues.push_back({hacker.alive() ? "hit" : "down", hacker.body.feet() + Vec3{0, 1, 0}});
                 return;
             }
+    if (const auto body = hit(HitKind::Hacker); game.match() && body != game.hits().end()) {
+        cues.push_back({axe ? "axe_hit" : "hit", body->place, 1});
+        return;
+    }
     if (const auto metal = hit(HitKind::Metal); metal != game.hits().end())
         cues.push_back({"metal", metal->place, 0.8f});
     else if (!game.hits().empty() && game.hits().back().kind != HitKind::Glass)
@@ -170,7 +179,7 @@ void SoundDirector::hear_gunfire(const Game& game, std::vector<SoundCue>& cues) 
         if (heard.insert(shot.hacker).second) cues.push_back({Arsenal::spec(shot.weapon).sound, shot.from, shot.weapon == WeaponKind::MachineGun ? 0.7f : 1});
     if (!game.stray().empty()) cues.push_back({game.stray().front().kind == HitKind::Glass ? "glass" : "wall", game.stray().front().place, 0.7f});
     if (game.health().wounds() > wounds_) cues.push_back({"wound", {}, 0.9f});
-    if (game.health().down() && !down_) cues.push_back({"lost", {}, 0.6f});
+    if (game.health().down() && !down_ && !game.match()) cues.push_back({"lost", {}, 0.6f});
 }
 
 void SoundDirector::hear_grenades(const Game& game, std::vector<SoundCue>& cues) const {
@@ -243,7 +252,10 @@ void SoundDirector::hear_others(const Game& game, float dt, std::vector<SoundCue
         if (!is_new) {
             if (player.shots() > last.shots && arsenal.spec().reach == 0) cues.push_back({arsenal.spec().sound, chest, arsenal.kind() == WeaponKind::MachineGun ? 0.7f : 1});
             if (arsenal.swings() > last.swings) cues.push_back({arsenal.spec().sound, chest, 0.8f});
-            if (player.health().wounds() > last.wounds) cues.push_back({"scream_player", chest, 0.9f});
+            if (player.down() && !last.down) {
+                cues.push_back({"gore", chest, 1});
+                cues.push_back({"scream_death", chest, 1});
+            } else if (player.health().wounds() > last.wounds) cues.push_back({"scream_player", chest, 0.9f});
             if (player.on_ground()) last.stride += std::hypot(feet.x - last.feet.x, feet.z - last.feet.z);
             if (last.stride > kPlayerStride) {
                 last.stride = 0;
@@ -251,7 +263,7 @@ void SoundDirector::hear_others(const Game& game, float dt, std::vector<SoundCue
                 if (std::sqrt(dot(way, way)) < kStepsHeard) cues.push_back({game.flood().wet(feet, game.elapsed()) ? "splash" : "step", feet, 0.35f});
             }
         }
-        last = {player.shots(), arsenal.swings(), player.health().wounds(), last.stride, feet};
+        last = {player.shots(), arsenal.swings(), player.health().wounds(), last.stride, feet, player.down()};
         if (player.arrival().helicopter_here() && !game.arrival().helicopter_here() && !rotor) {
             rotor = true;
             rotor_ -= dt;
@@ -267,6 +279,11 @@ void SoundDirector::hear_others(const Game& game, float dt, std::vector<SoundCue
         if (!heard.insert(hit.kind).second) continue;
         cues.push_back({hit.kind == HitKind::Glass ? "glass" : hit.kind == HitKind::Metal ? "metal" : hit.kind == HitKind::Hacker ? "hit" : "wall", hit.place, 0.8f});
     }
+}
+
+void SoundDirector::hear_match(const Deathmatch& match, int me, std::vector<SoundCue>& cues) const {
+    if (left_ > kLastMinute && match.left() <= kLastMinute) cues.push_back({"alarm", {}, 0.4f});
+    if (left_ > 0 && match.over()) cues.push_back({match.winner() == me ? "won" : "lost", {}, 0.6f});
 }
 
 void SoundDirector::hear_steps(const Game& game, std::vector<SoundCue>& cues) {

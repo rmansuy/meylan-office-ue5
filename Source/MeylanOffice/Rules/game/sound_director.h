@@ -42,6 +42,7 @@ private:
     void hear_gunfire(const Game& game, std::vector<SoundCue>& cues) const;  // of the hackers
     void hear_pain(const Game& game, float dt, std::vector<SoundCue>& cues);  // of the hackers and of the player
     void hear_others(const Game& game, float dt, std::vector<SoundCue>& cues);  // the other players, and what their shots hit
+    void hear_match(const Deathmatch& match, int me, std::vector<SoundCue>& cues) const;
     void hear_steps(const Game& game, std::vector<SoundCue>& cues);
     void hear_water(const Game& game, float dt, bool talking, std::vector<SoundCue>& cues);
     void hear_vehicles(const Game& game, float dt, std::vector<SoundCue>& cues);
@@ -52,6 +53,7 @@ private:
         int shots = 0, swings = 0, wounds = 0;
         float stride = 0;
         Vec3 feet;
+        bool down = false;
     };
     std::map<std::size_t, Other> others_;
 
@@ -73,6 +75,7 @@ private:
     std::set<int> aiming_;       // the numbers of the hackers who aim
     int wounds_ = 0;             // of the player
     bool down_ = false;
+    float left_ = Deathmatch::kLasts;  // of a deathmatch
     int wave_ = 0;
     int hackers_left_ = 0;
     bool kidnapped_ = false;

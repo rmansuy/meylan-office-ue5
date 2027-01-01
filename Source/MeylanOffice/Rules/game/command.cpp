@@ -6,6 +6,7 @@
 
 void Command::sync(Archive& data) {
     data.sync(seconds);
+    data.sync(seen);
     data.sync(controls.strafe);
     data.sync(controls.advance);
     data.sync(controls.turn);
@@ -27,12 +28,12 @@ void Command::sync(Archive& data) {
     controls.next_weapon = std::clamp(controls.next_weapon, -1, 1);
 }
 
-std::vector<Command> Command::split(const Controls& controls, float seconds) {
-    std::vector<Command> all{{controls, std::min(seconds, kLongest)}};
+std::vector<Command> Command::split(const Controls& controls, float seconds, float seen) {
+    std::vector<Command> all{{controls, std::min(seconds, kLongest), seen}};
     Controls then = controls;
     then.turn = then.look_up = 0;
     then.grenade = then.restart = false;
     then.next_weapon = 0;
-    for (float left = seconds - kLongest; left > 0; left -= kLongest) all.push_back({then, std::min(left, kLongest)});
+    for (float left = seconds - kLongest; left > 0; left -= kLongest) all.push_back({then, std::min(left, kLongest), seen});
     return all;
 }

@@ -39,5 +39,9 @@ private:
 	void DrawWeapon(const Arsenal& Weapons);  // what is in the hands, and what is left in it
 	void DrawGrenades(const Grenades& Now);
 	void DrawPlayers(const Game& Now);  // where the other ones are
+	void DrawMatch(const Game& Now, const Deathmatch& Match);  // everyone against everyone
+	void DrawKills(const Deathmatch& Match, int32 Me);
+	void DrawScores(const Deathmatch& Match, int32 Me, float Top);  // of everyone, the best first
+	void DrawPlayed(const Game& Now);  // what the player has: weapon, health...
 	void DrawMessages(const Game& Now, const Mission& Story);
 };

@@ -12,9 +12,10 @@ struct Command {
 
     Controls controls;
     float seconds = 0;
+    float seen = -1;  // when, in the game, what the player sees on their screen was true; less than 0: now
 
     // A long frame, in several short ones: what is done once is only in the first one.
-    static std::vector<Command> split(const Controls& controls, float seconds);
+    static std::vector<Command> split(const Controls& controls, float seconds, float seen = -1);
 
     void sync(Archive& data);  // with reasonable values once it is read; not to start the game again
 };
