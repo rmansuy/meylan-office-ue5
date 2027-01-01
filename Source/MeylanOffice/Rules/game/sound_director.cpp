@@ -176,8 +176,8 @@ void SoundDirector::hear_grenades(const Game& game, std::vector<SoundCue>& cues)
     if (grenades.thrown() > thrown_) cues.push_back({"axe", {}, 0.7f});  // the arm
     if (grenades.bounces() > bounces_ && !grenades.flying().empty()) cues.push_back({"bounce", grenades.flying().back().place, 0.7f});
     if (game.pickups().taken() > taken_) cues.push_back({sound_of(*game.pickups().news()), {}, 0.7f});
-    for (const Vec3& place : grenades.blasts()) cues.push_back({"blast", place, 1});
-    if (grenades.blasts().empty()) return;
+    for (const Vec3& place : game.blasts()) cues.push_back({"blast", place, 1});
+    if (game.blasts().empty()) return;
     for (const Hit& hit : game.hits())
         if (hit.kind == HitKind::Glass) return cues.push_back({"glass", hit.place, 1});
 }

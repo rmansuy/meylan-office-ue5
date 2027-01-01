@@ -44,7 +44,8 @@ The main classes of `game`:
 
 | Class | What it does |
 | --- | --- |
-| `Game` | The player: moves, collides, shoots, throws, is hurt. Owns all the rest. `update(Controls, seconds)` runs one frame |
+| `Game` | The world: up to eight players, what they do to the building and to the hackers, and all the rest. `play(controls of each player, seconds)` runs one frame; `update(Controls, seconds)` does it for the one who plays on this computer |
+| `Player` | Somebody who plays: where they are, how they move and collide, their health, weapons and grenades |
 | `Mission` | The story: the waves, the hackers, Lolo, the truck, who wins |
 | `Level` | The map once it is read: walls, furniture, places, what can break |
 | `NavGrid`, `Route` | Where somebody can walk, and the way to a place |
@@ -145,7 +146,7 @@ files of the sports car and of the mannequin seem to be (0.5 MB). There is no wo
 | What | Why | Size |
 | --- | --- | --- |
 | `Mission` (624 lines) | It has the waves, what the hackers know, and how they think. The way they think should be a class of its own, before the multiplayer and before any new kind of hacker | Large |
-| One player only | `Game` is the player and the world at once: one `feet_`, one `Arsenal`, one `Health`. The multiplayer needs a `Player` class, and a world that has several | Large |
+| One player on the screen | The rules have several players (`Game::join`), but the sounds and the stage only show the one who plays on this computer (`Game::me`): the others are not seen nor heard yet | Large |
 | `Level::build` (95 lines) | One function reads every class of entity. One small function for each would be easier to read | Small |
 | `Debris::break_fragile` (96 lines) | The pieces of each thing are numbers in the code. They could be a table | Small |
 | `StageTests.cpp` (704 lines) | One file for 18 tests. One file for each, as for the rules | Small |

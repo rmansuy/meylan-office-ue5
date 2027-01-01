@@ -228,7 +228,7 @@ void AMissionActor::ShowAxes()
 		Parts.insert(Parts.end(), Waiting.parts().begin(), Waiting.parts().end());
 	};
 	const Level& Place = Rules->level();
-	Add(AxeModel::Owner::Player, Place.axe, Rules->arsenal().has(WeaponKind::Axe));
+	Add(AxeModel::Owner::Player, Place.axe, Rules->axe_taken());
 	Add(AxeModel::Owner::Lolo, Place.lolo_axe, Rules->mission() && Rules->mission()->lolo().has_axe());
 	Axes->Show(Parts);
 }

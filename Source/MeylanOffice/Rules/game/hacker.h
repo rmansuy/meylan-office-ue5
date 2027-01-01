@@ -31,7 +31,9 @@ struct Hacker {
     float look_time = 0;  // how long it lasts
     float facing = 0;     // where they looked before
 
-    // Against the player.
+    // Against the players.
+    int against = -1;     // the number of the one they fight; -1: nobody
+    float choosing = 0;   // seconds before they may choose another one
     enum class Tactic { None, ToCover, Covered, Peeking };
     Tactic tactic = Tactic::None;
     std::vector<int> path;     // to the cover, then out of it
