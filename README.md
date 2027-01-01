@@ -23,6 +23,7 @@ and try to carry Lolo away. You jump from a helicopter to stop them: beat the fo
 | R | Reload; play again at the end |
 | 1, 2, 3 or the wheel | Change the weapon |
 | 4 | The secret weapon, once it is found |
+| G | Throw a grenade |
 | Escape or P | Pause and options |
 | Backspace | Start again at any time |
 | Cmd+Q on a Mac, Alt+F4 on Windows | Quit, as QUIT in the menu does |
@@ -45,6 +46,9 @@ The game begins with a menu. Its options are kept for the next time:
 | Axe | no need | never | 100, 200 in the head, up to 2.2 m |
 
 They are described in `Source/MeylanOffice/Rules/game/arsenal.cpp`.
+
+There are three grenades for each wave (`grenades.cpp`). They bounce, go through the windows, and blow up after 2.2 s: 320 up to 2 m,
+then less and less until 7 m, for whoever no wall protects. The player too, 80 at most: throw them far. They never hurt Lolo.
 
 The axe is a secret: it is hidden somewhere in the building, and key 4 only works once it is found. Lolo has another one near the desk,
 takes it when the hackers come, and hits with it (35) instead of punching (8). Both are `axe` entities of the map, with `owner` `lolo` for the second.

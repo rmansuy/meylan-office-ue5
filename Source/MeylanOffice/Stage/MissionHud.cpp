@@ -58,6 +58,7 @@ void AMissionHud::DrawHUD()
 	if (!Now->won() && !Now->lost())
 	{
 		DrawWeapon(Now->arsenal());
+		DrawGrenades(Now->grenades());
 		DrawHealth(Now->health());
 	}
 	DrawMessages(*Now, *Story);
@@ -133,6 +134,13 @@ void AMissionHud::DrawWeapon(const Arsenal& Weapons)
 		DrawLine(TEXT("RELOADING"), -0.21f, 0.032f, White);
 	}
 	else if (bEmpty && !Spec.pump) DrawLine(TEXT("PRESS R TO RELOAD"), -0.18f, 0.042f, Red);
+}
+
+void AMissionHud::DrawGrenades(const Grenades& Now)
+{
+	const double Half = Canvas->ClipY / 2, X = Canvas->ClipX - Half * 0.32;
+	const int32 Left = Now.left();
+	DrawTextAt(FString::Printf(TEXT("G   GRENADES  %d"), Left), FVector2D(X, Half * 1.56), 0.035f, Left == 0 ? FLinearColor(0.35f, 0.35f, 0.35f) : Left == 1 ? Orange : White);
 }
 
 void AMissionHud::DrawWords(const FString& Words)

@@ -55,7 +55,6 @@ void Blood::follow(const Game& game, float dt) {
     for (Stain& stain : stains_) stain.age += dt;
     if (!game.mission()) return;
 
-    const auto shot = std::find_if(game.hits().begin(), game.hits().end(), [](const Hit& hit) { return hit.kind == HitKind::Hacker; });
     std::map<int, int> now;
     for (const Hacker& hacker : game.mission()->hackers()) {
         now[hacker.number] = hacker.health;
@@ -63,6 +62,10 @@ void Blood::follow(const Game& game, float dt) {
         const int lost = (before == health_.end() ? hacker.spec().health : before->second) - hacker.health;
         if (lost <= 0) continue;
         const Vec3 feet = hacker.body.feet();
+        auto shot = game.hits().end();  // the closest one: a grenade hurts several of them
+        const auto away = [&](const Hit& hit) { const Vec3 way = hit.place - feet; return way.x * way.x + way.z * way.z; };
+        for (auto hit = game.hits().begin(); hit != game.hits().end(); ++hit)
+            if (hit->kind == HitKind::Hacker && (shot == game.hits().end() || away(*hit) < away(*shot))) shot = hit;
         const float size = hacker.spec().size;
         Vec3 way = shot != game.hits().end() ? shot->direction : feet - game.mission()->lolo().body().feet();  // or a blow of Lolo
         way = normalize(way + Vec3{0, 0.001f, 0});

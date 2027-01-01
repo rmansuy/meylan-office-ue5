@@ -18,16 +18,18 @@ constexpr float kBarrel = 0.6f;       // from the one who shoots to the end of t
 constexpr Vec3 kBrass{0.86f, 0.62f, 0.24f};
 constexpr Vec3 kRedPlastic{0.62f, 0.05f, 0.04f};
 constexpr Vec3 kSmoke{0.62f, 0.62f, 0.62f};
+constexpr Vec3 kFire{1.0f, 0.36f, 0.07f};
+constexpr Vec3 kSoot{0.10f, 0.09f, 0.08f};
 constexpr Vec3 kGlass{0.70f, 0.86f, 0.90f};
 
-bool falls(Debris::Look look) { return look != Debris::Look::Puff && look != Debris::Look::Tracer; }
+bool falls(Debris::Look look) { return look != Debris::Look::Puff && look != Debris::Look::Fire && look != Debris::Look::Tracer; }
 
 }  // namespace
 
 float Debris::Piece::shown() const { return std::clamp((1 - age / life) / kEnd, 0.0f, 1.0f); }
 
 Vec3 Debris::Piece::drawn() const {
-    if (look == Look::Puff) return size * (1 + 2.5f * std::sqrt(age / life));
+    if (look == Look::Puff || look == Look::Fire) return size * (1 + 2.5f * std::sqrt(age / life));
     if (look == Look::Tracer) return size;
     return size * shown();
 }
@@ -75,6 +77,7 @@ void Debris::follow(const Game& game, float dt) {
     for (const Hit& hit : game.hits()) add_hit(game, hit, amount);
     for (const Hit& hit : game.stray()) add_hit(game, hit, 0.6f);
     for (const Gunshot& shot : game.gunfire()) add_tracer(shot);
+    for (const Vec3& place : game.grenades().blasts()) blow_up(game, place);
     if (pieces_.size() > kMost) pieces_.erase(pieces_.begin(), pieces_.end() - kMost);
 }
 
@@ -83,7 +86,7 @@ void Debris::move(float dt) {
         piece.age += dt;
         if (piece.still) continue;
         if (!falls(piece.look)) {
-            if (piece.look == Look::Puff) piece.speed = piece.speed * std::exp(-2.5f * dt);
+            if (piece.look != Look::Tracer) piece.speed = piece.speed * std::exp(-2.5f * dt);
             piece.place = piece.place + piece.speed * dt;
             continue;
         }
@@ -190,6 +193,8 @@ void Debris::bleed(const Game& game, const Hit& hit, float amount) {
 
     for (const Hacker& hacker : game.mission()->hackers()) {
         if (hacker.alive() || hacker.hurt < 1) continue;
+        const Vec3 aside = hacker.body.feet() - hit.place;
+        if (std::hypot(aside.x, aside.z) > 1) continue;  // another one, killed by the same grenade
         const Vec3 neck = hacker.body.feet() + Vec3{0, 1.5f * hacker.spec().size, 0};
         for (int i = times(hacker.headless ? 34 : 14); i > 0; --i) {
             Piece piece{Look::Flesh, hacker.headless ? neck : hit.place, {}, {}};
@@ -204,6 +209,29 @@ void Debris::bleed(const Game& game, const Hit& hit, float amount) {
         if (hacker.headless)
             for (int i = times(60); i > 0; --i) drop(neck, anywhere() * dice_.between(0.1f, 1.1f) + Vec3{0, dice_.between(1.0f, 4.5f), 0});
         break;
+    }
+}
+
+// A ball of fire, then black smoke that stays; pieces that burn all around.
+void Debris::blow_up(const Game& game, Vec3 place) {
+    const Vec3 from = place + Vec3{0, 0.2f, 0};
+    for (int i = 0; i < 26; ++i) {
+        const Vec3 way = around({0, 1, 0});
+        smoke(from + way * 0.3f, way * dice_.between(1.0f, 7), kFire * dice_.between(0.5f, 1.5f), 0.65f, 0.5f);
+        pieces_.back().look = Look::Fire;
+    }
+    for (int i = 0; i < 34; ++i) {
+        const Vec3 way = around({0, 1, 0});
+        smoke(from + way * 0.4f, way * dice_.between(0.8f, 5) + Vec3{0, 1, 0}, kSoot * dice_.between(0.4f, 1.3f), 0.95f, 3.5f);
+    }
+    for (int i = 0; i < 70; ++i) {
+        Piece piece{i % 2 ? Look::Spark : Look::Chip, from, around({0, 1, 0}) * dice_.between(3, 13), {}};
+        piece.spin = dice_.between(-20, 20);
+        const float side = dice_.between(0.008f, 0.035f);
+        piece.size = i % 2 ? Vec3{0.010f, dice_.between(0.05f, 0.16f), 0.010f} : Vec3{side, side * 0.6f, side * 1.4f};
+        piece.color = i % 2 ? Vec3{1, dice_.between(0.35f, 0.7f), 0.15f} : kSoot * dice_.between(0.8f, 2);
+        piece.life = i % 2 ? dice_.between(0.3f, 1.0f) : dice_.between(2, 6);
+        add(game, piece);
     }
 }
 

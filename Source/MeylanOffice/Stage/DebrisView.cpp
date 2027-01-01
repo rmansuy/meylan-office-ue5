@@ -45,6 +45,7 @@ void UDebrisView::Make(USurfaceLibrary& Surfaces)
 		case Debris::Look::Case:
 		case Debris::Look::Shell: Kinds.Add(AddKind(Cylinder, Surfaces.Find(Plain, true))); break;
 		case Debris::Look::Puff: Kinds.Add(AddKind(Plane, Load(TEXT("/Game/Materials/M_Puff.M_Puff")))); break;
+		case Debris::Look::Fire: Kinds.Add(AddKind(Plane, Load(TEXT("/Game/Materials/M_Fire.M_Fire")))); break;
 		default: Kinds.Add(AddKind(Block, Surfaces.Find(Plain, true)));
 		}
 	MarkMeshes = AddKind(Plane, Load(TEXT("/Game/Materials/M_Mark.M_Mark")));
@@ -79,11 +80,12 @@ void UDebrisView::Show(const Debris& Flying, const std::vector<Hit>& Marks, Vec3
 		FGroup& Group = Groups[static_cast<int32>(Piece.look)];
 		FTransform Place = FUnits::Transform(Piece.turned());
 		Group.Data.Append({Piece.color.x, Piece.color.y, Piece.color.z});
-		if (Piece.look == Debris::Look::Puff)
+		const bool bFire = Piece.look == Debris::Look::Fire;
+		if (Piece.look == Debris::Look::Puff || bFire)
 		{
 			const FQuat Facing = FRotationMatrix::MakeFromZ(From - Place.GetLocation()).ToQuat();
 			Place.SetRotation(Facing * FQuat(FVector::UpVector, Piece.angle));
-			const float Young = FMath::Clamp(Piece.age * 12, 0.0f, 1.0f), Left = 1 - Piece.age / Piece.life;
+			const float Young = bFire ? 1 : FMath::Clamp(Piece.age * 12, 0.0f, 1.0f), Left = 1 - Piece.age / Piece.life;
 			Group.Data.Append({Young * Left * Left, Piece.angle, 0});
 		}
 		else

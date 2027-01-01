@@ -12,6 +12,7 @@
 #include "game/dice.h"
 #include "game/difficulty.h"
 #include "game/flood.h"
+#include "game/grenades.h"
 #include "game/gunshot.h"
 #include "game/health.h"
 #include "game/hit.h"
@@ -29,6 +30,7 @@ struct Controls {
     bool run = false;
     bool shoot = false;
     bool reload = false;
+    bool grenade = false;  // throws one
     std::optional<WeaponKind> take;
     int next_weapon = 0;  // +1 or -1: the one after, or before
     bool restart = false;
@@ -55,6 +57,7 @@ public:
     const std::vector<Box>& solids() const { return solids_; }    // without them
     Vec3 feet() const { return feet_; }
     bool on_ground() const { return on_ground_; }
+    const Grenades& grenades() const { return grenades_; }
     const Arsenal& arsenal() const { return arsenal_; }
     bool just_found_axe() const { return news_ > 0; }  // for a few seconds
     int shots() const { return shots_; }  // and blows of the axe
@@ -77,6 +80,9 @@ private:
     void strike();  // with the axe
     void look_for_axe();
     void be_shot(Gunshot& shot);
+    void update_grenades(bool toss, Vec3 carried, float dt);
+    void blow_up(Vec3 place);
+    bool open_between(Vec3 from, Vec3 to) const;  // no wall, no truck
 
     // What stops a bullet: the truck, or a block of solids_.
     struct Wall {
@@ -104,6 +110,8 @@ private:
     float pitch_ = 0;
     float fall_speed_ = 0;  // vertical speed, positive upwards
     Arsenal arsenal_;
+    Grenades grenades_;
+    float shaken_ = 0;  // the eyes, by a grenade: 1, then down to 0
     Dice dice_;  // where the pellets go
     int shots_ = 0;
     float news_ = 0;  // seconds to say that the axe is found

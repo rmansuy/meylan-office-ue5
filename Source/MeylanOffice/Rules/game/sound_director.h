@@ -36,6 +36,7 @@ private:
     void remember(const Game& game);
     void hear_shot(const Game& game, std::vector<SoundCue>& cues) const;
     void hear_cases(const Game& game, float dt, std::vector<SoundCue>& cues);
+    void hear_grenades(const Game& game, std::vector<SoundCue>& cues) const;
     void hear_weapon(const Arsenal& arsenal, std::vector<SoundCue>& cues) const;
     void hear_gunfire(const Game& game, std::vector<SoundCue>& cues) const;  // of the hackers
     void hear_pain(const Game& game, float dt, std::vector<SoundCue>& cues);  // of the hackers and of the player
@@ -50,6 +51,7 @@ private:
     int shots_ = 0;
     int clicks_ = 0;
     int reloads_ = 0;
+    int thrown_ = 0, bounces_ = 0;  // grenades
     WeaponKind weapon_ = WeaponKind::Pistol;
     float spin_ = 0;
     bool faster_ = false;  // the barrels of the machine gun, one frame before

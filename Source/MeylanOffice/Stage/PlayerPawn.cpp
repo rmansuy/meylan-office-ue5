@@ -40,6 +40,7 @@ Controls APlayerPawn::ReadControls(bool bOver) const
 	Wanted.run = Down({EKeys::LeftShift, EKeys::RightShift}) > 0;
 	Wanted.shoot = Down({EKeys::LeftMouseButton}) > 0;
 	Wanted.reload = !bOver && Down({EKeys::R}) > 0;
+	Wanted.grenade = !bOver && Player->WasInputKeyJustPressed(EKeys::G);
 	Wanted.restart = bOver && Player->WasInputKeyJustPressed(EKeys::R);
 	if (Player->WasInputKeyJustPressed(EKeys::BackSpace)) Wanted.restart = true;
 	// The digits of a QWERTY keyboard, then the same keys of an AZERTY one.

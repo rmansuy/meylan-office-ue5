@@ -34,6 +34,9 @@ public:
     // A shot, stopped by a wall at max_distance. Returns the distance to the hacker it hits, if any.
     std::optional<float> shoot(Vec3 origin, Vec3 direction, float max_distance, const Damage& damage);
 
+    // The hacker with this number, by something else than a bullet.
+    void hurt(int number, int damage, bool headless);
+
     void hear_shot(Vec3 from);  // of the player: the ones close enough come and see
 
     const std::vector<Gunshot>& gunshots() const { return gunshots_; }  // of the hackers, since the last update
@@ -56,6 +59,7 @@ private:
     bool sees_lolo(const Hacker& hacker) const;
     bool sees(const Hacker& hacker, Vec3 place, float far) const;
     bool aim_at(Vec3 player, Hacker& hacker, float dt);  // false: they have better to do
+    void wound(Hacker& hacker, int damage, bool headless);
     void pull_trigger(Hacker& hacker);
     void notice_player(Vec3 place);
     void take_cover(Hacker& hacker);

@@ -556,20 +556,29 @@ std::optional<float> Mission::shoot(Vec3 origin, Vec3 direction, float max_dista
         }
     }
     if (!hit) return std::nullopt;
-    hit->hurt = 1;
-    if (hit->kind != HackerKind::Boss) hit->aiming = 0;  // they must aim again
-    const int taken = damage.at(nearest, in_head);
-    hit->health = std::max(0, hit->health - taken);
-    hit->headless = !hit->alive() && in_head && damage.severs;
-    if (hit->carries_lolo) hit->shaken += taken;
-    if (hit->carries_lolo && (!hit->alive() || hit->shaken >= hit->spec().grip)) {
-        hit->carries_lolo = false;  // Lolo is where the kidnapper was
-        hit->grabbing = 0;
-        hit->stunned = kDropped;
-    }
-    if (!hit->alive() || !player_) return nearest;
-    notice_player(*player_);
-    hit->ready = std::min(hit->ready, kFireBack);
-    if (hit->tactic == Hacker::Tactic::None && dice_.chance(hit->spec().careful)) take_cover(*hit);
+    wound(*hit, damage.at(nearest, in_head), in_head && damage.severs);
     return nearest;
+}
+
+void Mission::hurt(int number, int damage, bool headless) {
+    if (state_ != State::Playing) return;
+    const auto found = std::find_if(hackers_.begin(), hackers_.end(), [&](const Hacker& hacker) { return hacker.number == number; });
+    if (found != hackers_.end() && found->alive()) wound(*found, damage, headless);
+}
+
+void Mission::wound(Hacker& hacker, int damage, bool headless) {
+    hacker.hurt = 1;
+    if (hacker.kind != HackerKind::Boss) hacker.aiming = 0;  // they must aim again
+    hacker.health = std::max(0, hacker.health - damage);
+    hacker.headless = !hacker.alive() && headless;
+    if (hacker.carries_lolo) hacker.shaken += damage;
+    if (hacker.carries_lolo && (!hacker.alive() || hacker.shaken >= hacker.spec().grip)) {
+        hacker.carries_lolo = false;  // Lolo is where the kidnapper was
+        hacker.grabbing = 0;
+        hacker.stunned = kDropped;
+    }
+    if (!hacker.alive() || !player_) return;
+    notice_player(*player_);
+    hacker.ready = std::min(hacker.ready, kFireBack);
+    if (hacker.tactic == Hacker::Tactic::None && dice_.chance(hacker.spec().careful)) take_cover(hacker);
 }
