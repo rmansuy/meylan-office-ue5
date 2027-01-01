@@ -15,6 +15,7 @@
 #include "Stage/OfficeActor.h"
 #include "Stage/PartsView.h"
 #include "Stage/PlayerPawn.h"
+#include "Stage/MusicBox.h"
 #include "Stage/SoundBox.h"
 #include "Stage/SurfaceLibrary.h"
 #include "Stage/Units.h"
@@ -56,6 +57,7 @@ void AMissionActor::BeginPlay()
 	try
 	{
 		Sounds = NewObject<USoundBox>(this);
+		Music = NewObject<UMusicBox>(this);
 		Sounds->LoadWords(FPaths::ProjectContentDir() / TEXT("Data/voices.txt"));
 		Rules = std::make_unique<Game>(Office->GetLevel(), FScreenTour().IsOn() ? 1 : FPlatformTime::Cycles());
 	}
@@ -97,6 +99,7 @@ void AMissionActor::RunMenu(APlayerController& Player, float Seconds)
 		Spilt = {};
 		Flying = {};
 		Sounds->StopVoices();
+		Music->Stop();
 		TitleTime = 0;
 	}
 	// The first screen moves; the pause stops everything, the sounds included.
@@ -209,6 +212,9 @@ void AMissionActor::PlaySounds(float Seconds)
 	if (Tour.IsFrozen()) return;
 	Sounds->Listen(*Rules);
 	for (const SoundCue& Cue : Director.listen(*Rules, Seconds, Sounds->IsTalking())) Sounds->Play(Cue);
+	const MusicDirector::Mood Mood = Conductor.follow(*Rules, Seconds);
+	const float OfMusic = static_cast<float>(Desk ? Desk->GetMenu().settings().music : Settings().music) / Settings::kLoudest;
+	Music->Play(Mood, Conductor.fights(), Sounds->IsTalking(), OfMusic, Seconds);
 	if (!Rules->mission()) return;
 	Sounds->MoveLolo(SoundDirector::mouth(*Rules->mission()));
 	const Hacker* Boss = Rules->mission()->boss();

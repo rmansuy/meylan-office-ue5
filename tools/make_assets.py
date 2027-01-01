@@ -25,6 +25,7 @@ def import_all():
                 texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
             unreal.EditorAssetLibrary.save_loaded_asset(texture)
     import_files(os.path.join(IMPORT, "sounds"), "/Game/Sounds")
+    import_files(os.path.join(IMPORT, "music"), "/Game/Music")
 
 
 def make_materials():

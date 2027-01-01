@@ -12,4 +12,4 @@ rm -rf "$project/Saved/Share/Mac"
 mkdir -p "$project/Saved/Share/Mac/Licences"
 # Its name is MeylanOffice-Mac-Shipping, or only MeylanOffice for Development.
 cp -R "$project/Saved/StagedBuilds/Mac/"MeylanOffice*.app "$project/Saved/Share/Mac/MeylanOffice.app"
-for from in furniture trees people sounds; do cp "$project/Import/$from/LICENSE.txt" "$project/Saved/Share/Mac/Licences/$from.txt"; done
+for from in furniture trees people sounds music; do cp "$project/Import/$from/LICENSE.txt" "$project/Saved/Share/Mac/Licences/$from.txt"; done

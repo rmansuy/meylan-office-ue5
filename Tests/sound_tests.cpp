@@ -1,12 +1,15 @@
 // Sounds and voices.
 
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <map>
 #include <string>
 
 #include "game/acoustics.h"
 #include "game/game.h"
+#include "game/music_director.h"
 #include "game/sound_director.h"
 #include "game/voice_lines.h"
 #include "support.h"
@@ -146,6 +149,58 @@ void walls_change_the_sounds() {
     CHECK((SoundCue{"alarm", {}}.signal() && !SoundCue{"shot", {}}.signal()));
 }
 
+// The music comes with the fight, lasts a little after it, and stays with the boss.
+void music_follows_the_fight() {
+    using Mood = MusicDirector::Mood;
+    constexpr float kFrame = 1.0f / 30;
+    Game game(meylan());
+    MusicDirector music;
+    std::map<Mood, float> seconds;
+    int changes = 0;
+    Controls shoot;
+    shoot.shoot = true;
+    game.update(shoot, kFrame);
+    CHECK(music.follow(game, kFrame) == Mood::Calm);  // nobody is there yet
+    bool kidnapped = false;
+    for (float t = 0; t < 400 && game.mission()->state() == Mission::State::Playing; t += kFrame) {
+        game.update({}, kFrame);
+        for (const Hacker& hacker : game.mission()->hackers())  // one wave after the other, but not at once
+            if (hacker.alive() && hacker.kind != HackerKind::Boss && std::fmod(t, 25.0f) < kFrame)
+                const_cast<Mission*>(game.mission())->shoot(hacker.body.feet() + Vec3{0, 1, 1}, {0, 0, -1}, 2, {999, 999});
+        const Mood before = music.mood(), now = music.follow(game, kFrame);
+        seconds[now] += kFrame;
+        if (now != before) ++changes;
+        if (game.mission()->state() != Mission::State::Playing || game.health().down()) CHECK(now == Mood::Calm);
+        else if (game.mission()->boss()) CHECK(now == Mood::Boss);
+        else if (game.mission()->kidnapper()) CHECK(now == Mood::Fight), kidnapped = true;
+        if (game.health().down()) break;
+    }
+    CHECK(kidnapped || seconds[Mood::Fight] > 0);
+    CHECK(music.fights() > 0 && seconds[Mood::Calm] > 5);
+    std::printf("Music: %.0f s calm, %.0f s of fight, %.0f s with the boss, %d changes\n", seconds[Mood::Calm], seconds[Mood::Fight], seconds[Mood::Boss], changes);
+
+    // To the boss: all the others are down at once.
+    Game last(meylan());
+    MusicDirector loud;
+    float with_boss = 0;
+    for (float t = 0; t < 400 && last.mission()->state() == Mission::State::Playing && with_boss < 5; t += kFrame) {
+        last.update({}, kFrame);
+        for (const Hacker& hacker : last.mission()->hackers())
+            if (hacker.alive() && hacker.kind != HackerKind::Boss)
+                const_cast<Mission*>(last.mission())->shoot(hacker.body.feet() + Vec3{0, 1, 1}, {0, 0, -1}, 2, {999, 999});
+        const Mood now = loud.follow(last, kFrame);
+        if (last.health().down()) break;
+        CHECK((now == Mood::Boss) == (last.mission()->boss() != nullptr));
+        if (now == Mood::Boss) with_boss += kFrame;
+    }
+    CHECK(with_boss >= 5);
+
+    Controls again;
+    again.restart = true;
+    game.update(again, kFrame);
+    CHECK(music.follow(game, kFrame) == Mood::Calm && music.fights() == 0);
+}
+
 }  // namespace
 
 void sound_tests() {
@@ -153,4 +208,5 @@ void sound_tests() {
     boss_talks();
     voices_have_words();
     walls_change_the_sounds();
+    music_follows_the_fight();
 }

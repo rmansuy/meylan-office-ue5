@@ -147,7 +147,7 @@ void UMenuDesk::PlayMusic(float Seconds)
 	const bool bWanted = Shown.page() == Menu::Page::Title || (Shown.page() == Menu::Page::Options && Shown.opened_from() == Menu::Page::Title);
 	if (bWanted && !Music)
 	{
-		USoundWave* Sound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Sounds/music_1"));
+		USoundWave* Sound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Music/menu_1"));
 		if (!Sound) return;
 		Sound->bLooping = true;
 		Music = UGameplayStatics::SpawnSound2D(this, Sound, 1, 1, 0, nullptr, false, false);

@@ -18,6 +18,7 @@
 #include "Stage/DebrisView.h"
 #include "Stage/FurnitureLibrary.h"
 #include "Stage/HackerGunView.h"
+#include "Stage/MusicBox.h"
 #include "Stage/OutdoorLibrary.h"
 #include "Stage/OfficeActor.h"
 #include "Stage/PartsView.h"
@@ -56,6 +57,12 @@ bool FAssetsTest::RunTest(const FString&)
 	TestTrue(TEXT("there are sounds"), !Files.IsEmpty());
 	for (const FString& File : Files)
 		TestTrue(File + TEXT(" is imported"), FPackageName::DoesPackageExist(TEXT("/Game/Sounds/") + FPaths::GetBaseFilename(File)));
+	TestTrue(TEXT("the menu has its music"), FPackageName::DoesPackageExist(TEXT("/Game/Music/menu_1")));
+	TestTrue(TEXT("there is none when it is calm"), UMusicBox::Track(MusicDirector::Mood::Calm, 1).IsEmpty());
+	TestTrue(TEXT("nor the same one twice in a row"), UMusicBox::Track(MusicDirector::Mood::Fight, 1) != UMusicBox::Track(MusicDirector::Mood::Fight, 2));
+	for (int32 Fights = 0; Fights < 4; ++Fights)
+		for (const MusicDirector::Mood Mood : {MusicDirector::Mood::Fight, MusicDirector::Mood::Boss})
+			TestTrue(TEXT("each fight has its music"), FPackageName::DoesPackageExist(TEXT("/Game/Music/") + UMusicBox::Track(Mood, Fights)));
 	return true;
 }
 

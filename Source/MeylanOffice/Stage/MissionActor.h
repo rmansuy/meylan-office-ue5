@@ -8,6 +8,7 @@
 #include "game/blood.h"
 #include "game/debris.h"
 #include "game/game.h"
+#include "game/music_director.h"
 #include "game/sound_director.h"
 
 #include "MissionActor.generated.h"
@@ -18,6 +19,7 @@ class UCharacterView;
 class UDebrisView;
 class UFloodView;
 class UMenuDesk;
+class UMusicBox;
 class UPartsView;
 class USoundBox;
 
@@ -68,12 +70,15 @@ private:
 	TObjectPtr<UFloodView> Water;  // of the toilets
 	UPROPERTY(Transient)
 	TObjectPtr<USoundBox> Sounds;
+	UPROPERTY(Transient)
+	TObjectPtr<UMusicBox> Music;  // of the fights
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMenuDesk> Desk;  // none during a tour
 
 	std::unique_ptr<Game> Rules;
 	SoundDirector Director;
+	MusicDirector Conductor;
 	Debris Flying;
 	Blood Spilt;
 	FScreenTour Tour;
