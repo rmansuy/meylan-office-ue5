@@ -76,6 +76,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<URideView> Leaving;
 	UPROPERTY()
+	TObjectPtr<UPartsView> Birds;  // and the people under paragliders
+	UPROPERTY()
 	TObjectPtr<UBloodView> Stains;
 	UPROPERTY()
 	TObjectPtr<UFloodView> Water;  // of the toilets
@@ -95,5 +97,6 @@ private:
 	Daylight Day;
 	FScreenTour Tour;
 	Ride Shown;  // during a tour
+	float SkyTime = 0;
 	float TitleTime = 0;  // seconds since the first screen came
 };

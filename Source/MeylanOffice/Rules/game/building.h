@@ -25,6 +25,7 @@ public:
     Building(Vec3 base, Vec3 size, int front, Vec3 color, Style style);
 
     const std::vector<Box>& blocks() const { return blocks_; }
+    const std::vector<Box>& lit() const { return lit_; }  // the windows with a light behind, at night
     int floors() const { return floors_; }
 
 private:
@@ -60,4 +61,5 @@ private:
     float storey_, roof_;
     std::mt19937 dice_;
     std::vector<Box> blocks_;
+    std::vector<Box> lit_;
 };

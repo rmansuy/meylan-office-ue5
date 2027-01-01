@@ -1,14 +1,16 @@
-"""The furniture and the trees of Import, the car and the pistol of the templates of Unreal."""
+"""The furniture, the trees and the cars of Import, the car and the pistol of the templates of Unreal."""
 import os
 import shutil
 
 import unreal
 
 from assets.common import ASSETS, IMPORT, LIBRARY, fresh
-from assets.materials import make_flash, make_foliage_material, make_model_material
+from assets.materials import make_car_paint, make_flash, make_foliage_material, make_model_material
 
 
 LEAVES = {"fir": (0.62, 1.15, 0.6), "leafy": (0.85, 1.1, 0.75)}  # greener than their pictures
+# How bright the paint of each car is in its picture, where it is the brightest. The suv is black: it stays so.
+PAINTS = {"compact": 1.0, "coupe": 0.82, "hatchback": 1.0, "minivan": 0.114, "offroad": 0.025, "pickup": 0.136, "sedan": 0.354, "sport": 0.95, "suv": 1.0, "wagon": 0.354}
 
 
 def import_models(kind_of_models):
@@ -82,8 +84,9 @@ def import_model(file, target, name, materials, pipeline):
         pictures = materials.get(slot) or (list(materials.values())[0] if len(materials) == 1 else None)
         if not pictures:
             raise RuntimeError("%s: no picture for the material %s" % (name, slot))
+        painted = target.startswith("/Game/Cars/") and slot == "body"
         made = fresh("%s/MI_%s_%d" % (target, name, index), unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-        made.set_editor_property("parent", unreal.load_asset("/Game/Materials/" + ("M_Foliage" if "alpha" in pictures else "M_Model")))
+        made.set_editor_property("parent", unreal.load_asset("/Game/Materials/" + ("M_Foliage" if "alpha" in pictures else "M_CarPaint" if painted else "M_Model")))
         for parameter, texture in {"Color": pictures.get("color"), "Normal": pictures.get("normal"), "Alpha": pictures.get("alpha"),
                                    "Rough": pictures.get("look") or pictures.get("rough"),
                                    "Metal": pictures.get("look") or pictures.get("metal")}.items():
@@ -91,6 +94,8 @@ def import_model(file, target, name, materials, pipeline):
                 LIBRARY.set_material_instance_texture_parameter_value(made, parameter, texture)
         if "alpha" in pictures and folder in LEAVES:
             LIBRARY.set_material_instance_vector_parameter_value(made, "Tint", unreal.LinearColor(*LEAVES[folder]))
+        if painted:
+            LIBRARY.set_material_instance_scalar_parameter_value(made, "Bright", PAINTS[folder])
         LIBRARY.update_material_instance(made)
         unreal.EditorAssetLibrary.save_loaded_asset(made)
         mesh.set_material(index, made)
@@ -113,7 +118,10 @@ def import_trees():
 
 
 def import_vehicles():
-    """The car that comes with the templates of Unreal."""
+    """The cars of Import, and the one that comes with the templates of Unreal."""
+    make_model_material()
+    make_car_paint()
+    import_models("Cars")
     library = unreal.EditorAssetLibrary
     source = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.root_dir()), "Templates", "TemplateResources", "Standard", "Vehicles", "Content")
     target = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir()), "Vehicles")

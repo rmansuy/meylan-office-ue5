@@ -12,9 +12,11 @@
 #include <vector>
 
 #include "game/building.h"
+#include "game/daylight.h"
 #include "game/landscape.h"
 #include "game/map_loader.h"
 #include "game/materials.h"
+#include "looks/sky_life.h"
 #include "support.h"
 #include "tests.h"
 
@@ -313,6 +315,21 @@ void models_replace_blocks() {
     }
 }
 
+// Windows and street lamps for the night, and what flies around before.
+void evening_has_its_lights() {
+    const Level& level = meylan();
+    CHECK(level.street_lamps.size() == 13);
+    CHECK(level.night_lights.size() > 100 + level.street_lamps.size());
+    for (const Box& light : level.night_lights) CHECK(light.surface.glow == Glow::Lamp);
+    for (const Vec3& lamp : level.street_lamps) CHECK(lamp.y > 3.5f && lamp.y < 6);
+    for (float seconds : {0.0f, 50.0f, 400.0f}) {
+        const SkyLife life(seconds, 0);
+        CHECK(life.parts().size() == 2 * SkyLife::kBirds + SkyLife::kGliders);
+        for (const SkyLife::Part& part : life.parts()) CHECK(part.placement.m[13] > 12);  // above the roof
+    }
+    CHECK(SkyLife(50, Daylight::kDusk).parts().empty());
+}
+
 // The cars and the plants have finer models; their blocks still stop the player, without being drawn.
 void outdoors_have_models() {
     const Level& level = meylan();
@@ -390,5 +407,6 @@ void map_tests() {
     furniture_is_bevelled();
     models_replace_blocks();
     outdoors_have_models();
+    evening_has_its_lights();
     landscape_surrounds_the_place();
 }

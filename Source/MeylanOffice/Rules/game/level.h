@@ -50,6 +50,8 @@ public:
     std::vector<Box> scenery;  // only drawn: the decoration
     std::vector<Fragile> fragiles;     // what breaks, among the boxes, the scenery and the furniture
     std::vector<ModelPlace> outdoors;  // the cars and the plants that have a finer model: their blocks are hidden
+    std::vector<Box> night_lights;     // only at night: windows of the neighbours, street lamps
+    std::vector<Vec3> street_lamps;    // where their light comes from
     std::optional<Landscape> land;     // around all this, if the map has one
     std::vector<Label> labels;
     std::optional<Vec3> lolo;          // the one to protect, if the map tells this story

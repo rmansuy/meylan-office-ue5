@@ -67,6 +67,12 @@ Screens, lamps, chairs, desks, shelves, sofas, plants, toilets, mugs: bullets, t
 shots of the hackers. `fragile.cpp` says how strong each kind is, `wreckage.cpp` what is broken. What stood on a desk falls with
 it, a room without its lamps gets dark, and the ceiling comes down above a blast. All is new again in the next game.
 
+### Around the building
+
+The cars of the car park come from `OutdoorLibrary.cpp`: eleven kinds, in many colors. Birds and paragliders fly around
+until the evening (`sky_life.cpp`). When the night falls, the street lamps come on, and windows of the neighbours too. In the map, a
+`street_lamp` has an `origin`, an `angle` (where its arm looks) and a `height`.
+
 ### The night
 
 The game begins in the afternoon, and each wave comes later: the sun goes down, and the last wave fights at dusk, under
@@ -212,8 +218,10 @@ takes a picture of each view in `Saved/Tour` and writes how long it takes to dra
   [Zander Noriega](https://opengameart.org/users/zander-noriega), under the CC-BY 3.0 licence.
   The music of the end is "Serenade Guitar" by [Pro Sensory](https://opengameart.org/content/serenade-guitar), in the public domain (CC0).
 - `Import/furniture`, `Import/trees`: mostly from Poly Haven, in the public domain (CC0). The list is in their `LICENSE.txt`.
+- `Import/cars`: based on ["Generic passenger car pack"](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5)
+  by [Comrade1280](https://sketchfab.com/comrade1280), under the [CC-BY 4.0](http://creativecommons.org/licenses/by/4.0/) licence, with other colors.
 - `Content/Data/models`: from the Furniture Kit of Kenney, in the public domain (CC0).
-- `Content/Vehicles`, `Content/Weapons`: the car and the pistol that come with Unreal Engine, under the licence of Epic.
+- `Content/Vehicles`, `Content/Weapons`: a sports car and the pistol that come with Unreal Engine, under the licence of Epic.
 - `Import/people`: the bodies of Lolo and of the hackers, from the Microsoft Rocketbox library, under the MIT licence of their `LICENSE.txt`.
   Their pictures are smaller than the originals, and some were repainted: dark clothes, masks and gloves, a red jacket, "FIREWALL" labels.
 - `Content/Characters`: these bodies, and the mannequins that come with Unreal, only to be used with Unreal: they are the arms of the player

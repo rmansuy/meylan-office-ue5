@@ -27,6 +27,7 @@ public:
 	USurfaceLibrary& GetSurfaces() const { return *Surfaces; }
 	void ShowWindows(const std::vector<Box>& Broken);  // the others are whole
 	void ShowWreckage(const Wreckage& Broken);
+	void ShowNight(float Night);  // the street lamps, and the windows of the neighbours
 
 	// In the Content folder of the project.
 	UPROPERTY(EditAnywhere, Category = "Office")
@@ -46,6 +47,7 @@ private:
 	void Remember(int32 What, UInstancedStaticMeshComponent* Group, int32 Number, const FTransform& Place, bool bLight);
 	int32 OwnerOf(const Box& Block) const;
 	void AddLand();
+	void AddNightLights();
 	UProceduralMeshComponent* AddMesh(bool bShadows);  // still empty
 	void AddLabels();
 
@@ -70,6 +72,10 @@ private:
 	TArray<TArray<FShown>> Shown;  // by number in Map.fragiles
 	TArray<int32> BlockOwners, DecorOwners, FurnitureOwners;  // the thing that each box is a part of, or INDEX_NONE
 	std::vector<Wreckage::State> States;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USceneComponent>> NightLights;
+	bool bNight = false;
 	int32 WreckageSeen = 0;
 
 	Level Map;

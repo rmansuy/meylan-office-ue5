@@ -4,6 +4,7 @@
 
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/BlendSpace.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/LightComponent.h"
 #include "Components/PointLightComponent.h"
@@ -107,7 +108,7 @@ bool FOfficeTest::RunTest(const FString&)
 	for (const UInstancedStaticMeshComponent* Group : Groups)
 	{
 		Cubes += Group->GetInstanceCount();
-		Bare += !Group->GetStaticMesh() || !Group->GetMaterial(0) || (Group->NumCustomDataFloats > 0 && Group->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+		Bare += !Group->GetStaticMesh() || !Group->GetMaterial(0) || (Group->NumCustomDataFloats > 0 && Group->CastShadow && Group->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
 	}
 	TestTrue(TEXT("its walls are there"), Cubes > 1000);
 	TestEqual(TEXT("with a mesh, a material and, for the walls, a collision"), Bare, 0);
@@ -156,6 +157,7 @@ bool FOutdoorTest::RunTest(const FString&)
 	const FTestStage Stage;
 	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
 	int32 Number = 0;
+	TSet<UStaticMesh*> Kinds;
 	for (const ModelPlace& Where : Office->GetLevel().outdoors)
 	{
 		const FString Name = UTF8_TO_TCHAR(Where.name.c_str());
@@ -167,9 +169,24 @@ bool FOutdoorTest::RunTest(const FString&)
 		TestTrue(Name + TEXT(" stands on the ground"), FMath::Abs(Whole.Min.Z - Base.Z) < 30);  // some branches go into the grass
 		if (Name != TEXT("car")) continue;
 		TestTrue(TEXT("the car is between its lines"), FMath::Abs(Whole.GetCenter().X - Base.X) < 15 && FMath::Abs(Whole.GetCenter().Y - Base.Y) < 15 && Whole.GetSize().Y < 220);
-		TestTrue(TEXT("and painted"), FOutdoorLibrary::Paint(*Pieces[0].Mesh, 1, FLinearColor::Red, Office) != nullptr);
-		TestTrue(TEXT("on four wheels"), Pieces.Num() == 6);
+		Kinds.Add(Pieces[0].Mesh);
+		int32 Painted = 0;
+		for (int32 Slot = 0; Slot < Pieces[0].Mesh->GetStaticMaterials().Num(); ++Slot) Painted += FOutdoorLibrary::Paint(*Pieces[0].Mesh, Slot, FLinearColor::Red, Office) != nullptr;
+		TestTrue(TEXT("and painted"), Painted == 1 && Pieces[0].Paint.IsSet());
 	}
+	TestTrue(TEXT("the cars are of many kinds"), Kinds.Num() == 11);
+
+	const auto Lit = [Office] {
+		TInlineComponentArray<USpotLightComponent*> Lamps(Office);
+		int32 Count = 0;
+		for (const USpotLightComponent* Lamp : Lamps) Count += Lamp->IsVisible();
+		return Count;
+	};
+	TestEqual(TEXT("no street lamp by day"), Lit(), 0);
+	Office->ShowNight(0.8f);
+	TestEqual(TEXT("all of them at night"), Lit(), static_cast<int32>(Office->GetLevel().street_lamps.size()));
+	Office->ShowNight(0);
+	TestEqual(TEXT("none in the next game"), Lit(), 0);
 	return true;
 }
 
