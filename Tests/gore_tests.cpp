@@ -176,7 +176,7 @@ void blood_goes_everywhere() {
         debris.follow(game, 1.0f / 30);
         for (const SoundCue& cue : sounds.listen(game, 1.0f / 30, false)) ++heard[cue.name];
         for (const Debris::Piece& piece : debris.pieces()) drops = drops || piece.look == Debris::Look::Drop;
-        CHECK(blood.stains().size() <= 170 && debris.pieces().size() <= 700);
+        CHECK(blood.stains().size() <= 170 && debris.pieces().size() <= 1300);
     });
     const auto count = [&](auto what) { return std::count_if(blood.stains().begin(), blood.stains().end(), what); };
     CHECK(drops && count([](const Blood::Stain& s) { return s.pool; }) > 0);

@@ -91,6 +91,26 @@ void add_model(Level& level, const Model& model, const MapEntity& entity, const 
     }
 }
 
+// The blocks added from first on, by one entity.
+void add_fragile(Level& level, Fragile::Kind kind, bool solid, std::size_t first, std::optional<std::size_t> furniture) {
+    const std::vector<Box>& boxes = solid ? level.boxes : level.scenery;
+    Fragile fragile{kind, boxes[first], {}, {}, furniture};
+    float largest = 0;
+    for (std::size_t i = first; i < boxes.size(); ++i) {
+        (solid ? fragile.blocks : fragile.decor).push_back(i);
+        for (int axis = 0; axis < 3; ++axis) {
+            fragile.room.min[axis] = std::min(fragile.room.min[axis], boxes[i].min[axis]);
+            fragile.room.max[axis] = std::max(fragile.room.max[axis], boxes[i].max[axis]);
+        }
+        const Vec3 size = boxes[i].max - boxes[i].min;
+        if (const float room = size.x * size.y * size.z; room > largest) {
+            largest = room;
+            fragile.room.color = boxes[i].color;
+        }
+    }
+    level.fragiles.push_back(fragile);
+}
+
 }  // namespace
 
 Level Level::load(const std::string& path) {
@@ -129,7 +149,10 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             const Building building(place.base, size, front, place.color, Building::style(entity.property("style")));
             boxes.insert(boxes.end(), building.blocks().begin(), building.blocks().end());
         } else if (!looks.empty() && looks != "none") level.outdoors.push_back(place_of(looks, entity, materials));
+        const std::size_t first = boxes.size();
+        std::vector<std::string> names;
         for (const MapBlock& block : entity.blocks) {
+            names.push_back(block.material);
             const Material material = materials.find(block.material);
             const Vec3 size = block.max - block.min;
             const float thinnest = std::min({size.x, size.y, size.z});
@@ -138,6 +161,17 @@ Level Level::build(const std::vector<MapEntity>& entities, const Materials& mate
             else if (material.shape == Shape::Box && kind == "furniture") bevel = std::min(kBevel, thinnest / 4);
             boxes.push_back({block.min, block.max, material.color, material.tiled, material.surface, material.glass,
                              material.panels, bevel, material.shape, !model.empty() || !looks.empty()});
+        }
+        if ((kind == "furniture" || kind == "scenery") && boxes.size() > first) {
+            if (const auto breaks = Fragile::kind_of(kind == "furniture", model, names))
+                add_fragile(level, *breaks, kind == "furniture", first, model.empty() ? std::nullopt : std::optional(level.furniture.size() - 1));
+        } else if (&boxes == &level.boxes) {
+            for (std::size_t i = first; i < boxes.size(); ++i) {
+                if (boxes[i].surface.glow != Glow::Lamp) continue;
+                Fragile lamp{Fragile::Kind::Lamp, boxes[i]};
+                lamp.blocks.push_back(i);
+                level.fragiles.push_back(lamp);
+            }
         }
         if (kind == "info_player_start") {
             level.player_start = MapLoader::position(entity.property("origin"));

@@ -162,6 +162,7 @@ void AMissionActor::Tick(float Seconds)
 	Stains->Show(Spilt);
 	Water->Show(Rules->flood(), Rules->elapsed());
 	Office->ShowWindows(Rules->broken());
+	Office->ShowWreckage(Rules->wreckage());
 	DebrisMeshes->Show(Flying, Rules->impacts(), Eyes.position, Office->GetSurfaces());
 	if (!bMenu) PlaySounds(Step);
 }

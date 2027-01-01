@@ -31,11 +31,13 @@ constexpr float kSteering = 3.0f;  // under the parachute
 constexpr float kShakeTime = 0.6f;  // seconds
 constexpr float kShakeFelt = 16.0f; // metres
 constexpr float kShake = 0.035f;    // radians
+constexpr float kBlastBreaks = 5.0f;   // metres
+constexpr float kBlastPower = 520.0f;  // on what it touches, less and less until there
 constexpr float kBeyond = 10.0f;   // how far from where the others walk the player may go
 
 }  // namespace
 
-Game::Game(Level level, std::uint32_t seed) : level_(std::move(level)), flood_(level_), solids_(level_.solids()) {
+Game::Game(Level level, std::uint32_t seed) : level_(std::move(level)), flood_(level_), solids_(level_.solids()), wreckage_(level_) {
     for (const Box& area : level_.walk_areas) {
         if (!around_) around_ = area;
         for (int axis = 0; axis < 3; ++axis) {
@@ -65,7 +67,8 @@ void Game::restart() {
     health_ = {};
     ride_ = Ride(level_);
     fallen_ = 0;
-    if (!broken_.empty()) solids_ = level_.solids();
+    if (!broken_.empty() || wreckage_.count() > 0) solids_ = level_.solids();
+    wreckage_.restart(level_);
     broken_.clear();
     feet_ = level_.player_start;
     arrival_ = level_.player_drop > 0 ? Arrival(feet_, level_.player_yaw, level_.player_drop) : Arrival();
@@ -93,6 +96,7 @@ void Game::update(const Controls& asked, float dt) {
     hits_.clear();
     stray_.clear();
     gunfire_.clear();
+    wreckage_.forget_news();
     if (asked.restart) {
         restart();
         return;
@@ -154,6 +158,7 @@ void Game::update(const Controls& asked, float dt) {
 
     if (arsenal_.update({controls.shoot, controls.reload, controls.take, controls.next_weapon}, dt)) arsenal_.spec().reach > 0 ? strike() : shoot();
     update_grenades(controls.grenade, dt > 0 ? (feet_ - before) * (1 / dt) : Vec3{}, dt);
+    clear_away();
 }
 
 void Game::update_grenades(bool toss, Vec3 carried, float dt) {
@@ -169,7 +174,7 @@ void Game::update_grenades(bool toss, Vec3 carried, float dt) {
         if (far < 4) continue;
         const Vec3 way = grenade.speed * (1 / far);
         const auto wall = wall_ahead(grenade.place, way);
-        if (wall && !wall->truck && solids_[wall->what].glass && wall->distance < far * dt + 0.1f) strike(*wall, grenade.place, way, hits_);
+        if (wall && !wall->truck && solids_[wall->what].glass && wall->distance < far * dt + 0.1f) strike(*wall, grenade.place, way, 0, hits_);
     }
     grenades_.update(solids_, dt);
     for (const Vec3& place : grenades_.blasts()) blow_up(place);
@@ -192,8 +197,9 @@ void Game::blow_up(Vec3 ground) {
         const float far = std::sqrt(dot(way, way));
         if (far > Grenades::kBreaks || far < 0.05f) continue;
         const auto wall = wall_ahead(place, way * (1 / far));
-        if (wall && !wall->truck && wall->what == i) strike(*wall, place, way * (1 / far), hits_);
+        if (wall && !wall->truck && wall->what == i) strike(*wall, place, way * (1 / far), 0, hits_);
     }
+    break_around(place);
     if (mission_) {
         mission_->hear_shot(place);
         const std::vector<Hacker> all = mission_->hackers();
@@ -212,6 +218,34 @@ void Game::blow_up(Vec3 ground) {
     const float far = std::sqrt(dot(way, way));
     shaken_ = std::max(shaken_, std::clamp(1 - far / kShakeFelt, 0.0f, 1.0f));
     if (const int damage = Grenades::damage_to_player(far); damage > 0 && !health_.down() && (open_between(place, chest) || open_between(place, feet_ + Vec3{0, 0.3f, 0}))) health_.hurt(damage, place);
+}
+
+// What a wall hides stays whole; the other furniture hides nothing.
+void Game::break_around(Vec3 place) {
+    for (std::size_t i = 0; i < level_.fragiles.size(); ++i) {
+        const Fragile& fragile = level_.fragiles[i];
+        const float away = fragile.away(place);
+        if (away > kBlastBreaks || wreckage_.state(i) != Wreckage::State::Whole) continue;
+        const Vec3 way = fragile.middle() - place, half = (fragile.room.max - fragile.room.min) * 0.5f;
+        const float far = std::sqrt(dot(way, way));
+        if (far > 0.05f)
+            if (const auto wall = wall_ahead(place, way * (1 / far)); wall && !wall->truck && wall->distance < far - std::sqrt(dot(half, half)) - 0.05f)
+                if (!Wreckage::owner(level_, solids_[wall->what])) continue;
+        wreckage_.hurt(level_, i, static_cast<int>(kBlastPower * (1 - away / kBlastBreaks)), far > 0.05f ? way * (1 / far) : Vec3{0, 1, 0});
+    }
+}
+
+void Game::clear_away() {
+    const auto same = [](Vec3 a, Vec3 b) { return a.x == b.x && a.y == b.y && a.z == b.z; };
+    for (const Wreckage::Break& one : wreckage_.news()) {
+        if (wreckage_.state(one.what) != Wreckage::State::Gone) continue;
+        const Fragile& fragile = level_.fragiles[one.what];
+        for (std::size_t block : fragile.blocks)
+            std::erase_if(solids_, [&](const Box& box) { return same(box.min, level_.boxes[block].min) && same(box.max, level_.boxes[block].max); });
+        // The marks of the bullets go with it.
+        const Vec3 edge{0.03f, 0.03f, 0.03f};
+        std::erase_if(impacts_, [&](const Hit& hit) { return !fragile.blocks.empty() && fragile.room.overlaps(hit.place - edge, hit.place + edge); });
+    }
 }
 
 void Game::fly(Vec3 steering, bool faster, float dt) {
@@ -304,7 +338,7 @@ void Game::strike() {
     const auto wall = wall_ahead(eyes.position, eyes.forward());
     if (!wall || wall->distance > axe.reach) return;
     const std::vector<Hit> marks = impacts_;
-    strike(*wall, eyes.position, eyes.forward(), hits_);
+    strike(*wall, eyes.position, eyes.forward(), axe.damage.body, hits_);
     impacts_ = marks;  // the ones of bullets
 }
 
@@ -330,7 +364,7 @@ std::optional<Game::Wall> Game::wall_ahead(Vec3 from, Vec3 direction) const {
     return found;
 }
 
-bool Game::strike(const Wall& wall, Vec3 from, Vec3 direction, std::vector<Hit>& hits) {
+bool Game::strike(const Wall& wall, Vec3 from, Vec3 direction, int damage, std::vector<Hit>& hits) {
     const Vec3 place = from + direction * wall.distance;
     if (wall.truck) {  // no mark: it leaves
         hits.push_back({place, direction * -1.0f, direction, HitKind::Metal, {}});
@@ -338,6 +372,7 @@ bool Game::strike(const Wall& wall, Vec3 from, Vec3 direction, std::vector<Hit>&
     }
     const Box box = solids_[wall.what];
     hits.push_back(Hit::on(box, place, direction));
+    if (!box.glass) wreckage_.hit(level_, box, damage, direction);
     if (!box.glass) {
         if (impacts_.size() == kMaxImpacts) impacts_.erase(impacts_.begin());
         impacts_.push_back(hits.back());
@@ -351,12 +386,13 @@ bool Game::strike(const Wall& wall, Vec3 from, Vec3 direction, std::vector<Hit>&
 void Game::shoot(Vec3 from, Vec3 direction, const Damage& damage) {
     while (true) {
         const auto wall = wall_ahead(from, direction);
+        wreckage_.go_through(level_, from, direction, wall ? wall->distance : kLostBullet, damage.body);
         if (mission_)
             if (auto distance = mission_->shoot(from, direction, wall ? wall->distance : std::numeric_limits<float>::infinity(), damage)) {
                 hits_.push_back({from + direction * *distance, direction * -1.0f, direction, HitKind::Hacker, kBlood});
                 return;
             }
-        if (!wall || !strike(*wall, from, direction, hits_)) return;
+        if (!wall || !strike(*wall, from, direction, damage.at(wall->distance, false), hits_)) return;
     }
 }
 
@@ -371,6 +407,7 @@ void Game::be_shot(Gunshot& shot) {
             return;
         }
         shot.to = shot.from + shot.direction * (wall ? wall->distance : kLostBullet);
-        if (!wall || !strike(*wall, shot.from, shot.direction, stray_)) return;
+        wreckage_.go_through(level_, shot.from, shot.direction, wall ? wall->distance : kLostBullet, shot.damage);
+        if (!wall || !strike(*wall, shot.from, shot.direction, shot.damage, stray_)) return;
     }
 }

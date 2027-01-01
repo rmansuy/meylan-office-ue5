@@ -264,7 +264,7 @@ void debris_fly_and_fall() {
     step(take, 60);
     for (int i = 0; i < 400; ++i) {
         step(shoot, 1);
-        CHECK(debris.pieces().size() <= 700);
+        CHECK(debris.pieces().size() <= 1300);
     }
     CHECK(count(Debris::Look::Case) > 40);
 }

@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "Misc/AutomationTest.h"
 
 #include "Animation/AnimSingleNodeInstance.h"
@@ -304,6 +306,56 @@ bool FDebrisTest::RunTest(const FString&)
 	TestTrue(TEXT("teeth of glass in place of a pane"), Triangles() > Whole + 10);
 	Office->ShowWindows({});
 	TestEqual(TEXT("as before in a new game"), Triangles(), Whole);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWreckageTest, "Meylan.Stage.Wreckage", Flags)
+bool FWreckageTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	const Level& Map = Office->GetLevel();
+	TArray<UInstancedStaticMeshComponent*> Groups;
+	Office->GetComponents(Groups);
+	TArray<UProceduralMeshComponent*> Meshes;
+	Office->GetComponents(Meshes);
+	const auto Hidden = [&] {
+		int32 Count = 0;
+		for (const UInstancedStaticMeshComponent* Group : Groups)
+			for (int32 I = 0; I < Group->GetInstanceCount(); ++I)
+			{
+				FTransform Place;
+				Group->GetInstanceTransform(I, Place);
+				Count += Place.GetLocation().Z < -50000;
+			}
+		return Count;
+	};
+	// Changes with the triangles and with their colors: a screen that is off has as many of them.
+	const auto Drawn = [&] {
+		int64 Sum = 0;
+		for (UProceduralMeshComponent* Mesh : Meshes)
+			for (int32 I = 0; I < Mesh->GetNumSections(); ++I)
+				for (const FProcMeshVertex& Corner : Mesh->GetProcMeshSection(I)->ProcVertexBuffer) Sum += 1000 + Corner.Color.R + Corner.Color.G;
+		return Sum;
+	};
+	const int64 Whole = Drawn();
+	TestEqual(TEXT("all is in its place"), Hidden(), 0);
+	Wreckage Broken(Map);
+	double Longest = 0;
+	for (int32 Kind = 0; Kind < static_cast<int32>(Fragile::Kind::Count); ++Kind)
+	{
+		const auto One = std::find_if(Map.fragiles.begin(), Map.fragiles.end(), [&](const Fragile& Other) { return static_cast<int32>(Other.kind) == Kind; });
+		Broken.hurt(Map, One - Map.fragiles.begin(), 1000, {0, 1, 0});
+		const double Start = FPlatformTime::Seconds();
+		Office->ShowWreckage(Broken);
+		Longest = FMath::Max(Longest, FPlatformTime::Seconds() - Start);
+		TestTrue(FString::Printf(TEXT("the thing of kind %d looks broken"), Kind), Hidden() > 0 || Drawn() != Whole);
+		Broken.restart(Map);
+		Office->ShowWreckage(Broken);
+	}
+	AddInfo(FString::Printf(TEXT("longest: %.1f ms"), Longest * 1000));
+	TestTrue(TEXT("fast enough to be done during a fight"), Longest < 0.02);
+	TestTrue(TEXT("as new in a new game"), Hidden() == 0 && Drawn() == Whole);
 	return true;
 }
 
