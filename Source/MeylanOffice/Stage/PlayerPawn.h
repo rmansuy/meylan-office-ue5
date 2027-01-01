@@ -7,9 +7,8 @@
 #include "PlayerPawn.generated.h"
 
 class UCameraComponent;
-class UPartsView;
-class UPointLightComponent;
 class USurfaceLibrary;
+class UWeaponView;
 
 // The eyes and the hands of the player. What the player does is decided by the rules.
 UCLASS()
@@ -20,14 +19,12 @@ class APlayerPawn : public APawn
 public:
 	APlayerPawn();
 
-	Controls ReadControls() const;
+	Controls ReadControls(bool bOver) const;  // bOver: the game is, R starts another one
 	void Show(const Game& Now, const Camera& Eyes, bool bWeapon, USurfaceLibrary& Surfaces);
 
 private:
 	UPROPERTY()
 	TObjectPtr<UCameraComponent> View;
 	UPROPERTY()
-	TObjectPtr<UPartsView> Weapon;
-	UPROPERTY()
-	TObjectPtr<UPointLightComponent> Flash;
+	TObjectPtr<UWeaponView> Weapon;
 };

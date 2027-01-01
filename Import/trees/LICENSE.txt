@@ -1,0 +1,4 @@
+All these models are under CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+They come from Poly Haven, https://polyhaven.com/models, with fewer and larger leaves than there.
+
+  fir: fir_sapling_medium    leafy: tree_small_02    bush: searsia_lucida

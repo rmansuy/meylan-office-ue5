@@ -4,6 +4,8 @@
 #include <sstream>
 #include <stdexcept>
 
+#include "core/file_path.h"
+
 namespace {
 
 // "tiled", "panels", "glass", "rough=0.8", "metal=1", "relief=wood", "glow=lamp" or "poster=alps"; false if it is none of them.
@@ -50,7 +52,7 @@ bool read_option(const std::string& option, Material& material) {
 }  // namespace
 
 Materials Materials::load(const std::string& path) {
-    std::ifstream file(path);
+    std::ifstream file(file_path(path));
     if (!file) throw std::runtime_error("cannot open " + path);
 
     Materials materials;

@@ -1,9 +1,18 @@
-All these models are under CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+All these models, but the last two, are under CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
 
 Poly Haven, https://polyhaven.com/models
   desk: metal_office_desk             table: wooden_table_02           table_coffee: modern_coffee_table_01
   sofa: sofa_02                       shelves: wooden_display_shelves_01  chair_cushion: dining_chair_02
   plant_tall: potted_plant_01         plant_low: potted_plant_02
+  clock: wall_clock                   camera: security_camera_01       extinguisher: korean_fire_extinguisher_01, without its stand
+  drawers: drawer_cabinet             bin: metal_trash_can             street_lamp: street_lamp_01
+  stationery: stationery_supplies, put in its cup
 OpenGameArt
   chair_desk: https://opengameart.org/content/office-chair-1 (from https://www.3dmodelscc0.com/model/office-chair)
   toilet, sink: loafbrr_1, https://opengameart.org/content/toilets
+
+Sketchfab, under CC-BY 4.0: http://creativecommons.org/licenses/by/4.0/ (one of the screens only, and smaller pictures)
+  monitor: "Basic PC Monitors" by Sousinho (https://sketchfab.com/sousinho)
+    https://sketchfab.com/3d-models/basic-pc-monitors-58a2dba70e4f4752962ee98a9d6827be
+  rack: "Server Rack" by Spellkaze (https://sketchfab.com/Spellkaze)
+    https://sketchfab.com/3d-models/server-rack-62f6779cb7e448b19aaf58544c3c7218

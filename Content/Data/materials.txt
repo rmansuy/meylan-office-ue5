@@ -4,14 +4,15 @@
 #   metal=0        1 for a bare metal
 #   panels         ceiling panels of 62.5 cm (40 units), only on the side that looks down
 #   glass          seen through, like a window
-#   relief=wood    one of data/surfaces: carpet, wood, plaster, metal, concrete, fabric, grass
-#   glow=lamp      makes light: lamp (also lights its room), led, or a screen of data/screens: code, desktop, alert
+#   relief=wood    one of data/surfaces: carpet, wood, plaster, metal, concrete, fabric, grass,
+#                  tiles, asphalt, lino, paint (real ones, in the color of the line)
+#   glow=lamp      makes light: lamp (also lights its room), led, or a screen of data/screens: code, desktop, alert, exit
 #   shape=cylinder what is drawn in the block: cylinder, tube (open, like a mug), sphere or cone;
 #                  only for the look, the whole block stays solid
 #   round=0.05     a box with round edges of this radius, in metres
 #   poster=alps    a picture of data/posters, on thin blocks: alps, phishing, password, lock, coffee
 # After a change, "make textures" draws the pictures shown in TrenchBroom again.
-wall       0.86 0.86 0.83 rough=0.85
+wall       0.86 0.86 0.83 rough=0.85 relief=paint
 carpet     0.30 0.36 0.44 tiled rough=0.95
 ceiling    0.93 0.93 0.93 rough=0.90 panels
 wood       0.72 0.54 0.35 rough=0.45 relief=wood
@@ -19,17 +20,18 @@ metal      0.38 0.40 0.44 rough=0.50 metal=0.4
 dark       0.10 0.11 0.13 rough=0.30
 partition  0.35 0.55 0.58 rough=0.90
 plant      0.20 0.50 0.22 rough=0.60 shape=sphere
-target     0.92 0.18 0.14 rough=0.40
-corridor   0.80 0.80 0.80 rough=0.40 panels
-meeting    0.00 0.66 0.74 rough=0.95
-office     0.55 0.56 0.58 rough=0.95
-quiet      0.67 0.87 0.90 rough=0.95
-washroom   0.88 0.89 0.90 rough=0.20
-utility    0.40 0.40 0.42 rough=0.70
-concrete   0.66 0.66 0.68 rough=0.80
+red_light  0.92 0.18 0.14 rough=0.40
+corridor   0.80 0.80 0.80 rough=0.40 panels relief=lino
+meeting    0.00 0.66 0.74 rough=0.95 relief=carpet
+office     0.55 0.56 0.58 rough=0.95 relief=carpet
+quiet      0.67 0.87 0.90 rough=0.95 relief=carpet
+washroom   0.88 0.89 0.90 rough=0.20 relief=tiles
+utility    0.40 0.40 0.42 rough=0.70 relief=lino
+concrete   0.66 0.66 0.68 rough=0.80 relief=paint
 # Furniture
 metal_round 0.38 0.40 0.44 rough=0.50 metal=0.4 shape=cylinder
 dark_round  0.10 0.11 0.13 rough=0.30 shape=cylinder
+keyboard    0.10 0.11 0.13 rough=0.45
 seat       0.13 0.20 0.34 rough=0.90 round=0.03
 sofa       0.80 0.42 0.20 rough=0.90 round=0.06
 white      0.90 0.90 0.90 rough=0.35
@@ -52,6 +54,9 @@ lamp       0.95 0.95 0.95 rough=0.50 glow=lamp
 screen_code     0.10 0.16 0.28 rough=0.20 glow=code
 screen_desktop  0.24 0.51 0.78 rough=0.20 glow=desktop
 screen_alert    0.60 0.08 0.08 rough=0.20 glow=alert
+sign_exit       0.00 0.50 0.26 rough=0.30 glow=exit
+fire_door       0.58 0.09 0.07 rough=0.45
+extinguisher    0.66 0.05 0.04 rough=0.25 shape=cylinder
 # Decoration
 skirting     0.34 0.37 0.42 rough=0.60
 frame        0.12 0.13 0.15 rough=0.55
@@ -76,7 +81,7 @@ leaves_round 0.24 0.44 0.18 rough=0.90 shape=sphere
 hedge      0.24 0.44 0.18 rough=0.90 round=0.15
 fir        0.13 0.30 0.20 rough=0.90 shape=cone
 bark       0.36 0.27 0.20 rough=0.95 relief=wood shape=cylinder
-asphalt    0.30 0.30 0.32 rough=0.90
+asphalt    0.30 0.30 0.32 rough=0.90 relief=asphalt
 pavement   0.64 0.62 0.58 rough=0.85
 paint      0.92 0.92 0.92 rough=0.70
 brick      0.66 0.40 0.30 rough=0.90

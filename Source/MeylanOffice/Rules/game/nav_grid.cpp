@@ -7,6 +7,8 @@
 #include <map>
 #include <optional>
 #include <queue>
+#include <tuple>
+#include <unordered_set>
 #include <utility>
 
 namespace {
@@ -129,6 +131,27 @@ NavGrid::Field NavGrid::distances_to(int goal) const {
         }
     }
     return field;
+}
+
+std::vector<NavGrid::Step> NavGrid::around(int from, float reach) const {
+    std::vector<Step> steps;
+    std::unordered_set<int> done;
+    using Entry = std::tuple<float, int, int>;  // the distance, the point, and the step before it
+    std::priority_queue<Entry, std::vector<Entry>, std::greater<>> queue;
+    queue.push({0.0f, from, -1});
+    while (!queue.empty()) {
+        const auto [distance, point, before] = queue.top();
+        queue.pop();
+        if (!done.insert(point).second) continue;
+        const int step = static_cast<int>(steps.size());
+        steps.push_back({point, before, distance});
+        const auto& neighbours = points_[static_cast<std::size_t>(point)].neighbours;
+        for (std::size_t side = 0; side < neighbours.size(); ++side) {
+            const float further = distance + kSpacing * (side < 4 ? 1.0f : std::sqrt(2.0f));
+            if (neighbours[side] >= 0 && further <= reach && !done.contains(neighbours[side])) queue.push({further, neighbours[side], step});
+        }
+    }
+    return steps;
 }
 
 int NavGrid::next(int point, const Field& field) const {

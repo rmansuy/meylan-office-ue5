@@ -2,9 +2,11 @@
 
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
-#include "Engine/Font.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "Stage/HudText.h"
+#include "Stage/MenuDesk.h"
+#include "Stage/MenuView.h"
 #include "Stage/MissionActor.h"
 #include "Stage/Units.h"
 
@@ -21,13 +23,32 @@ void AMissionHud::DrawHUD()
 {
 	Super::DrawHUD();
 	const Game* Now = nullptr;
+	const UMenuDesk* Desk = nullptr;
+	const Ride* Leaving = nullptr;
 	FString Words;
 	for (const AMissionActor* Actor : TActorRange<AMissionActor>(GetWorld()))
 	{
 		Now = Actor->GetGame();
 		Words = Actor->GetWords();
+		Desk = Actor->GetDesk();
+		Leaving = &Actor->GetRide();
 	}
 	if (!Now || !Canvas) return;
+	if (Desk && Desk->IsOpen())
+	{
+		FMenuView::Draw(*Canvas, Desk->GetMenu());
+		return;
+	}
+
+	if (Leaving && Leaving->on())
+	{
+		DrawDark(Leaving->dark());
+		DrawWords(Words);
+		if (!Leaving->over()) return;
+		DrawLine(TEXT("LOLO IS SAFE. THE END"), 0.78f, 0.10f, White);
+		DrawLine(TEXT("Press R to play again"), 0.64f, 0.045f, White);
+		return;
+	}
 
 	const FVector2D Middle(Canvas->ClipX / 2, Canvas->ClipY / 2);
 	const float Long = Canvas->ClipY * 0.0125f, Thin = FMath::Max(1.0f, Canvas->ClipY * 0.00125f);
@@ -39,13 +60,105 @@ void AMissionHud::DrawHUD()
 
 	const Mission* Story = Now->mission();
 	if (!Story) return;
-	if (Story->state() == Mission::State::Playing)
+	if (Story->state() == Mission::State::Playing && !Now->health().down())
 	{
 		const bool bKidnapped = Story->kidnapper() != nullptr;
 		DrawMarker(TEXT("LOLO"), Story->lolo().body().feet() + Vec3{0, bKidnapped ? 2.3f : 1.9f, 0}, 0.045f, Orange);
 		if (bKidnapped) DrawMarker(TEXT("TRUCK"), Story->truck().place() + Vec3{0, 3, 0}, 0.035f, Red);
 	}
+	DrawWound(Now->health(), Now->camera());
+	if (!Now->won() && !Now->lost())
+	{
+		DrawWeapon(Now->arsenal());
+		DrawGrenades(Now->grenades());
+		DrawHealth(Now->health());
+	}
 	DrawMessages(*Now, *Story);
+	if (Leaving) DrawDark(Leaving->dark());
+}
+
+void AMissionHud::DrawDark(float Dark)
+{
+	if (Dark > 0) DrawRect(FLinearColor(0, 0, 0, Dark), 0, 0, Canvas->ClipX, Canvas->ClipY);
+}
+
+void AMissionHud::DrawBoss(const Hacker& Boss)
+{
+	const double Half = Canvas->ClipY / 2, Width = Half * 0.9, Height = FMath::Max(4.0, Half * 0.022), Y = Half * 0.165, X = Canvas->ClipX / 2 - Width * 0.36;
+	DrawTextAt(UTF8_TO_TCHAR(Boss.spec().name), FVector2D(X - Half * 0.16, Y + Height / 2), 0.034f, Red);
+	DrawRect(FLinearColor(0, 0, 0, 0.6f), X, Y, Width, Height);
+	DrawRect(Red, X, Y, Width * Boss.health / Boss.spec().health, Height);
+}
+
+void AMissionHud::DrawHealth(const Health& Now)
+{
+	const double Half = Canvas->ClipY / 2, Width = Half * 0.5, Height = FMath::Max(5.0, Half * 0.03), X = Half * 0.1, Y = Half * 1.80;
+	const float Part = Now.left() / Health::kFull;
+	const FLinearColor Color = Part > 0.6f ? Green : Part > 0.3f ? Orange : Red;
+	DrawTextAt(TEXT("HEALTH"), FVector2D(X + Half * 0.085, Y - Half * 0.06), 0.035f, White);
+	DrawRect(FLinearColor(0, 0, 0, 0.6f), X, Y, Width, Height);
+	DrawRect(Color, X, Y, Width * Part, Height);
+}
+
+void AMissionHud::DrawWound(const Health& Now, const Camera& Eyes)
+{
+	const float Weak = FMath::Clamp(1 - Now.left() / 40, 0.0f, 1.0f), Strength = FMath::Max(Now.pain(), Weak * 0.6f);
+	if (Strength <= 0) return;
+	// Strips over each other: darker near the edges of the screen.
+	constexpr int32 Strips = 32;
+	const FLinearColor Color(0.5f, 0, 0, 0.014f * Strength);
+	for (int32 I = 1; I <= Strips; ++I)
+	{
+		const float Wide = Canvas->ClipY * 0.22f * I / Strips;
+		DrawRect(Color, 0, 0, Canvas->ClipX, Wide);
+		DrawRect(Color, 0, Canvas->ClipY - Wide, Canvas->ClipX, Wide);
+		DrawRect(Color, 0, Wide, Wide, Canvas->ClipY - 2 * Wide);
+		DrawRect(Color, Canvas->ClipX - Wide, Wide, Wide, Canvas->ClipY - 2 * Wide);
+	}
+	if (Now.pain() <= 0) return;
+	const double Middle = WoundAngle(Eyes, Now.from()), Far = Canvas->ClipY * 0.16;
+	const auto At = [&](double Angle) { return FVector2D(Canvas->ClipX / 2 + FMath::Sin(Angle) * Far, Canvas->ClipY / 2 - FMath::Cos(Angle) * Far); };
+	for (int32 I = -4; I < 4; ++I)
+	{
+		FCanvasLineItem Line(At(Middle + I * 0.08), At(Middle + (I + 1) * 0.08));
+		Line.LineThickness = Canvas->ClipY * 0.009f;
+		Line.SetColor(FLinearColor(1, 0.05f, 0.03f, Now.pain()));
+		Line.BlendMode = SE_BLEND_Translucent;
+		Canvas->DrawItem(Line);
+	}
+}
+
+double AMissionHud::WoundAngle(const Camera& Eyes, Vec3 From)
+{
+	const Vec3 Way = From - Eyes.position;
+	return FMath::UnwindRadians(FMath::Atan2(Way.x, -Way.z) - Eyes.yaw);
+}
+
+void AMissionHud::DrawWeapon(const Arsenal& Weapons)
+{
+	const WeaponSpec& Spec = Weapons.spec();
+	const double Half = Canvas->ClipY / 2, X = Canvas->ClipX - Half * 0.32;
+	const bool bBlade = Spec.reach > 0;
+	const bool bEmpty = Weapons.rounds() == 0, bFew = Weapons.rounds() * 5 <= Spec.magazine;
+	if (!bBlade) DrawTextAt(FString::Printf(TEXT("%d / %d"), Weapons.rounds(), Spec.magazine), FVector2D(X, Half * 1.80), 0.075f, bEmpty ? Red : bFew && Spec.magazine > 1 ? Orange : White);
+	DrawTextAt(UTF8_TO_TCHAR(Spec.name), FVector2D(X, Half * (bBlade ? 1.80 : 1.68)), bBlade ? 0.075f : 0.035f, White);
+	for (int32 I = 0; I < static_cast<int32>(WeaponKind::Count); ++I)
+		if (Weapons.has(static_cast<WeaponKind>(I))) DrawTextAt(FString::FromInt(I + 1), FVector2D(X + (I - 1) * Half * 0.09, Half * 1.92), 0.032f, I == static_cast<int32>(Weapons.kind()) ? Orange : FLinearColor(0.35f, 0.35f, 0.35f));
+	if (Weapons.reloading() && !Spec.pump)
+	{
+		const float Width = Half * 0.36f, Height = FMath::Max(3.0f, Half * 0.014f);
+		DrawRect(FLinearColor(0, 0, 0, 0.6f), Canvas->ClipX / 2 - Width / 2, Half * 1.14, Width, Height);
+		DrawRect(White, Canvas->ClipX / 2 - Width / 2, Half * 1.14, Width * Weapons.reloaded(), Height);
+		DrawLine(TEXT("RELOADING"), -0.21f, 0.032f, White);
+	}
+	else if (bEmpty && !Spec.pump) DrawLine(TEXT("PRESS R TO RELOAD"), -0.18f, 0.042f, Red);
+}
+
+void AMissionHud::DrawGrenades(const Grenades& Now)
+{
+	const double Half = Canvas->ClipY / 2, X = Canvas->ClipX - Half * 0.32;
+	const int32 Left = Now.left();
+	DrawTextAt(FString::Printf(TEXT("G   GRENADES  %d"), Left), FVector2D(X, Half * 1.56), 0.035f, Left == 0 ? FLinearColor(0.35f, 0.35f, 0.35f) : Left == 1 ? Orange : White);
 }
 
 void AMissionHud::DrawWords(const FString& Words)
@@ -75,12 +188,23 @@ TArray<FString> AMissionHud::Wrap(const FString& Text, int32 Longest)
 
 void AMissionHud::DrawMessages(const Game& Now, const Mission& Story)
 {
+	if (Now.health().down())
+	{
+		DrawLine(TEXT("THE HACKERS SHOT YOU"), 0.35f, 0.10f, Red);
+		DrawLine(TEXT("Press R to play again"), 0.15f, 0.05f, White);
+		return;
+	}
 	if (Story.state() != Mission::State::Playing)
 	{
 		const bool bWon = Story.state() == Mission::State::Won;
 		DrawLine(bWon ? TEXT("LOLO IS SAVED!") : TEXT("THE HACKERS TOOK LOLO AWAY"), 0.35f, bWon ? 0.13f : 0.10f, bWon ? Green : Red);
 		DrawLine(TEXT("Press R to play again"), 0.15f, 0.05f, White);
 		return;
+	}
+	if (Now.just_found_axe())
+	{
+		DrawLine(TEXT("SECRET WEAPON: THE JANITOR'S AXE"), 0.48f, 0.055f, Orange);
+		DrawLine(TEXT("4 to take it again"), 0.38f, 0.032f, White);
 	}
 	const Arrival::Phase Phase = Now.arrival().phase();
 	if (Phase != Arrival::Phase::Landed || Story.wave() == 0)
@@ -92,13 +216,14 @@ void AMissionHud::DrawMessages(const Game& Now, const Mission& Story)
 		return;
 	}
 	DrawLine(FString::Printf(TEXT("WAVE %d / %d   -   HACKERS: %d"), Story.wave(), Mission::waves(), Story.hackers_left()), 0.90f, 0.04f, White);
+	if (const Hacker* Boss = Story.boss()) DrawBoss(*Boss);
 	if (Story.kidnapper())
 	{
 		DrawLine(TEXT("LOLO IS BEING KIDNAPPED!"), 0.76f, 0.07f, Red);
 		DrawLine(TEXT("Stop them before the truck"), 0.64f, 0.035f, White);
 	}
 	else if (Story.attacked()) DrawLine(TEXT("LOLO IS UNDER ATTACK!"), 0.77f, 0.055f, Orange);
-	else if (Story.truck().state() == Truck::State::Arriving) DrawLine(TEXT("A truck is coming"), 0.78f, 0.045f, Orange);
+	else if (Story.truck().state() == Truck::State::Arriving) DrawLine(Story.wave() == Mission::waves() ? TEXT("The last truck is coming, with their boss") : TEXT("A truck is coming"), 0.78f, 0.045f, Orange);
 	else if (Story.hackers_left() == 0) DrawLine(TEXT("Wave beaten"), 0.78f, 0.045f, Green);
 }
 
@@ -109,14 +234,7 @@ void AMissionHud::DrawLine(const FString& Text, float Height, float Size, FLinea
 
 void AMissionHud::DrawTextAt(const FString& Text, FVector2D Place, float Size, FLinearColor Color)
 {
-	// Size is the one of a capital letter; the font wants the one of the whole line, in points.
-	const float Points = Size * Canvas->ClipY / 2 / 0.95f;
-	const UFont* Font = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/Roboto.Roboto"));
-	FCanvasTextItem Item(Place, FText::FromString(Text), Font, Color);
-	Item.SlateFontInfo = FSlateFontInfo(Font, Points, TEXT("Bold"));
-	Item.bCentreX = Item.bCentreY = true;
-	Item.EnableShadow(FLinearColor(0, 0, 0, 0.7f), FVector2D(1, 1) * FMath::Max(1.0f, Points * 0.07f));
-	Canvas->DrawItem(Item);
+	FHudText::Draw(*Canvas, Text, Place, Size, Color);
 }
 
 void AMissionHud::DrawMarker(const FString& Text, Vec3 Place, float Size, FLinearColor Color)

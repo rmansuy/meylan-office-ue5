@@ -21,6 +21,13 @@ public:
     std::size_t size() const { return points_.size(); }
 
     Field distances_to(int goal) const;
+    // The points at most so far on foot, the closest first.
+    struct Step {
+        int point;
+        int before;  // where to come from, in the same list; -1 for the first one
+        float distance;
+    };
+    std::vector<Step> around(int from, float reach) const;
     // The neighbour that leads to the goal of the field; the point itself once arrived.
     int next(int point, const Field& field) const;
 

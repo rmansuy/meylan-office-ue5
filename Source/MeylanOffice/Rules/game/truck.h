@@ -11,7 +11,7 @@ class Truck {
 public:
     enum class State { Away, Arriving, Parked, Leaving };
 
-    static constexpr Vec3 kSize{2.1f, 2.7f, 6.0f};  // the front looks towards -Z
+    static constexpr Vec3 kSize{2.1f, 2.85f, 6.0f};  // the front looks towards -Z
 
     Truck() = default;
     // The corners of the way on the ground, the last one is where it parks: it must get there
@@ -26,6 +26,7 @@ public:
     Vec3 place() const;  // the middle, on the ground
     float yaw() const;
     float speed() const { return speed_; }  // metres per second, always positive
+    float rolled() const { return distance_; }  // metres from the beginning of its way
     float doors() const { return doors_; }  // at the back: 0 closed, 1 open
 
     Vec3 way_in() const;                // on the ground behind the doors, once parked

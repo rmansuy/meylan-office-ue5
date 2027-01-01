@@ -4,7 +4,10 @@
 #include <optional>
 #include <vector>
 
+#include "game/damage.h"
 #include "game/dice.h"
+#include "game/difficulty.h"
+#include "game/gunshot.h"
 #include "game/hacker.h"
 #include "game/level.h"
 #include "game/lolo.h"
@@ -14,7 +17,8 @@
 
 // The story: hackers come in waves to kidnap Lolo, the head of IT, one truck for each wave. They
 // look for Lolo, who hides, flees and punches. The one who holds Lolo long enough carries them to
-// the truck. Shooting the kidnapper sets Lolo free.
+// the truck. Shooting the kidnapper enough sets Lolo free. The later the wave, the more kinds of
+// hackers in it: the last one ends with their boss. Some have a gun, and shoot at the player.
 class Mission {
 public:
     enum class State { Playing, Won, Lost };
@@ -23,16 +27,26 @@ public:
     explicit Mission(const Level& level, std::uint32_t seed = 1);
 
     void restart();  // for another story
-    void update(float dt);
+    void set_difficulty(Difficulty difficulty) { difficulty_ = difficulty; }  // for the hackers to come, and how all of them aim
+    // player: between the feet; none when nobody can shoot at them.
+    void update(float dt, std::optional<Vec3> player = {});
 
     // A shot, stopped by a wall at max_distance. Returns the distance to the hacker it hits, if any.
-    std::optional<float> shoot(Vec3 origin, Vec3 direction, float max_distance);
+    std::optional<float> shoot(Vec3 origin, Vec3 direction, float max_distance, const Damage& damage);
+
+    // The hacker with this number, by something else than a bullet.
+    void hurt(int number, int damage, bool headless);
+
+    void hear_shot(Vec3 from);  // of the player: the ones close enough come and see
+
+    const std::vector<Gunshot>& gunshots() const { return gunshots_; }  // of the hackers, since the last update
 
     State state() const { return state_; }
     const std::vector<Hacker>& hackers() const { return hackers_; }
     const Lolo& lolo() const { return lolo_; }
     const Truck& truck() const { return truck_; }
     const Hacker* kidnapper() const;  // null if Lolo is free
+    const Hacker* boss() const;  // null when they are not there, or down
     bool seen() const { return known_ > 0; }       // the hackers know where Lolo is
     bool attacked() const { return attacked_; }    // somebody holds Lolo, who struggles
     int wave() const { return wave_; }  // from 1; 0 before the first one
@@ -43,9 +57,21 @@ private:
     void send_hackers(float dt);
     void look_for_lolo(float dt);
     bool sees_lolo(const Hacker& hacker) const;
+    bool sees(const Hacker& hacker, Vec3 place, float far) const;
+    bool aim_at(Vec3 player, Hacker& hacker, float dt);  // false: they have better to do
+    void wound(Hacker& hacker, int damage, bool headless);
+    void pull_trigger(Hacker& hacker);
+    void notice_player(Vec3 place);
+    void take_cover(Hacker& hacker);
+    bool use_cover(Vec3 player, Hacker& hacker, float dt);  // false: they do something else
+    bool hunt(Hacker& hacker, float dt);
+    void look_around(Hacker& hacker, float seconds);
+    void guard(Hacker& hacker, const Hacker& kidnapper, float dt);  // the one who carries Lolo
     void move_hacker(Hacker& hacker, float dt);
     void search(Hacker& hacker, float dt);
-    void look_into(Hacker& hacker, std::size_t place);
+    void look_into(Hacker& hacker, std::size_t spot);
+    const Place& spot(std::size_t number) const;  // the desk, the hiding places, then the corners
+    std::size_t spots() const { return ground_->places.size() + ground_->corners.size(); }
     void close_in(Hacker& hacker);
 
     // What does not change from one game to the next, shared by the copies.
@@ -58,17 +84,26 @@ private:
         std::vector<Place> corners;  // all over the building: to go by
         Place truck;                 // behind its doors
         Truck away;
+        std::optional<Place> axe;    // of Lolo
+        std::optional<Place> back_door;
     };
     std::shared_ptr<const Ground> ground_;
     Dice dice_;
+    Difficulty difficulty_ = Difficulty::Normal;
 
     State state_ = State::Playing;
     Lolo lolo_;
     Truck truck_;
     std::vector<Hacker> hackers_;
+    std::vector<Gunshot> gunshots_;
     NavGrid::Field to_lolo_;
     int to_lolo_point_ = -1;  // where Lolo was when to_lolo_ was computed
     float to_lolo_age_ = 0;
+    std::optional<Vec3> player_;  // now
+    std::optional<Vec3> player_seen_;  // where the hackers think the player is
+    NavGrid::Field to_player_;
+    int to_player_point_ = -1;
+    float to_player_age_ = 0;
     float known_ = 0;         // seconds before the hackers lose Lolo's track
     float look_ = 0;          // seconds before they look around again
     bool attacked_ = false;

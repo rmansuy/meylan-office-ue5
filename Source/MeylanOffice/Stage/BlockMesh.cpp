@@ -23,10 +23,9 @@ int32 FBlockMesh::Grain(const Box& Block)
 	return Size.x >= Size.y && Size.x >= Size.z ? 0 : Size.y >= Size.z ? 1 : 2;
 }
 
-void FBlockMesh::Add(const Box& Block, bool bFace)
+void FBlockMesh::Add(const Box& Block)
 {
-	FSurfaceKey Key = FSurfaceKey::Of(Block);
-	Key.bFace = bFace;
+	const FSurfaceKey Key = FSurfaceKey::Of(Block);
 	FSection& Section = Sections.FindOrAdd(Key);
 	const Vec3 Size = Block.max - Block.min, Middle = (Block.min + Block.max) * 0.5f;
 	const float Side = Grain(Block);
@@ -48,8 +47,7 @@ void FBlockMesh::Add(const Box& Block, bool bFace)
 		At = At + Divided(Corner.shift * Block.bevel, Size);
 
 		FVector2D Picture = NoPicture;
-		if (bFace && Normal.z < -0.3f) Picture = FVector2D(0.5 - At.x, 0.5 - At.y);
-		else if (!bFace && Key.HasPicture() && std::max(std::abs(Normal.x), std::abs(Normal.z)) > 0.9f)
+		if (Key.HasPicture() && std::max(std::abs(Normal.x), std::abs(Normal.z)) > 0.9f)
 		{
 			// A screen or a poster is a thin box: its picture is on the two large sides.
 			const Vec3 Right{Normal.z, 0, -Normal.x};
@@ -65,18 +63,38 @@ void FBlockMesh::Add(const Box& Block, bool bFace)
 	}
 }
 
+void FBlockMesh::Add(FSection& Section, const ModelVertex& Corner)
+{
+	Section.Places.Add(FUnits::Place(Corner.position));
+	Section.Normals.Add(FUnits::Direction(Corner.normal));
+	Section.Pictures.Add(NoPicture);
+	Section.Looks.Add(FVector2D(Corner.surface.roughness, Corner.surface.metallic));
+	Section.Grains.Add(FVector2D(0, 0));
+	Section.Colors.Add(FUnits::Color(Corner.color));
+}
+
 void FBlockMesh::Add(const std::vector<ModelVertex>& Triangles)
 {
-	for (const ModelVertex& Corner : Triangles)
+	for (const ModelVertex& Corner : Triangles) Add(Sections.FindOrAdd(FSurfaceKey::Of(Corner.surface)), Corner);
+}
+
+void FBlockMesh::AddHead(const std::vector<HeadModel::Corner>& Triangles)
+{
+	FSurfaceKey Key;
+	Key.bFace = true;
+	FSection& Section = Sections.FindOrAdd(Key);
+	for (const HeadModel::Corner& Corner : Triangles)
 	{
-		FSection& Section = Sections.FindOrAdd(FSurfaceKey::Of(Corner.surface));
-		Section.Places.Add(FUnits::Place(Corner.position));
-		Section.Normals.Add(FUnits::Direction(Corner.normal));
-		Section.Pictures.Add(NoPicture);
-		Section.Looks.Add(FVector2D(Corner.surface.roughness, Corner.surface.metallic));
-		Section.Grains.Add(FVector2D(0, 0));
-		Section.Colors.Add(FUnits::Color(Corner.color));
+		Add(Section, ModelVertex{Corner.position, Corner.normal, {1, 1, 1}, {0.75f, 0}});
+		Section.Pictures.Last() = FVector2D(Corner.u, Corner.v);
 	}
+}
+
+void FBlockMesh::AddShards(const std::vector<ModelVertex>& Triangles)
+{
+	FSurfaceKey Key;
+	Key.bGlass = Key.bShard = true;
+	for (const ModelVertex& Corner : Triangles) Add(Sections.FindOrAdd(Key), Corner);
 }
 
 void FBlockMesh::Show(UProceduralMeshComponent& Component, USurfaceLibrary& Surfaces) const

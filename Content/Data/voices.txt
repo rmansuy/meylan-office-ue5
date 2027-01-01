@@ -1,4 +1,4 @@
-# What Lolo and the player say. The game shows these lines, tools/make_voices.py records them:
+# What Lolo, the player and the boss of the hackers say. The game shows these lines, tools/make_voices.py records them:
 # run it again after a change here, then tools/make_assets.sh import
 
 # The player jumps from the helicopter.
@@ -13,6 +13,13 @@ Nobody kidnaps Lolo before my ticket is closed.
 I hope I locked my screen. Too late now. Geronimo!
 Knock knock, script kiddies. Tech support is here, and I skipped the training.
 I never read the terms and conditions. I land on them.
+
+# The player finds the hidden axe.
+[hero_axe]
+An axe. Finally, a tool with no updates.
+Hello, beautiful. Time for a hard reset.
+In case of hackers, break glass. Then break hackers.
+The janitor has better security than our firewall.
 
 # The hackers are in the building.
 [lolo_help]
@@ -49,6 +56,20 @@ That one is for the phishing emails!
 I do karate! On video! Twice!
 Uninstall yourself!
 
+# Lolo takes the axe of the office.
+[lolo_axe]
+I keep this axe for the printer! Tonight, I make an exception!
+Emergency tool number one! Number two is coffee!
+Now I am a full stack lumberjack!
+
+# Lolo has just hit one of them with it.
+[lolo_chop]
+Chop chop! Your session has expired!
+That is what I call a hard fork!
+Timber! I mean, server down!
+I am cutting your access! Literally!
+Command, option, chop!
+
 # On the shoulder of a hacker.
 [lolo_kidnapped]
 Aaaah! They are taking me away!
@@ -77,3 +98,28 @@ We did it! The passwords are safe! Coffee for everyone! Except the hackers!
 
 [lolo_lost]
 Nooo! Change all the passwords! All of them! Even the one for the coffee machine!
+
+# The boss of the hackers gets out of the last truck.
+[boss_here]
+I am the root. And tonight, I want full access.
+Enough! Must I do everything myself? Bring me the little one!
+Good evening. I am here to uninstall your head of I.T.
+You have beaten my interns. Now meet the management.
+
+# While the boss is there.
+[boss_taunt]
+Your firewall is a picket fence!
+I eat bullets for breakfast! With a little oat milk.
+I read all your emails! They are so boring!
+Come out, little Lolo! I only have one question. It has twelve characters.
+Nice gun! Did it come with a warranty?
+I have been in your printer for years! It was me! The paper jam was me!
+My mother is very proud of my certificates!
+Resistance is futile! And also a bit rude!
+
+# The first time the player walks in the water of the toilets.
+[hero_flood]
+Oh, come on! They hacked the toilets!
+Water, I hope. Please, let it be water.
+Somebody call a plumber. And a priest.
+I jumped from a helicopter for this?

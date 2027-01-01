@@ -22,5 +22,5 @@ uint32 GetTypeHash(const FSurfaceKey& Key)
 {
 	return static_cast<uint32>(Key.Bumps) | static_cast<uint32>(Key.Light) << 6 | static_cast<uint32>(Key.Picture) << 12 |
 		static_cast<uint32>(Key.bTiled) << 18 | static_cast<uint32>(Key.bPanels) << 19 | static_cast<uint32>(Key.bGlass) << 20 |
-		static_cast<uint32>(Key.bFace) << 21;
+		static_cast<uint32>(Key.bFace) << 21 | static_cast<uint32>(Key.bShard) << 22;
 }

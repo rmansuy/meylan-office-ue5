@@ -1,35 +1,31 @@
 #pragma once
 
-#include <vector>
-
 #include "core/mat4.h"
-#include "game/box.h"
 #include "game/game.h"
 
-// The look of the pistol and of the two hands that hold it: boxes, placed from the eyes, which
-// look towards -Z.
+// How the weapon and the two hands that hold it are placed, from the eyes, which look towards -Z.
+// The axe goes up on the right, then down across the view.
 class WeaponModel {
 public:
-    struct Part {
-        Mat4 placement;
-        std::vector<Box> boxes;
-    };
-
     explicit WeaponModel(const Game& game);
 
-    const std::vector<Part>& parts() const { return parts_; }
-    float flash() const { return flash_; }  // 1 when the shot leaves, then quickly 0
-    Vec3 muzzle() const { return muzzle_; }  // from the eyes
+    static Vec3 rest(WeaponKind kind);  // the top of the grip when nothing moves
+
+    WeaponKind kind() const { return kind_; }
+    const Mat4& moved() const { return moved_; }  // from the place at rest to the place now
+    float slide_back() const { return slide_back_; }  // 1 when the shot leaves, then quickly 0
+    float pump_back() const { return pump_back_; }    // of the shotgun: 1 pulled, 0 in front
+    float turned() const { return turned_; }          // the barrels of the machine gun, in radians
+    float wrist() const { return wrist_; }  // the axe in the hands, in radians: more than 0 when it goes down
+    float flash() const { return flash_; }            // as slide_back, even quicker
+    float flash_size() const;                         // metres
 
 private:
-    void add_pistol(float slide_back);
-    void add_hands();
-    void add_arm(Vec3 wrist, float turn, float drop);
-    void add_flash(int shot);
-    Part& part(const Mat4& in_hand);  // placed from the top of the grip
-
-    Mat4 hand_;
-    std::vector<Part> parts_;
+    WeaponKind kind_;
+    Mat4 moved_;
+    float slide_back_ = 0;
+    float pump_back_ = 0;
+    float turned_ = 0;
     float flash_ = 0;
-    Vec3 muzzle_;
+    float wrist_ = 0;
 };

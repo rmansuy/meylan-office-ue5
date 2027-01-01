@@ -1,0 +1,5 @@
+tiles.png, asphalt.png, lino.png and paint.png are made from textures of Poly Haven
+(https://polyhaven.com), in the public domain (CC0 1.0):
+granite_tile, asphalt_02, linoleum_brown and painted_plaster_wall.
+Red and green: the slopes. Blue: how light each point is, 0.5 for the middle. The colors are those of materials.txt.
+The other pictures were made for this game.

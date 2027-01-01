@@ -10,10 +10,12 @@
 class CharacterModel;
 class UAnimSequence;
 class UBlendSpace;
+class UPartsView;
 class UProceduralMeshComponent;
+class UHackerGunView;
 class USurfaceLibrary;
 
-// The body of Lolo or of a hacker: a mannequin of Unreal, moved by the rules of the game.
+// The body of Lolo or of a hacker, moved by the rules of the game with the animations of Unreal.
 UCLASS()
 class UCharacterView : public USkeletalMeshComponent
 {
@@ -22,19 +24,28 @@ class UCharacterView : public USkeletalMeshComponent
 public:
 	UCharacterView();
 
-	void DressHacker(USurfaceLibrary& Surfaces);
+	void DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces);
+	void Arm(WeaponKind Kind);  // after DressHacker
+	void DressPlayer(USurfaceLibrary& Surfaces);  // seen from outside: a helmet on the body of the arms
+	static void PaintPlayer(USkeletalMeshComponent& Player);  // the dark clothes of the player
 	void DressLolo(USurfaceLibrary& Surfaces);  // with the picture of the face
 
 	void Show(const Hacker& Who, float Seconds);
+	virtual void DestroyComponent(bool bPromoteChildren = false) override;  // with what they wear and hold
 	void Show(const Lolo& Who, bool bCarried, float Seconds);
 
 private:
 	void Walk(const Character& Body, float Seconds);
+	void WalkArmed(bool bAiming);  // or stands, the weapon in front of them
+	void Crouch();
+	void Behead();
+	void TakeAxe();  // hidden until Lolo has it
 	void Fall();  // the physics of Unreal move the body from there
 	void Play(UAnimSequence* Animation);
-	void Paint(FLinearColor Color, float Roughness);
-	// The head of the first game, on the neck of the mannequin.
-	void WearHead(const CharacterModel& Drawn, USurfaceLibrary& Surfaces);
+	void TakeBody(const FString& Name);
+	// What is worn on the head and on the chest.
+	void Wear(const CharacterModel& Drawn, USurfaceLibrary& Surfaces);
+	UProceduralMeshComponent* Attach(const class FBlockMesh& Triangles, FName Bone, USurfaceLibrary& Surfaces);
 
 	UPROPERTY(Transient)
 	TObjectPtr<UBlendSpace> Walking;
@@ -45,12 +56,26 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> Crouching;
 	UPROPERTY(Transient)
-	TObjectPtr<UAnimationAsset> Playing;
+	TObjectPtr<UHackerGunView> Gun;  // none for most of them
 	UPROPERTY(Transient)
-	TObjectPtr<UProceduralMeshComponent> Head;
+	TObjectPtr<UPartsView> Axe;  // only Lolo
+	UPROPERTY(Transient)
+	TObjectPtr<UProceduralMeshComponent> Stump;  // only once the head is off
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> Aiming;
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> ArmedWalk;
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> ArmedRun;
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimationAsset> Playing;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USurfaceLibrary> Library;
 
 	FVector LastPlace = FVector::ZeroVector;
 	float Speed = 0;
+	float WalkStride = 1, RunStride = 1;  // of the ones with a weapon
 	int32 LastPunches = 0;
 	float Punching = 0;  // seconds before the end of the punch
 };

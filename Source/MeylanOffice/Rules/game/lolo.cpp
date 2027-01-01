@@ -14,7 +14,7 @@ constexpr float kRecovery = 14.0f;
 constexpr float kDanger = 9.0f;  // metres to walk: a hacker is close
 constexpr float kThinking = 0.5f;
 constexpr float kStay = 3.0f;    // metres: Lolo does not change plans for less
-constexpr float kTaste = 12.0f;  // metres: a place can please that much more than another
+constexpr float kTaste = 20.0f;  // metres: a place can please that much more than another
 constexpr float kShortStay = 7.0f, kLongStay = 18.0f;  // seconds in a hiding place, then Lolo looks for a better one
 constexpr float kDetour = 9.0f;  // metres
 
@@ -22,6 +22,12 @@ constexpr float kFist = 1.2f;    // metres
 constexpr int kPunch = 8;        // out of 100
 constexpr float kStun = 0.5f;
 constexpr float kBetweenPunches = 1.1f;
+
+constexpr float kLongArm = 1.4f; // with the axe
+constexpr int kChop = 35;
+constexpr float kChopStun = 0.4f;
+constexpr float kBetweenChops = 2.2f;
+constexpr float kWorthIt = 8.0f; // metres to walk for the axe
 
 constexpr float kChest = 1.0f, kChestHidden = 0.55f;
 
@@ -40,7 +46,7 @@ void Lolo::be_carried(const Character& kidnapper) {
 }
 
 void Lolo::update(const NavGrid& grid, const std::vector<Place>& places, const std::vector<Place>& corners,
-                  const NavGrid::Field& to_lolo, std::vector<Hacker>& hackers, Dice& dice, float dt) {
+                  const NavGrid::Field& to_lolo, std::vector<Hacker>& hackers, Dice& dice, float dt, const Place* axe) {
     fight(hackers, dt);
 
     float closest = std::numeric_limits<float>::infinity();
@@ -56,6 +62,12 @@ void Lolo::update(const NavGrid& grid, const std::vector<Place>& places, const s
     }
     thinking_ -= dt;
     const bool fleeing = closest < kDanger;
+    if (axe && !has_axe_ && hunted && !fleeing && axe->distances[static_cast<std::size_t>(body_.point())] < kWorthIt) {
+        hidden_ = false;
+        route_.go_straight();
+        has_axe_ = body_.walk(grid, axe->distances, kWalk * dt);
+        return;
+    }
     if (fleeing) route_.go_straight();
     if (hidden_) patience_ -= dt;
     if (!hunted) {
@@ -94,7 +106,7 @@ void Lolo::fight(std::vector<Hacker>& hackers, float dt) {
     rest_ -= dt;
     if (rest_ > 0) return;
     Hacker* closest = nullptr;
-    float away = kFist;
+    float away = has_axe_ ? kLongArm : kFist;
     for (Hacker& hacker : hackers) {
         const Vec3 way = hacker.body.feet() - body_.feet();
         const float distance = std::sqrt(dot(way, way));
@@ -104,12 +116,12 @@ void Lolo::fight(std::vector<Hacker>& hackers, float dt) {
     }
     if (!closest) return;
     body_.look_at(closest->body.feet());
-    closest->health = std::max(0, closest->health - kPunch);
+    closest->health = std::max(0, closest->health - (has_axe_ ? kChop : kPunch));
     closest->hurt = 1;
-    closest->stunned = kStun;
+    closest->stunned = std::max(closest->stunned, (has_axe_ ? kChopStun : kStun) * closest->spec().stun);
     punch_ = 1;
     ++punches_;
-    rest_ = kBetweenPunches;
+    rest_ = has_axe_ ? kBetweenChops : kBetweenPunches;
 }
 
 void Lolo::hide_in(std::size_t place, const std::vector<Place>& places, const std::vector<Place>& corners, bool hurry, Dice& dice) {

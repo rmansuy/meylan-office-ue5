@@ -15,7 +15,8 @@ constexpr float kTurnPerMetre = 5.0f;  // radians
 Character::Character(const NavGrid& grid, int point, float yaw)
     : feet_(grid.position(point)), point_(point), yaw_(yaw) {}
 
-bool Character::walk(const NavGrid& grid, const NavGrid::Field& field, float distance) {
+template <typename Next>
+bool Character::go(const NavGrid& grid, float distance, Next next_after) {
     while (true) {
         const Vec3 way = grid.position(point_) - feet_;
         const float length = std::sqrt(dot(way, way));
@@ -30,10 +31,23 @@ bool Character::walk(const NavGrid& grid, const NavGrid::Field& field, float dis
         feet_ = grid.position(point_);
         walked_ += length;
         distance -= length;
-        const int next = grid.next(point_, field);
+        const int next = next_after(point_);
         if (next == point_) return true;
         point_ = next;
     }
+}
+
+bool Character::walk(const NavGrid& grid, const NavGrid::Field& field, float distance) {
+    return go(grid, distance, [&](int point) { return grid.next(point, field); });
+}
+
+bool Character::follow(const NavGrid& grid, std::vector<int>& points, float distance) {
+    return go(grid, distance, [&](int point) {
+        if (points.empty()) return point;
+        const int next = points.back();
+        points.pop_back();
+        return next;
+    });
 }
 
 void Character::look_at(Vec3 place) {
@@ -41,10 +55,10 @@ void Character::look_at(Vec3 place) {
     if (way.x != 0 || way.z != 0) yaw_ = std::atan2(way.x, -way.z);
 }
 
-std::optional<float> Character::head_hit(Vec3 origin, Vec3 direction) const {
-    return Box{feet_ + Vec3{-0.17f, 1.45f, -0.17f}, feet_ + Vec3{0.17f, 1.85f, 0.17f}, {}}.hit_by_ray(origin, direction);
+std::optional<float> Character::head_hit(Vec3 origin, Vec3 direction, float size, float lower) const {
+    return Box{feet_ + Vec3{-0.17f, 1.45f - lower, -0.17f} * size, feet_ + Vec3{0.17f, 1.85f - lower, 0.17f} * size, {}}.hit_by_ray(origin, direction);
 }
 
-std::optional<float> Character::body_hit(Vec3 origin, Vec3 direction) const {
-    return Box{feet_ + Vec3{-0.3f, 0, -0.3f}, feet_ + Vec3{0.3f, 1.45f, 0.3f}, {}}.hit_by_ray(origin, direction);
+std::optional<float> Character::body_hit(Vec3 origin, Vec3 direction, float size, float lower) const {
+    return Box{feet_ + Vec3{-0.3f, 0, -0.3f} * size, feet_ + Vec3{0.3f, 1.45f - lower, 0.3f} * size, {}}.hit_by_ray(origin, direction);
 }

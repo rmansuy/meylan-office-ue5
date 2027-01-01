@@ -34,6 +34,13 @@ const FLook Looks[] = {
 	{"chairCushion", TEXT("chair_cushion"), 0, EFit::Natural, 1.05f},
 	{"toilet", TEXT("toilet"), 0, EFit::Fill, 1},
 	{"bathroomSink", TEXT("sink"), 0, EFit::Fill, 1},
+	{"drawers", TEXT("drawers"), 0, EFit::Fill, 1},
+	{"monitor", TEXT("monitor"), 0, EFit::Fill, 1},
+	{"serverRack", TEXT("rack"), 0, EFit::Fill, 1},
+	{"clock", TEXT("clock"), 0, EFit::Fill, 1},
+	{"camera", TEXT("camera"), 0, EFit::Fill, 1},
+	{"extinguisher", TEXT("extinguisher"), 0, EFit::Natural, 1},
+	{"stationery", TEXT("stationery"), 0, EFit::Natural, 1},
 	{"pottedPlant", TEXT("plant_tall"), 0, EFit::Plant, 1},
 	{"pottedPlant", TEXT("plant_low"), 0, EFit::Plant, 0.5f},
 };

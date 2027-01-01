@@ -6,7 +6,7 @@
 #include "game/shape.h"
 #include "game/surface.h"
 
-// A box aligned with the axes: a wall, a piece of furniture, a target.
+// A box aligned with the axes: a wall, a piece of furniture.
 struct Box {
     Vec3 min, max;
     Vec3 color;

@@ -5,6 +5,8 @@
 #include <sstream>
 #include <stdexcept>
 
+#include "core/file_path.h"
+
 const Model& ModelLibrary::find(const std::string& name) {
     const auto found = models_.find(name);
     if (found != models_.end()) return found->second;
@@ -14,7 +16,7 @@ const Model& ModelLibrary::find(const std::string& name) {
 }
 
 Model ModelLibrary::read(const std::string& path) {
-    std::ifstream file(path);
+    std::ifstream file(file_path(path));
     if (!file) throw std::runtime_error("cannot open the model " + path);
     Model model;
     std::vector<Vec3> positions, normals;

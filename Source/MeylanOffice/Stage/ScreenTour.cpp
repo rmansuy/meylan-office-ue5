@@ -20,6 +20,13 @@ FScreenTour::FScreenTour()
 	FString List;
 	if (FParse::Value(Line, TEXT("MeylanTour="), List, false)) List.ParseIntoArray(Views, TEXT(";"));
 	FParse::Value(Line, TEXT("MeylanAdvance="), Advance);
+	FString Name;
+	FParse::Value(Line, TEXT("MeylanMenu="), Name);
+	if (Name == TEXT("title")) Page = Menu::Page::Title;
+	if (Name == TEXT("pause")) Page = Menu::Page::Pause;
+	if (Name == TEXT("options")) Page = Menu::Page::Options;
+	FParse::Value(Line, TEXT("MeylanNight="), Night);
+	FParse::Value(Line, TEXT("MeylanRide="), Ride);
 	bFrozen = FParse::Param(Line, TEXT("MeylanFreeze"));
 }
 
@@ -36,8 +43,9 @@ Camera FScreenTour::Look(const Game& Rules) const
 	}
 	Vec3 At = Story->lolo().body().feet();
 	float Yaw = Story->lolo().body().yaw(), Far = 2.6f;
-	if (View == TEXT("hacker"))
-		for (const Hacker& Who : Story->hackers()) At = Who.body.feet(), Yaw = Who.body.yaw();
+	if (View.StartsWith(TEXT("hacker")))  // the last one, or the one with this number: hacker0, hacker1...
+		for (const Hacker& Who : Story->hackers())
+			if (View.Len() == 6 || FCString::Atoi(*View.Mid(6)) == Who.number) At = Who.body.feet(), Yaw = Who.body.yaw();
 	if (View == TEXT("truck")) At = Story->truck().place(), Yaw = Story->truck().yaw(), Far = 9;
 	// In front, looking back, turning around until no wall is in the way.
 	const Vec3 Middle = At + Vec3{0, 1.0f, 0};

@@ -4,10 +4,10 @@
 
 namespace {
 
-constexpr const char* kNames[] = {"none", "carpet", "wood", "plaster", "metal", "concrete", "fabric", "grass"};
+constexpr const char* kNames[] = {"none", "carpet", "wood", "plaster", "metal", "concrete", "fabric", "grass", "tiles", "asphalt", "lino", "paint"};
 static_assert(std::size(kNames) == static_cast<std::size_t>(Relief::Count));
 
-constexpr const char* kGlows[] = {"none", "lamp", "led", "flash", "code", "desktop", "alert"};
+constexpr const char* kGlows[] = {"none", "lamp", "led", "code", "desktop", "alert", "exit"};
 static_assert(std::size(kGlows) == static_cast<std::size_t>(Glow::Count));
 
 constexpr const char* kPosters[] = {"none", "alps", "phishing", "password", "lock", "coffee"};
