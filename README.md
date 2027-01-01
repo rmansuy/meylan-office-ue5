@@ -254,7 +254,7 @@ How the code works, and where to change what: [docs/ARCHITECTURE.md](docs/ARCHIT
 - `Source/MeylanOffice/Stage`: what shows the rules with Unreal.
 - `Content/Data/voices.txt`: what Lolo and the player say. `tools/make_voices.py` records it with a voice model; the game shows the words.
 - `tools/cut_sounds.py`: makes the noises and the screams from real recordings. `tools/make_sounds.py`: the motor of the machine gun. `tools/cut_music.cpp`: cuts the music out of the songs.
-- `Import/menu`: the poster of the first screen.
+- `Import/menu`: the poster of the first screen, made by `tools/make_poster.swift` from the picture of the face.
 - `Tests` and `Source/MeylanOffice/Tests`: the unit tests of the rules, and of the stage.
 
 ## Where the models and the sounds come from
