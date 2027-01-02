@@ -14,6 +14,7 @@ const FName Map(TEXT("/Game/Maps/Meylan"));
 constexpr float Patience = 12;  // seconds
 // In the address of the level, for the modes that are not the usual one.
 const TPair<Mode, const TCHAR*> Options[] = {{Mode::Deathmatch, TEXT("deathmatch")}, {Mode::Hunt, TEXT("hunt")}};
+const TCHAR* const Watches = TEXT("watch");  // the host does not play
 }
 
 void UNetworkNews::Initialize(FSubsystemCollectionBase& Collection)
@@ -30,12 +31,13 @@ void UNetworkNews::Deinitialize()
 	Super::Deinitialize();
 }
 
-void UNetworkNews::Host(const UObject& World, Mode Played)
+void UNetworkNews::Host(const UObject& World, Mode Played, bool bOnlyWatches)
 {
 	Message.Empty();
 	FString Address = TEXT("listen");
 	for (const auto& [Which, Option] : Options)
 		if (Which == Played) Address += FString(TEXT("?")) + Option;
+	if (bOnlyWatches) Address += FString(TEXT("?")) + Watches;
 	UGameplayStatics::OpenLevel(&World, Map, true, Address);
 }
 
@@ -45,6 +47,8 @@ Mode UNetworkNews::GetMode(const UWorld& World)
 		if (World.URL.HasOption(Option)) return Which;
 	return Mode::Mission;
 }
+
+bool UNetworkNews::OnlyWatches(const UWorld& World) { return World.URL.HasOption(Watches); }
 
 void UNetworkNews::Join(APlayerController& Player, const FString& Address)
 {

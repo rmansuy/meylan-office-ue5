@@ -77,6 +77,14 @@ truck. The host is Lolo first, then another player at each round.
 - After the round, any player can press R for the next one. The table shows how long each player held as Lolo.
 - It also works alone, against five hackers played by the game.
 
+**Host without playing.** In the MULTIPLAYER page, THE HOST can be `ONLY WATCHES`. This computer then opens the game, in any mode,
+and shows what the others do. The game waits for the first player.
+
+- A table shows each player live: health, weapon, room, kills and falls, and how long they held as Lolo.
+- Click for the next player, or 1 to 8 for one of them. V changes the view: through their eyes, from behind, or a free camera
+  (the same keys as to walk, and Shift to fly faster).
+- At the end, R starts another game.
+
 ### Weapons
 
 | Weapon | Shots | Reload | Damage, out of 100 |
@@ -289,7 +297,7 @@ To check the pictures without playing,
 takes a picture of each view in `Saved/Tour` and writes how long it takes to draw (see `ScreenTour.h`).
 `-MeylanMenu=title`, `multiplayer`, `pause` or `options` shows that page of the menu.
 `-MeylanDeathmatch -MeylanPlayers=3` shows a deathmatch with three players, who only stand there. `-MeylanHunt` does the same
-with Lolo against the hackers, and `-MeylanMe=1` shows it from the second player.
+with Lolo against the hackers, and `-MeylanMe=1` shows it from the second player. `-MeylanWatch=eyes`, `behind` or `free` shows it as the host who only watches.
 `-MeylanNight=0.8` shows another time, from 0, the afternoon, to 1, the middle of the night.
 `-MeylanRide=6` shows the end of a game that is won, 6 seconds after the motorbike is seen.
 

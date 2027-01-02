@@ -75,6 +75,8 @@ void AMissionActor::BeginPlay()
 		Sounds->LoadWords(FPaths::ProjectContentDir() / TEXT("Data/voices.txt"));
 		Rules = std::make_unique<Game>(Office->GetLevel(), FScreenTour().IsOn() ? 1 : FPlatformTime::Cycles(), Tour.IsOn() ? Tour.GetMode() : UNetworkNews::GetMode(*GetWorld()));
 		for (int32 I = 1; I < Tour.GetPlayers(); ++I) Rules->join();
+		bWatches = Tour.IsOn() ? Tour.GetWatch().IsSet() : GetNetMode() == NM_ListenServer && UNetworkNews::OnlyWatches(*GetWorld());
+		if (bWatches) Rules->only_watch();
 		if (Tour.IsOn()) Rules->watch(FMath::Min(Tour.GetMe(), static_cast<int32>(Rules->players().size()) - 1));
 	}
 	catch (const std::exception& Error)
@@ -121,7 +123,7 @@ void AMissionActor::RunMenu(APlayerController& Player, float Seconds)
 	if (Done == Menu::Action::Quit) UKismetSystemLibrary::QuitGame(this, &Player, EQuitPreference::Quit, false);
 	UNetworkNews& Network = *GetGameInstance()->GetSubsystem<UNetworkNews>();
 	Network.Watch(*GetWorld());
-	if (Done == Menu::Action::Host) return Network.Host(*this, Chosen.mode);
+	if (Done == Menu::Action::Host) return Network.Host(*this, Chosen.mode, Chosen.host_watches);
 	if (Done == Menu::Action::Join) Network.Join(Player, UTF8_TO_TCHAR(Chosen.address.c_str()));
 	if (Done == Menu::Action::GoToTitle && Link->IsOn()) return Network.Leave(*this);
 	if (Done == Menu::Action::PlayAgain || Done == Menu::Action::GoToTitle)
@@ -141,10 +143,21 @@ void AMissionActor::RunMenu(APlayerController& Player, float Seconds)
 	TitleTime += Seconds;
 }
 
+void AMissionActor::Watch(const Spectator::Orders& Orders, float Seconds)
+{
+	Spectator::Orders Given = Orders;
+	if (Tour.GetWatch()) Given.change_view = Watching.view() != *Tour.GetWatch();
+	Watching.follow(*Rules, Given, Seconds);
+}
+
+const Player* AMissionActor::Seer() const { return bWatches && Watching.view() != Spectator::View::Eyes ? nullptr : &Rules->me(); }
+
 Camera AMissionActor::Look() const
 {
+	if (bWatches && !Watching.sees_somebody()) return TitleView::camera(TitleTime);
 	if (Desk && Desk->IsTitle()) return TitleView::camera(TitleTime);
 	const bool bPlayer = !Tour.IsOn() || Tour.ShowsPlayer();
+	if (bWatches && bPlayer && !GetRide().on()) return Watching.camera();
 	return GetRide().on() && bPlayer ? GetRide().camera() : Tour.Look(*Rules);
 }
 
@@ -158,6 +171,7 @@ void AMissionActor::Tick(float Seconds)
 	if (Desk) RunMenu(*Player, Seconds);
 	const bool bMenu = Desk && Desk->IsOpen(), bTitle = Desk && Desk->IsTitle();
 	const bool bRuns = !bMenu || Link->IsOn();
+	Spectator::Orders Orders;
 	if (bRuns && !Tour.IsFrozen())
 	{
 		Controls Wanted = bMenu ? Controls() : Pawn->ReadControls(Rules->over());
@@ -168,14 +182,25 @@ void AMissionActor::Tick(float Seconds)
 			Wanted.look_up *= Mouse;
 			if (Desk->TakesClicks()) Wanted.shoot = false;
 		}
+		if (bWatches)
+		{
+			if (!bMenu) Orders = Pawn->ReadOrders();
+			if (Desk && Desk->TakesMoves()) Orders.fly.turn = Orders.fly.look_up = 0;
+			if (Desk && Desk->TakesClicks()) Orders.next = 0;
+			const bool bAgain = Wanted.restart;
+			Wanted = {};
+			Wanted.restart = bAgain;
+		}
 		if (Link->IsOn()) Link->Play(Wanted, FMath::Min(Seconds, 0.25f));  // the others do not wait for a slow picture
 		else Rules->update(Wanted, Step);
 		Flying.follow(*Rules, Step);
 		Spilt.follow(*Rules, Step);
 	}
 
+	if (bWatches) Watch(Orders, Step);
+
 	const Camera Eyes = Look();
-	Pawn->Show(*Rules, Eyes, Tour.ShowsPlayer() && !bTitle && !GetRide().on(), Office->GetSurfaces());
+	Pawn->Show(*Rules, Eyes, Tour.ShowsPlayer() && !bTitle && !GetRide().on() && Seer() && !(bWatches && !Watching.sees_somebody()), Office->GetSurfaces());
 	Tour.Tick(Seconds);
 	if (Desk) MouseCheck.Tick(*Player, *Desk, *Rules, Seconds);
 	ShowPeople(Step);
@@ -241,11 +266,11 @@ void AMissionActor::ShowLolo(const Mission& Story, float Seconds)
 	const bool bCarried = Rules->lolo_carried();
 	const bool bFights = Played && !Played->down() && !bCarried;
 	// First: it also shows the flash of the weapon, which Show() then hides.
-	LoloView->SetVisibility(Story.state() != Mission::State::Lost && !GetRide().on() && Played != &Rules->me(), true);  // otherwise in the truck, on the motorbike, or the one who looks
+	LoloView->SetVisibility(Story.state() != Mission::State::Lost && !GetRide().on() && (!Played || Played != Seer()), true);  // otherwise in the truck, on the motorbike, or the one who looks
 	if (bFights) LoloView->Show(*Played, Seconds);
 	else LoloView->Show(Story.lolo(), bCarried, Seconds);
 	LoloView->HideGun(!bFights);
-	if (Rules->hands_full())
+	if (Rules->hands_full() && Seer())
 	{ // The one who looks carries them: placed from here, since the copy from the host is late, and aside, to see the way.
 		Lolo Near = Story.lolo();
 		Near.be_played(Rules->feet(), Rules->camera().yaw, -1, true);
@@ -267,7 +292,7 @@ void AMissionActor::ShowPlayers(float Seconds)
 	const Hunt* Chase = Rules->hunt();
 	const auto IsShown = [&](int32 Number) {
 		if (Chase && Chase->is_lolo(Number)) return false;
-		return Number < static_cast<int32>(Players.size()) && &Players[Number] != &Rules->me() && !Players[Number].gone() && !GetRide().on();
+		return Number < static_cast<int32>(Players.size()) && &Players[Number] != Seer() && !Players[Number].gone() && !GetRide().on();
 	};
 	for (auto It = PlayerViews.CreateIterator(); It; ++It)
 	{

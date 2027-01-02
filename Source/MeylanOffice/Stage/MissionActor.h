@@ -46,10 +46,13 @@ public:
 	const Ride& GetRide() const { return Tour.GetRide() < 0 && Rules ? Rules->ride() : Shown; }  // the end, when it is won
 	const Game* GetGame() const { return Rules.get(); }
 	FString GetWords() const;  // what is being said
+	const Spectator* GetWatching() const { return bWatches ? &Watching : nullptr; }  // the host who does not play
 	FString GetNews() const;   // of the other computers
 
 private:
 	void RunMenu(APlayerController& Player, float Seconds);
+	void Watch(const Spectator::Orders& Orders, float Seconds);  // as the host who does not play
+	const Player* Seer() const;  // whose eyes the picture is taken from; nobody: nullptr
 	Camera Look() const;  // where the picture is taken from
 	void ShowPeople(float Seconds);
 	void ShowLolo(const Mission& Story, float Seconds);
@@ -106,6 +109,8 @@ private:
 	std::unique_ptr<Game> Rules;
 	SoundDirector Director;
 	MusicDirector Conductor;
+	Spectator Watching;
+	bool bWatches = false;
 	Debris Flying;
 	Blood Spilt;
 	Daylight Day;

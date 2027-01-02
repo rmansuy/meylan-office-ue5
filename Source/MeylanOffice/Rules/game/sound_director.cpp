@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace {
 
@@ -48,6 +49,11 @@ Vec3 SoundDirector::mouth(const Mission& mission) { return mission.lolo().body()
 
 std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool talking) {
     std::vector<SoundCue> cues;
+    const int me = static_cast<int>(&game.me() - game.players().data());
+    if (std::exchange(me_, me) != me) {  // who only watches looks at another player: nothing happened to them
+        remember(game);
+        others_.clear();
+    }
     if (!started_ || game.elapsed() < elapsed_) {  // a new game
         remember(game);
         started_ = true;
@@ -67,7 +73,7 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
     hear_wreckage(game, cues);
     hear_pain(game, dt, cues);
     hear_others(game, dt, cues);
-    if (game.match()) hear_match(*game.match(), static_cast<int>(&game.me() - game.players().data()), cues);
+    if (game.match()) hear_match(*game.match(), me, cues);
     if (game.hunt()) hear_hunt(game, dt, cues);
     hear_steps(game, cues);
     if (!game.ride().on()) hear_vehicles(game, dt, cues);

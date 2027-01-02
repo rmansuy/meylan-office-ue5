@@ -21,3 +21,4 @@ void pickup_tests();
 void players_tests();
 void network_tests();
 void deathmatch_tests();
+void spectator_tests();

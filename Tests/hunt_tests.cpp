@@ -234,7 +234,7 @@ void lolo_fights_them() {
     Game game(hall(), 3, Mode::Hunt);
     const Player& lolo = game.players()[0];
     int down = 0;
-    until(game, 30, [&] { return lolo.down(); }, [&](int i) {
+    until(game, 30, [&] { return lolo.down(); }, [&](int) {
         for (const Hacker& one : game.mission()->hackers()) {
             if (!one.alive()) { down = std::max(down, one.number + 1); continue; }
             Controls controls = aim(lolo, one.body.feet() + Vec3{0, 1.2f, 0});
@@ -282,7 +282,7 @@ void it_is_in_the_menu() {
     settings.mode = Mode::Hunt;
     Menu menu(settings);
     menu.open(Menu::Page::Multiplayer);
-    CHECK(menu.lines()[1].value == "LOLO AGAINST THE HACKERS" && !menu.lines()[2].locked);
+    CHECK(menu.lines()[2].value == "LOLO AGAINST THE HACKERS" && !menu.lines()[3].locked);
 }
 
 }  // namespace

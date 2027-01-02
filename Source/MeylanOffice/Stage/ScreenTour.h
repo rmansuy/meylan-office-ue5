@@ -4,6 +4,7 @@
 #include "core/camera.h"
 #include "game/game.h"
 #include "game/menu.h"
+#include "game/spectator.h"
 
 // To check the game without playing: goes from one view to the next, measures how fast each one is
 // drawn, takes a picture of it in Saved/Tour, then leaves. From the command line:
@@ -16,6 +17,7 @@
 //   -MeylanDeathmatch   everyone against everyone
 //   -MeylanHunt         the first player is Lolo, against the hackers
 //   -MeylanMe=1         which player it is seen from, from 0
+//   -MeylanWatch=eyes   as the host who only watches: eyes, behind or free
 //   -MeylanMenu=title   with this page of the menu: title, multiplayer, pause or options
 class FScreenTour
 {
@@ -30,6 +32,7 @@ public:
 	Mode GetMode() const { return Played; }
 	int32 GetPlayers() const { return Players; }
 	int32 GetMe() const { return Me; }
+	TOptional<Spectator::View> GetWatch() const { return Watch; }
 	Menu::Page GetMenu() const { return Page; }
 	bool ShowsPlayer() const { return !IsOn() || Current() == TEXT("player"); }
 
@@ -48,6 +51,7 @@ private:
 	Mode Played = Mode::Mission;
 	int32 Players = 1;
 	int32 Me = 0;
+	TOptional<Spectator::View> Watch;
 	int32 Number = 0;
 	int32 Frames = 0;
 	TArray<float> Times;     // milliseconds, from one picture to the next

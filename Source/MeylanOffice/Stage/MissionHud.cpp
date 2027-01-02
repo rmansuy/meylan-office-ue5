@@ -8,6 +8,7 @@
 #include "Stage/MenuDesk.h"
 #include "Stage/MenuView.h"
 #include "Stage/MissionActor.h"
+#include "Stage/SupervisionView.h"
 #include "Stage/Units.h"
 
 namespace
@@ -27,6 +28,7 @@ void AMissionHud::DrawHUD()
 	const Game* Now = nullptr;
 	const UMenuDesk* Desk = nullptr;
 	const Ride* Leaving = nullptr;
+	const Spectator* Watching = nullptr;
 	FString Words, News;
 	for (const AMissionActor* Actor : TActorRange<AMissionActor>(GetWorld()))
 	{
@@ -34,6 +36,7 @@ void AMissionHud::DrawHUD()
 		Words = Actor->GetWords();
 		News = Actor->GetNews();
 		Desk = Actor->GetDesk();
+		Watching = Actor->GetWatching();
 		Leaving = &Actor->GetRide();
 	}
 	if (!Now || !Canvas) return;
@@ -43,6 +46,7 @@ void AMissionHud::DrawHUD()
 		return;
 	}
 
+	if (Watching) return DrawSupervision(*Now, *Watching, News);
 	if (Leaving && Leaving->on())
 	{
 		DrawDark(Leaving->dark());
@@ -77,6 +81,25 @@ void AMissionHud::DrawHUD()
 	if (!Now->won() && !Now->lost()) DrawPlayed(*Now);
 	DrawMessages(*Now, *Story);
 	if (Leaving) DrawDark(Leaving->dark());
+}
+
+void AMissionHud::DrawSupervision(const Game& Now, const Spectator& Watching, const FString& News)
+{
+	if (Watching.sees_somebody() && !Now.ride().on())
+	{
+		const bool bEyes = Watching.view() == Spectator::View::Eyes;
+		for (int32 I = 0; I < static_cast<int32>(Now.players().size()); ++I)
+		{
+			const Player& Who = Now.players()[I];
+			if (Who.gone() || (bEyes && &Who == &Now.me()) || (Now.hunt() && Now.hunt()->is_lolo(I))) continue;
+			DrawMarker(NameOf(I), Who.feet() + Vec3{0, Who.down() ? 0.7f : 2.05f, 0}, 0.026f, Who.down() ? Red : Green);
+		}
+		const bool bIsLolo = bEyes && Now.hunt() && &Now.me() == &Now.players()[FMath::Max(0, Now.hunt()->lolo())];
+		if (Now.mission() && !Now.over() && !bIsLolo) DrawMarker(TEXT("LOLO"), Now.mission()->lolo().body().feet() + Vec3{0, Now.lolo_carried() ? 2.5f : 2.2f, 0}, 0.035f, Orange);
+		if (bEyes && !Now.me().down() && !Now.over()) DrawWeapon(Now.arsenal()), DrawGrenades(Now.grenades());
+	}
+	FSupervisionView::Draw(*Canvas, Now, Watching);
+	if (!News.IsEmpty()) DrawLine(News, 0.76f, 0.045f, Orange);
 }
 
 void AMissionHud::DrawPlayed(const Game& Now)

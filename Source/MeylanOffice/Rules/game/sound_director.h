@@ -60,6 +60,7 @@ private:
 
     // The game one frame before.
     bool started_ = false;
+    int me_ = 0;  // the number of the player who is heard
     float elapsed_ = 0;
     int shots_ = 0;
     int clicks_ = 0;

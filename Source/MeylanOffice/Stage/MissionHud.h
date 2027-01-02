@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "game/game.h"
+#include "game/spectator.h"
 
 #include "MissionHud.generated.h"
 
@@ -45,6 +46,7 @@ private:
 	void DrawGauge(float Part, float Height, FLinearColor Color);  // under a message
 	void DrawKills(const Deathmatch& Match, int32 Me);
 	void DrawScores(const Deathmatch& Match, int32 Me, float Top);  // of everyone, the best first
+	void DrawSupervision(const Game& Now, const Spectator& Watching, const FString& News);  // for the host who does not play
 	void DrawPlayed(const Game& Now);  // what the player has: weapon, health...
 	void DrawMessages(const Game& Now, const Mission& Story);
 };

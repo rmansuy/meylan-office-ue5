@@ -32,6 +32,8 @@ FScreenTour::FScreenTour()
 	if (FParse::Param(Line, TEXT("MeylanDeathmatch"))) Played = Mode::Deathmatch;
 	if (FParse::Param(Line, TEXT("MeylanHunt"))) Played = Mode::Hunt;
 	FParse::Value(Line, TEXT("MeylanMe="), Me);
+	FString From;
+	if (FParse::Value(Line, TEXT("MeylanWatch="), From)) Watch = From == TEXT("behind") ? Spectator::View::Behind : From == TEXT("free") ? Spectator::View::Free : Spectator::View::Eyes;
 	bFrozen = FParse::Param(Line, TEXT("MeylanFreeze"));
 }
 

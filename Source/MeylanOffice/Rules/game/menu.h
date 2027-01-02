@@ -14,7 +14,7 @@ public:
     enum class Role { Alone, Host, Guest };  // with other computers, or not
 
     struct Line {
-        enum class Kind { Play, Multiplayer, Host, Mode, Address, Join, Resume, PlayAgain, Options, GoToTitle, Quit, Back, Difficulty, Music, Voices, Noises, Mouse, Image, FullScreen };
+        enum class Kind { Play, Multiplayer, Host, HostWatches, Mode, Address, Join, Resume, PlayAgain, Options, GoToTitle, Quit, Back, Difficulty, Music, Voices, Noises, Mouse, Image, FullScreen };
         Kind kind;
         std::string name;
         std::string value;          // empty: nothing to choose

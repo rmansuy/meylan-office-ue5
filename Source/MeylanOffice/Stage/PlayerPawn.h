@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "game/game.h"
+#include "game/spectator.h"
 
 #include "PlayerPawn.generated.h"
 
@@ -21,6 +22,7 @@ public:
 	virtual void Tick(float Seconds) override;
 
 	Controls ReadControls(bool bOver) const;  // bOver: the game is, R starts another one
+	Spectator::Orders ReadOrders() const;  // of the host who only watches
 	void Show(const Game& Now, const Camera& Eyes, bool bWeapon, USurfaceLibrary& Surfaces);
 
 private:
