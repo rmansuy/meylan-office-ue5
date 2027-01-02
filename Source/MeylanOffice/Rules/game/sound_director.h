@@ -43,6 +43,7 @@ private:
     void hear_pain(const Game& game, float dt, std::vector<SoundCue>& cues);  // of the hackers and of the player
     void hear_others(const Game& game, float dt, std::vector<SoundCue>& cues);  // the other players, and what their shots hit
     void hear_match(const Deathmatch& match, int me, std::vector<SoundCue>& cues) const;
+    void hear_hunt(const Game& game, float dt, std::vector<SoundCue>& cues);
     void hear_steps(const Game& game, std::vector<SoundCue>& cues);
     void hear_water(const Game& game, float dt, bool talking, std::vector<SoundCue>& cues);
     void hear_vehicles(const Game& game, float dt, std::vector<SoundCue>& cues);
@@ -75,7 +76,8 @@ private:
     std::set<int> aiming_;       // the numbers of the hackers who aim
     int wounds_ = 0;             // of the player
     bool down_ = false;
-    float left_ = Deathmatch::kLasts;  // of a deathmatch
+    float left_ = Deathmatch::kLasts;  // of a deathmatch or of a hunt
+    bool over_ = false;
     int wave_ = 0;
     int hackers_left_ = 0;
     bool kidnapped_ = false;

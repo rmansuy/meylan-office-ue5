@@ -29,6 +29,12 @@ const std::vector<Member> kWaves[] = {
     {kFast, kPistol, kBig, kPistol, kFast, kPistol, kShotgun},
     {kFast, kPistol, kPistol, kShotgun, kOne, kFast, kBig, kPistol, kBoss},
 };
+// In a hunt, they come one after the other, without end.
+constexpr Member kTeam[] = {kPistol, kPistol, kShotgun, kPistol};
+constexpr int kHuntWave = 3;              // they walk as fast as in this one
+constexpr float kReplaced = 3.0f;         // seconds
+constexpr float kAfterPlayer = 2.5f;      // metres, behind the player who carries Lolo
+
 constexpr float kBeforeFirstWave = 1.0f;
 constexpr float kBetweenWaves = 3.0f;     // once the last truck is gone
 constexpr float kBetweenHackers = 1.2f;
@@ -90,7 +96,7 @@ constexpr std::size_t kCrowd = 100;  // hackers, at most
 
 int Mission::waves() { return static_cast<int>(std::size(kWaves)); }
 
-Mission::Mission(const Level& level, std::uint32_t seed) : dice_(seed) {
+Mission::Mission(const Level& level, std::uint32_t seed, Kind kind) : dice_(seed), kind_(kind) {
     if (!level.lolo || level.truck_path.empty()) throw std::runtime_error("the mission needs lolo and a truck_path");
     const Truck truck(level.truck_path);
     std::vector<Box> solids = level.solids();
@@ -152,6 +158,10 @@ void Mission::restart() {
     attacked_ = false;
     wave_ = to_send_ = sent_ = 0;
     wait_ = kBeforeFirstWave;
+    if (kind_ == Kind::Waves) return;
+    played_ = {lolo_.body().feet(), ground_->home_yaw};
+    wave_ = kHuntWave;
+    truck_.park();
 }
 
 const Hacker* Mission::kidnapper() const {
@@ -198,6 +208,7 @@ void Mission::update(float dt, const Players& players) {
     to_player_age_ += dt;
     truck_.update(dt);  // it also leaves with Lolo, after the end
     if (state_ != State::Playing) return;
+    if (kind_ == Kind::Hunt && !kidnapper()) lolo_.be_played(played_.feet, played_.yaw, ground_->grid.nearest(played_.feet), played_.down);
 
     to_lolo_age_ += dt;
     if (lolo_.body().point() != to_lolo_point_ && to_lolo_age_ > kFieldLifetime) {
@@ -206,7 +217,7 @@ void Mission::update(float dt, const Players& players) {
         to_lolo_age_ = 0;
     }
 
-    send_hackers(dt);
+    kind_ == Kind::Hunt ? fill_team(dt) : send_hackers(dt);
     if (state_ != State::Playing) return;
     look_for_lolo(dt);
     attacked_ = false;
@@ -237,7 +248,7 @@ void Mission::update(float dt, const Players& players) {
     }
     std::erase_if(hackers_, [](const Hacker& h) { return h.fallen > kBodyLifetime; });
 
-    if (!kidnapper()) lolo_.update(ground_->grid, ground_->places, ground_->corners, to_lolo_, hackers_, dice_, dt, ground_->axe ? &*ground_->axe : nullptr);
+    if (kind_ == Kind::Waves && !kidnapper()) lolo_.update(ground_->grid, ground_->places, ground_->corners, to_lolo_, hackers_, dice_, dt, ground_->axe ? &*ground_->axe : nullptr);
 }
 
 void Mission::send_hackers(float dt) {
@@ -260,10 +271,25 @@ void Mission::send_hackers(float dt) {
     if (wait_ > 0) return;
 
     const std::vector<Member>& wave = kWaves[wave_ - 1];
-    Hacker hacker;
     const Member& member = wave[wave.size() - static_cast<std::size_t>(to_send_)];
-    hacker.kind = member.kind;
-    hacker.armed = member.armed;
+    send(member.kind, member.armed);
+    --to_send_;
+    wait_ = to_send_ > 0 ? kBetweenHackers : kBetweenWaves;
+}
+
+void Mission::fill_team(float dt) {
+    if (std::count_if(hackers_.begin(), hackers_.end(), [](const Hacker& h) { return h.alive(); }) >= team_) return;
+    wait_ -= dt;
+    if (wait_ > 0) return;
+    const Member& member = kTeam[static_cast<std::size_t>(sent_) % std::size(kTeam)];
+    send(member.kind, member.armed);
+    wait_ = sent_ < team_ ? kBetweenHackers : kReplaced;
+}
+
+Hacker& Mission::send(HackerKind kind, bool armed) {
+    Hacker hacker;
+    hacker.kind = kind;
+    hacker.armed = armed;
     hacker.body = Character(ground_->grid, ground_->truck.point);
     hacker.number = sent_;
     // Not all at the same speed, so that they do not walk in step.
@@ -274,8 +300,40 @@ void Mission::send_hackers(float dt) {
     if (ground_->back_door && dice_.chance(kByTheBack)) hacker.route.go_by(*ground_->back_door);
     hackers_.push_back(hacker);
     ++sent_;
-    --to_send_;
-    wait_ = to_send_ > 0 ? kBetweenHackers : kBetweenWaves;
+    return hackers_.back();
+}
+
+void Mission::follow(const Played& lolo, int hackers) {
+    played_ = lolo;
+    team_ = hackers;
+    if (lolo.down) known_ = kMemory;  // they have all heard it
+}
+
+void Mission::report() {
+    if (known_ == 0)
+        for (Hacker& hacker : hackers_) close_in(hacker);
+    known_ = kMemory;
+}
+
+void Mission::release_lolo() {
+    for (Hacker& hacker : hackers_)
+        if (hacker.carries_lolo) let_go(hacker);
+}
+
+void Mission::take_away() {
+    state_ = State::Lost;
+    truck_.leave();
+}
+
+Vec3 Mission::standing_room(Vec3 near) const {
+    const int point = ground_->grid.nearest(near);
+    return ground_->grid.position(point >= 0 ? point : lolo_.body().point());
+}
+
+void Mission::let_go(Hacker& hacker) {
+    hacker.carries_lolo = false;  // Lolo is where the kidnapper was
+    hacker.grabbing = 0;
+    hacker.stunned = kDropped;
 }
 
 // The hackers talk to each other: when one of them sees Lolo, they all know.
@@ -285,12 +343,7 @@ void Mission::look_for_lolo(float dt) {
     if (look_ > 0) return;
     look_ = kLooking;
     for (const Hacker& hacker : hackers_)
-        if (hacker.alive() && sees_lolo(hacker)) {
-            if (known_ == 0)
-                for (Hacker& other : hackers_) close_in(other);
-            known_ = kMemory;
-            return;
-        }
+        if (hacker.alive() && sees_lolo(hacker)) return report();
 }
 
 bool Mission::sees_lolo(const Hacker& hacker) const {
@@ -311,7 +364,7 @@ bool Mission::sees(const Hacker& hacker, Vec3 place, float far) const {
 
 // They stop to aim, which leaves the time to hide, shoot a few times, then go on for a while.
 bool Mission::aim_at(Vec3 player, Hacker& hacker, float dt) {
-    const bool holds_lolo = !kidnapper() && length(hacker.body.feet() - lolo_.body().feet()) <= kReach;
+    const bool holds_lolo = !kidnapper() && can_be_held() && length(hacker.body.feet() - lolo_.body().feet()) <= kReach;
     if (hacker.carries_lolo || holds_lolo || (kidnapper() && hacker.shields)) {
         hacker.aiming = 0;
         hacker.bullets = 0;
@@ -519,6 +572,7 @@ void Mission::move_hacker(Hacker& hacker, float dt) {
     }
     const float away = length(hacker.body.feet() - lolo_.body().feet());
     if (const Hacker* carrier = kidnapper()) return guard(hacker, *carrier, dt);
+    if (played_.taken && away < kAfterPlayer) return hacker.body.look_at(lolo_.body().feet());
     if (away > kReach) {
         hacker.grabbing = std::max(0.0f, hacker.grabbing - dt);
         if (hunt(hacker, dt)) return;
@@ -529,6 +583,7 @@ void Mission::move_hacker(Hacker& hacker, float dt) {
             search(hacker, dt);
         return;
     }
+    if (!can_be_held()) return hacker.body.look_at(lolo_.body().feet());
     attacked_ = true;
     hacker.body.look_at(lolo_.body().feet());
     hacker.grabbing += dt;
@@ -632,11 +687,7 @@ void Mission::wound(Hacker& hacker, int damage, bool headless, int shooter) {
     hacker.health = std::max(0, hacker.health - damage);
     hacker.headless = !hacker.alive() && headless;
     if (hacker.carries_lolo) hacker.shaken += damage;
-    if (hacker.carries_lolo && (!hacker.alive() || hacker.shaken >= hacker.spec().grip)) {
-        hacker.carries_lolo = false;  // Lolo is where the kidnapper was
-        hacker.grabbing = 0;
-        hacker.stunned = kDropped;
-    }
+    if (hacker.carries_lolo && (!hacker.alive() || hacker.shaken >= hacker.spec().grip)) let_go(hacker);
     const std::optional<Vec3> by = player(shooter);
     if (!hacker.alive() || !by) return;
     notice_player(*by);

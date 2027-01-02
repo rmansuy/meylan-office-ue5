@@ -52,6 +52,7 @@ private:
 	void RunMenu(APlayerController& Player, float Seconds);
 	Camera Look() const;  // where the picture is taken from
 	void ShowPeople(float Seconds);
+	void ShowLolo(const Mission& Story, float Seconds);
 	void ShowPlayers(float Seconds);  // the other ones
 	void ShowVehicles();
 	void ShowGrenades(float Seconds);
@@ -64,6 +65,7 @@ private:
 	TObjectPtr<UCharacterView> LoloView;
 	UPROPERTY(Transient)
 	TMap<int32, TObjectPtr<UCharacterView>> PlayerViews;  // of the others, by their number
+	Mode Dressed = Mode::Mission;  // how they are
 	UPROPERTY(Transient)
 	TMap<int32, TObjectPtr<UCharacterView>> HackerViews;  // by the number of the hacker
 	UPROPERTY()

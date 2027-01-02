@@ -49,6 +49,13 @@ void Truck::come() {
     doors_ = 0;
 }
 
+void Truck::park() {
+    state_ = State::Parked;
+    distance_ = lengths_.back();
+    speed_ = 0;
+    doors_ = 1;
+}
+
 void Truck::leave() {
     if (state_ != State::Away) state_ = State::Leaving;
 }

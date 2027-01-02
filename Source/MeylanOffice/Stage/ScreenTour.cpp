@@ -30,6 +30,8 @@ FScreenTour::FScreenTour()
 	FParse::Value(Line, TEXT("MeylanRide="), Ride);
 	FParse::Value(Line, TEXT("MeylanPlayers="), Players);
 	if (FParse::Param(Line, TEXT("MeylanDeathmatch"))) Played = Mode::Deathmatch;
+	if (FParse::Param(Line, TEXT("MeylanHunt"))) Played = Mode::Hunt;
+	FParse::Value(Line, TEXT("MeylanMe="), Me);
 	bFrozen = FParse::Param(Line, TEXT("MeylanFreeze"));
 }
 

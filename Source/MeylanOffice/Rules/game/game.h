@@ -17,6 +17,7 @@
 #include "game/glide.h"
 #include "game/gunshot.h"
 #include "game/hit.h"
+#include "game/hunt.h"
 #include "game/level.h"
 #include "game/mission.h"
 #include "game/mode.h"
@@ -28,7 +29,7 @@
 
 class Archive;
 
-// If the level has Lolo, the game is the mission, or a deathmatch; otherwise, the players only walk around.
+// If the level has Lolo, the game is the mission, a hunt, or a deathmatch; otherwise, the players only walk around.
 // What it tells about "the player" (feet, health, arsenal...) is about the one who plays on this computer.
 class Game {
 public:
@@ -74,14 +75,18 @@ public:
     int shots() const { return me().shots(); }  // and blows of the axe
     const WeaponMotion& weapon() const { return me().weapon(); }
     const Arrival& arrival() const { return me().arrival(); }
+    // In a hunt too: with Lolo, the truck, and the hackers that nobody plays.
     const Mission* mission() const { return mission_ ? &*mission_ : nullptr; }
     Mode mode() const { return mode_; }
     const Deathmatch* match() const { return match_ ? &*match_ : nullptr; }
+    const Hunt* hunt() const { return hunt_ ? &*hunt_ : nullptr; }
+    bool hands_full() const { return hunt_ && hunt_->carrier() == static_cast<int>(me_); }  // the player of this computer carries Lolo
+    bool lolo_carried() const { return mission_ && (mission_->kidnapper() || (hunt_ && hunt_->carrier() != Hunt::kNobody)); }
     std::optional<std::size_t> rival_in_sight() const;  // in a deathmatch: the player whom this one aims at
     bool axe_waits() const;  // in its place, for the one who finds it
-    bool over() const { return won() || lost() || (match_ && match_->over()); }
-    bool may_start_again() const { return match_ ? match_->may_start_again() : over(); }
-    bool won() const;
+    bool over() const { return won() || lost() || (match_ && match_->over()) || (hunt_ && hunt_->over()); }
+    bool may_start_again() const { return match_ ? match_->may_start_again() : hunt_ ? hunt_->may_start_again() : over(); }
+    bool won() const;  // neither in a deathmatch nor in a hunt
     const Ride& ride() const { return ride_; }  // once the game is won
     bool lost() const;
     float elapsed() const { return elapsed_; }  // stops at the end of the game
@@ -104,6 +109,13 @@ private:
     void restart();
     Player newcomer();  // next to the others, or far from them in a deathmatch
     Player fighter();
+    Player lolo_played();
+    Player hunter();  // next to the truck
+    bool versus() const { return match_ || hunt_; }  // the players against each other
+    bool enemies(int a, int b) const { return match_ ? a != b : hunt_ && hunt_->enemies(a, b); }
+    void tell_mission();       // in a hunt: what the player who is Lolo does
+    void carry_lolo(float dt);  // in a hunt: who lifts Lolo, where Lolo is then, and the truck
+    void report_lolo();        // in a hunt: a player sees Lolo
     std::vector<Vec3> arena() const;  // the places where they come back
     Controls allowed(Player& player, const Command& command);
     Player::Room room() const { return {solids_, mission_ ? &mission_->truck() : nullptr, around_}; }
@@ -112,8 +124,8 @@ private:
     void shoot(Player& player);
     void shoot(const Player& player, Vec3 from, Vec3 direction, const Damage& damage);
     void strike(Player& player);  // with the axe
-    // What happens between the players, in a deathmatch.
-    std::optional<float> wound_rival(const Player& player, Vec3 from, Vec3 direction, float max_distance, const Damage& damage);
+    // What a shot of a player meets first: another player, or a hacker of the mission. The distance, if any.
+    std::optional<float> hit_somebody(const Player& player, Vec3 from, Vec3 direction, float max_distance, const Damage& damage);
     void wound(Player& victim, int damage, Vec3 from, const Player& by, WeaponKind weapon);
     void look_for_axe(Player& player);
     void look_for_pickups(Player& player);
@@ -149,8 +161,9 @@ private:
     std::uint32_t seed_;
     std::optional<Mission> mission_;
     std::optional<Deathmatch> match_;
+    std::optional<Hunt> hunt_;
     std::vector<Vec3> arena_;     // once there has been a deathmatch
-    std::vector<Trail> trails_;   // of the players, in a deathmatch
+    std::vector<Trail> trails_;   // of the players, when they are against each other
     float seen_ = -1;             // of the command that is obeyed, see Command
     std::vector<Hit> impacts_, hits_, stray_;
     std::vector<Gunshot> gunfire_;

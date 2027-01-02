@@ -11,6 +11,14 @@ Menu::Line loudness(Kind kind, const char* name, int value) {
     return {kind, name, value ? std::to_string(value) : "OFF", static_cast<float>(value) / Settings::kLoudest};
 }
 
+const char* name_of(Mode mode) {
+    switch (mode) {
+        case Mode::Deathmatch: return "DEATHMATCH";
+        case Mode::Hunt: return "LOLO AGAINST THE HACKERS";
+        default: return "PROTECT LOLO";
+    }
+}
+
 int around(int value, int count) { return ((value % count) + count) % count; }
 
 }  // namespace
@@ -29,7 +37,7 @@ std::vector<Menu::Line> Menu::lines() const {
                     {Kind::Options, "OPTIONS", "", {}}, {Kind::Quit, "QUIT", "", {}}};
         case Page::Multiplayer:
             // The difficulty is the one of the hackers: there are none in a deathmatch.
-            return {{Kind::Host, "HOST A GAME", "", {}}, {Kind::Mode, "MODE", settings_.mode == Mode::Deathmatch ? "DEATHMATCH" : "PROTECT LOLO", {}},
+            return {{Kind::Host, "HOST A GAME", "", {}}, {Kind::Mode, "MODE", name_of(settings_.mode), {}},
                     {Kind::Difficulty, difficulty.name, settings_.mode == Mode::Deathmatch ? "NO HACKERS" : difficulty.value, {}, settings_.mode == Mode::Deathmatch},
                     {Kind::Address, "ADDRESS TO JOIN", settings_.address + "_", {}}, {Kind::Join, "JOIN", settings_.address.empty() ? "TYPE THE ADDRESS" : "", {}, settings_.address.empty()}, {Kind::Back, "BACK", "", {}}};
         case Page::Pause:

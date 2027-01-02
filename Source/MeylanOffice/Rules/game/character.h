@@ -31,6 +31,7 @@ public:
     float yaw() const { return yaw_; }
     float walked() const { return walked_; }    // in metres, to move the legs
 
+    void stand_near(int point) { point_ = point; }  // of the grid: for somebody who does not walk by themself
     void put(Vec3 feet, float yaw) { feet_ = feet, yaw_ = yaw; }  // somebody of a game on another computer
     void sync(Archive& data);  // without where they go
 

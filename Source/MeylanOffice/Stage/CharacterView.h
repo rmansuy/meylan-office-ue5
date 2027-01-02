@@ -27,13 +27,14 @@ public:
 
 	void DressHacker(HackerKind Kind, USurfaceLibrary& Surfaces);
 	void Arm(WeaponKind Kind);  // after DressHacker
+	void HideGun(bool bHidden);
 	void DressTeammate(USurfaceLibrary& Surfaces);  // another player
 	void DressPlayer(USurfaceLibrary& Surfaces);  // seen from outside: a helmet on the body of the arms
 	static void PaintPlayer(USkeletalMeshComponent& Player);  // the dark clothes of the player
 	void DressLolo(USurfaceLibrary& Surfaces);  // with the picture of the face
 
 	void Show(const Hacker& Who, float Seconds);
-	void Show(const Player& Who, float Seconds);  // after DressTeammate
+	void Show(const Player& Who, float Seconds);  // after DressTeammate, DressHacker or DressLolo
 	virtual void DestroyComponent(bool bPromoteChildren = false) override;  // with what they wear and hold
 	void Show(const Lolo& Who, bool bCarried, float Seconds);
 

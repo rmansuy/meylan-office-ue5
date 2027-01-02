@@ -26,15 +26,29 @@ class Archive;
 class Mission {
 public:
     enum class State { Playing, Won, Lost };
+    enum class Kind { Waves, Hunt };  // Hunt: a player is Lolo, and the hackers never stop coming
 
     // The level must have Lolo and a truck_path. Another seed gives another story.
-    explicit Mission(const Level& level, std::uint32_t seed = 1);
+    explicit Mission(const Level& level, std::uint32_t seed = 1, Kind kind = Kind::Waves);
 
     void restart();  // for another story
     void set_difficulty(Difficulty difficulty) { difficulty_ = difficulty; }  // for the hackers to come, and how all of them aim
     // The players, always in the same order: between the feet; none for one that nobody can shoot at.
     using Players = std::vector<std::optional<Vec3>>;
     void update(float dt, const Players& players = {});
+
+    // In a hunt, before each update(): what the player who is Lolo does, and how many hackers there must be.
+    struct Played {
+        Vec3 feet;
+        float yaw = 0;
+        bool down = false;
+        bool taken = false;  // by another player
+    };
+    void follow(const Played& lolo, int hackers);
+    void report();                  // somebody sees Lolo, and tells the hackers
+    void release_lolo();            // by the one who carries them, if it is one of these hackers
+    void take_away();               // Lolo is in the truck, brought by another player
+    Vec3 standing_room(Vec3 near) const;  // where somebody can stand
 
     // A shot, stopped by a wall at max_distance. Returns the distance to the hacker it hits, if any.
     // player: the number of the one who shoots.
@@ -67,10 +81,14 @@ public:
 
 private:
     void send_hackers(float dt);
+    void fill_team(float dt);  // in a hunt
+    Hacker& send(HackerKind kind, bool armed);
+    bool can_be_held() const { return kind_ == Kind::Waves || (played_.down && !played_.taken); }  // Lolo
     void look_for_lolo(float dt);
     bool sees_lolo(const Hacker& hacker) const;
     bool sees(const Hacker& hacker, Vec3 place, float far) const;
     bool aim_at(Vec3 player, Hacker& hacker, float dt);  // false: they have better to do
+    static void let_go(Hacker& hacker);  // of Lolo
     void wound(Hacker& hacker, int damage, bool headless, int player);
     std::optional<Vec3> player(int number) const;  // none: not there, or nobody can shoot at them
     std::optional<Vec3> opponent(const Hacker& hacker) const { return player(hacker.against); }
@@ -106,6 +124,9 @@ private:
     Dice dice_;
     Difficulty difficulty_ = Difficulty::Normal;
 
+    Kind kind_;
+    Played played_;
+    int team_ = 0;
     State state_ = State::Playing;
     Lolo lolo_;
     Truck truck_;

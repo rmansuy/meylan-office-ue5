@@ -88,6 +88,11 @@ void UCharacterView::PutDownWeapon()
 	Gun = nullptr;
 }
 
+void UCharacterView::HideGun(bool bHidden)
+{
+	if (Gun) Gun->SetHiddenInGame(bHidden, true);
+}
+
 void UCharacterView::DressTeammate(USurfaceLibrary& Surfaces)
 {
 	bMannequin = true;
@@ -243,6 +248,7 @@ void UCharacterView::Show(const Player& Who, float Seconds)
 	if (!IsSimulatingPhysics()) SetWorldLocationAndRotation(Place.GetLocation(), Place.GetRotation() * Ahead);
 	const Arsenal& Weapons = Who.arsenal();
 	if (Held == WeaponKind::Count) LastShots = Who.shots();
+	if (Axe) Axe->SetHiddenInGame(true, true);  // Lolo, when a player is Lolo
 	if (Held != Weapons.kind() && !Who.down()) Arm(Weapons.kind());
 	Flash = Who.shots() > LastShots ? 1 : FMath::Max(0.0f, Flash - Seconds / 0.07f);
 	LastShots = Who.shots();

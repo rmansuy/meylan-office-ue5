@@ -34,6 +34,11 @@ void Health::heal() {
     if (!down()) left_ = kFull;
 }
 
+void Health::rise(float left) {
+    left_ = left;
+    pain_ = calm_ = 0;
+}
+
 void Health::put_on_vest() {
     if (!down()) vest_ = kVest;
 }

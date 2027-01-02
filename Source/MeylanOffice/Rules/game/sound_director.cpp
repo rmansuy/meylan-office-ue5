@@ -68,11 +68,12 @@ std::vector<SoundCue> SoundDirector::listen(const Game& game, float dt, bool tal
     hear_pain(game, dt, cues);
     hear_others(game, dt, cues);
     if (game.match()) hear_match(*game.match(), static_cast<int>(&game.me() - game.players().data()), cues);
+    if (game.hunt()) hear_hunt(game, dt, cues);
     hear_steps(game, cues);
     if (!game.ride().on()) hear_vehicles(game, dt, cues);
     if (game.ride().begins()) cues.push_back({"ride", {}, 1});
     if (game.arsenal().has(WeaponKind::Axe) && !has_axe_) cues.push_back({"hero_axe", {}, 1, false, true});
-    if (game.mission()) {
+    if (game.mission() && !game.hunt()) {
         // One voice at a time: Lolo lets the player jump first.
         const Arrival::Phase phase = game.arrival().phase();
         const bool jumping = phase == Arrival::Phase::Aboard || phase == Arrival::Phase::Falling;
@@ -111,6 +112,8 @@ void SoundDirector::remember(const Game& game) {
     wounds_ = game.health().wounds();
     down_ = game.health().down();
     if (game.match()) left_ = game.match()->left();
+    if (game.hunt()) left_ = game.hunt()->left();
+    over_ = game.over();
     if (!game.mission()) return;
     const Mission& mission = *game.mission();
     for (const Hacker& hacker : mission.hackers()) {
@@ -120,7 +123,7 @@ void SoundDirector::remember(const Game& game) {
     }
     wave_ = mission.wave();
     hackers_left_ = mission.hackers_left();
-    kidnapped_ = mission.kidnapper() != nullptr;
+    kidnapped_ = game.lolo_carried();
     punches_ = mission.lolo().punches();
     lolo_has_axe_ = mission.lolo().has_axe();
     truck_ = mission.truck().state();
@@ -142,7 +145,7 @@ void SoundDirector::hear_shot(const Game& game, std::vector<SoundCue>& cues) con
                 cues.push_back({hacker.alive() ? "hit" : "down", hacker.body.feet() + Vec3{0, 1, 0}});
                 return;
             }
-    if (const auto body = hit(HitKind::Hacker); game.match() && body != game.hits().end()) {
+    if (const auto body = hit(HitKind::Hacker); (game.match() || game.hunt()) && body != game.hits().end()) {
         cues.push_back({axe ? "axe_hit" : "hit", body->place, 1});
         return;
     }
@@ -179,7 +182,7 @@ void SoundDirector::hear_gunfire(const Game& game, std::vector<SoundCue>& cues) 
         if (heard.insert(shot.hacker).second) cues.push_back({Arsenal::spec(shot.weapon).sound, shot.from, shot.weapon == WeaponKind::MachineGun ? 0.7f : 1});
     if (!game.stray().empty()) cues.push_back({game.stray().front().kind == HitKind::Glass ? "glass" : "wall", game.stray().front().place, 0.7f});
     if (game.health().wounds() > wounds_) cues.push_back({"wound", {}, 0.9f});
-    if (game.health().down() && !down_ && !game.match()) cues.push_back({"lost", {}, 0.6f});
+    if (game.health().down() && !down_ && !game.match() && !game.hunt()) cues.push_back({"lost", {}, 0.6f});
 }
 
 void SoundDirector::hear_grenades(const Game& game, std::vector<SoundCue>& cues) const {
@@ -252,7 +255,8 @@ void SoundDirector::hear_others(const Game& game, float dt, std::vector<SoundCue
         if (!is_new) {
             if (player.shots() > last.shots && arsenal.spec().reach == 0) cues.push_back({arsenal.spec().sound, chest, arsenal.kind() == WeaponKind::MachineGun ? 0.7f : 1});
             if (arsenal.swings() > last.swings) cues.push_back({arsenal.spec().sound, chest, 0.8f});
-            if (player.down() && !last.down) {
+            if (player.down() && !last.down && game.hunt() && game.hunt()->is_lolo(static_cast<int>(i))) cues.push_back({"scream_player", chest, 1});
+            else if (player.down() && !last.down) {
                 cues.push_back({"gore", chest, 1});
                 cues.push_back({"scream_death", chest, 1});
             } else if (player.health().wounds() > last.wounds) cues.push_back({"scream_player", chest, 0.9f});
@@ -284,6 +288,28 @@ void SoundDirector::hear_others(const Game& game, float dt, std::vector<SoundCue
 void SoundDirector::hear_match(const Deathmatch& match, int me, std::vector<SoundCue>& cues) const {
     if (left_ > kLastMinute && match.left() <= kLastMinute) cues.push_back({"alarm", {}, 0.4f});
     if (left_ > 0 && match.over()) cues.push_back({match.winner() == me ? "won" : "lost", {}, 0.6f});
+}
+
+// Lolo is a player, who talks with their friends: only what matters to everybody is said.
+void SoundDirector::hear_hunt(const Game& game, float dt, std::vector<SoundCue>& cues) {
+    const Hunt& hunt = *game.hunt();
+    const bool lolo = &game.me() == game.players().data() + std::max(hunt.lolo(), 0);
+    const auto say = [&](const char* line) { cues.push_back({line, mouth(*game.mission()), 1, true}); };
+    if (left_ > kLastMinute && hunt.left() <= kLastMinute) cues.push_back({"alarm", {}, 0.4f});
+    if (hunt.over()) {
+        if (over_) return;
+        const bool held = hunt.ending() == Hunt::End::Held;
+        cues.push_back({held == lolo ? "won" : "lost", {}, 0.6f});
+        return say(held ? "lolo_won" : "lolo_lost");
+    }
+    const bool carried = game.lolo_carried();
+    silence_ -= dt;
+    if (carried && !kidnapped_) cues.push_back({"danger", {}, 0.6f});
+    if (carried && (!kidnapped_ || silence_ <= 0)) {
+        silence_ = kBetweenLines;
+        say("lolo_kidnapped");
+    }
+    if (!carried && kidnapped_ && !hunt.lolo_down()) say("lolo_freed");
 }
 
 void SoundDirector::hear_steps(const Game& game, std::vector<SoundCue>& cues) {

@@ -13,6 +13,7 @@ void gore_tests();
 void flood_tests();
 void tactics_tests();
 void grenade_tests();
+void hunt_tests();
 void daylight_tests();
 void ride_tests();
 void wreckage_tests();

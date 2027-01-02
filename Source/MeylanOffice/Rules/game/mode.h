@@ -1,4 +1,5 @@
 #pragma once
 
-// What is played: Lolo protected from the hackers, or everyone against everyone.
-enum class Mode { Mission, Deathmatch, Count };
+// What is played: Lolo protected from the hackers, everyone against everyone, or one player who is Lolo against
+// the others, who are the hackers.
+enum class Mode { Mission, Deathmatch, Hunt, Count };
