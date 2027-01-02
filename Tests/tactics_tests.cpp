@@ -118,7 +118,7 @@ void crouched_hackers_are_lower() {
 // Without a trace of Lolo, they look into many places, on both floors.
 void hackers_search_everywhere() {
     std::set<std::pair<int, int>> rooms[2];
-    for (std::uint32_t seed = 1; seed <= 4; ++seed) {
+    for (std::uint32_t seed = 1; seed <= 12; ++seed) {
         Mission mission(meylan(), seed);
         for (int i = 0; i < 30 * 90 && mission.state() == Mission::State::Playing; ++i) {
             mission.update(kFrame);

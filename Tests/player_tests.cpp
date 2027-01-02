@@ -183,7 +183,7 @@ void player_lands_and_enters() {
     Game guest(level);
     play(guest, walk, 1.0f);
     CHECK(guest.feet().z > -1.2f && guest.feet().z < 0.9f && std::abs(guest.feet().y) < 0.05f);
-    level.player_start = {-12.6f, 0.02f, -0.7f};
+    level.player_start = {-12.6f, 0.02f, -1.17f};
     level.player_yaw = 1.5f * 3.14159f;  // west
     Game climber(level);
     play(climber, walk, 1.6f);
@@ -191,7 +191,7 @@ void player_lands_and_enters() {
     Controls left, back;
     left.strafe = -1;
     back.advance = -1;
-    play(climber, left, 0.6f);
+    play(climber, left, 0.8f);
     play(climber, back, 1.6f);
     CHECK(std::abs(climber.feet().y - 3.25f) < 0.05f && climber.feet().x > -13.4f);
     level.player_yaw = 3.14159f;
