@@ -101,18 +101,18 @@ void FMenuView::Draw(UCanvas& Canvas, const Menu& Shown)
 }
 
 // A padlock, then the reason.
-void FMenuView::DrawLocked(UCanvas& Canvas, const FString& Why, FVector2D Left)
+void FMenuView::DrawLocked(UCanvas& Canvas, const FString& Why, FVector2D Place)
 {
 	const double Half = Canvas.ClipY / 2;
-	const auto Part = [&](double X, double Y, double Wide, double High) {
-		const FVector2D Corner = Left + FVector2D(X, Y) * Half;
-		Fill(Canvas, FBox2D(Corner, Corner + FVector2D(Wide, High) * Half), Locked);
+	const auto Part = [&](double X, double Y, double Width, double Height) {
+		const FVector2D Corner = Place + FVector2D(X, Y) * Half;
+		Fill(Canvas, FBox2D(Corner, Corner + FVector2D(Width, Height) * Half), Locked);
 	};
 	Part(0, -0.006, 0.044, 0.034);
 	Part(0.007, -0.030, 0.006, 0.024);
 	Part(0.031, -0.030, 0.006, 0.024);
 	Part(0.007, -0.036, 0.030, 0.006);
-	FHudText::Draw(Canvas, Why, Left + FVector2D(0.075 * Half, 0), 0.042f, Locked, FHudText::ESide::Left);
+	FHudText::Draw(Canvas, Why, Place + FVector2D(0.075 * Half, 0), 0.042f, Locked, FHudText::ESide::Left);
 }
 
 void FMenuView::DrawTitle(UCanvas& Canvas)

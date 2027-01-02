@@ -18,5 +18,5 @@ public:
 
 private:
 	static void DrawTitle(UCanvas& Canvas);
-	static void DrawLocked(UCanvas& Canvas, const FString& Why, FVector2D Left);
+	static void DrawLocked(UCanvas& Canvas, const FString& Why, FVector2D Place);
 };
