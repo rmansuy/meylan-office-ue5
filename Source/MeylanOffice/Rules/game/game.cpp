@@ -92,7 +92,22 @@ bool all_down(const std::vector<Player>& players) {
 
 bool Game::won() const { return !versus() && !all_down(players_) && mission_ && mission_->state() == Mission::State::Won; }
 
-bool Game::lost() const { return !versus() && (all_down(players_) || (mission_ && mission_->state() == Mission::State::Lost)); }
+bool Game::empty() const {
+    return std::all_of(players_.begin(), players_.end(), [](const Player& player) { return player.gone(); });
+}
+
+int Game::alive() const {
+    if (!mission_) return 0;
+    const auto& all = mission_->hackers();
+    return static_cast<int>(std::count_if(all.begin(), all.end(), [](const Hacker& one) { return one.alive(); }));
+}
+
+Game::Tally Game::tally(std::size_t player) const {
+    if (match_) return {match_->score(static_cast<int>(player)).kills, match_->score(static_cast<int>(player)).falls};
+    return player < tallies_.size() ? tallies_[player] : Tally{};
+}
+
+bool Game::lost() const { return !versus() && !empty() && (all_down(players_) || (mission_ && mission_->state() == Mission::State::Lost)); }
 
 void Game::restart() {
     ++story_;
@@ -118,6 +133,7 @@ void Game::restart() {
         pickups_ = Pickups(items, Pickups::Clock::Seconds);
     }
     trails_.clear();
+    tallies_.assign(kMostPlayers, {});
     elapsed_ = 0;
     const std::size_t count = std::max<std::size_t>(players_.size(), 1);
     std::vector<bool> gone;
@@ -204,21 +220,29 @@ Player Game::newcomer() {
 }
 
 std::size_t Game::join() {
-    std::size_t number = 0;
+    const bool first = empty();
+    std::size_t number = watches_ ? 1 : 0;
     while (number < players_.size() && !players_[number].gone()) ++number;
     if (number == kMostPlayers) throw std::runtime_error("no more players in this game");
     if (number == players_.size()) players_.push_back(newcomer());
     else players_[number] = newcomer();
     if (number < trails_.size()) trails_[number].forget();
+    tallies_[number] = {};
     if (hunt_) {
         hunt_->join(static_cast<int>(number));
         if (hunt_->is_lolo(static_cast<int>(number))) players_[number] = lolo_played();
     }
+    if (match_) match_->join(static_cast<int>(number));
+    if (first) restart();  // it waited for them
     if (!match_) return number;
-    match_->join(static_cast<int>(number));
     // Who waited alone may have found all the weapons: everyone starts with the same.
     if (!match_->waiting() && match_->left() == Deathmatch::kLasts) restart();
     return number;
+}
+
+void Game::only_watch() {
+    watches_ = true;
+    leave(0);
 }
 
 void Game::leave(std::size_t player) {
@@ -266,10 +290,13 @@ void Game::play(const std::vector<std::vector<Command>>& asked, float dt) {
         restart();
         return;
     }
+    if (empty()) return;
     // After a long pause (window dragged...), a big step would go through the walls.
     dt = std::min(dt, Command::kLongest);
     if (!won() && !lost()) elapsed_ += dt;
     if (won()) ride_.update(dt);
+    std::vector<bool> stood;
+    for (const Player& player : players_) stood.push_back(!player.down());
     std::vector<std::vector<Command>> commands(players_.size());
     for (std::size_t i = 0; i < std::min(asked.size(), players_.size()); ++i)
         for (const Command& one : asked[i]) {
@@ -308,6 +335,8 @@ void Game::play(const std::vector<std::vector<Command>>& asked, float dt) {
     if (hunt_ && !hunt_->over()) carry_lolo(dt);
     for (std::size_t i = 0; i < trails_.size(); ++i)
         if (!players_[i].gone()) trails_[i].remember(elapsed_, players_[i].feet());
+    for (std::size_t i = 0; i < players_.size(); ++i)
+        if (stood[i] && players_[i].down() && !players_[i].gone()) ++tallies_[i].falls;
     clear_away();
 }
 
@@ -447,6 +476,7 @@ void Game::blow_up(const Player& thrower, Vec3 ground) {
     if (mission_ && (!hunt_ || hunt_->is_lolo(number(thrower)))) {
         mission_->hear_shot(place, number(thrower));
         const std::vector<Hacker> all = mission_->hackers();
+        const int before = alive();
         for (const Hacker& hacker : all) {
             if (!hacker.alive()) continue;
             const Vec3 chest = hacker.body.feet() + Vec3{0, (1.2f - hacker.lower()) * hacker.spec().size, 0}, way = chest - place;
@@ -457,6 +487,7 @@ void Game::blow_up(const Player& thrower, Vec3 ground) {
             const Vec3 along = far > 0.05f ? way * (1 / far) : Vec3{0, 1, 0};
             hits_.push_back({chest, along * -1.0f, along, HitKind::Hacker, kBlood});
         }
+        tallies_[static_cast<std::size_t>(number(thrower))].kills += before - alive();
     }
     for (Player& player : players_) {
         if (player.gone()) continue;
@@ -512,8 +543,10 @@ std::optional<float> Game::hit_somebody(const Player& player, Vec3 from, Vec3 di
         const Box body = body_seen(i);
         if (const auto distance = body.hit_by_ray(from, direction); distance && *distance < far) far = *distance, hit = &players_[i], feet = body.min.y;
     }
+    const int before = alive();
     if (mission_ && (!hunt_ || hunt_->is_lolo(number(player))))
         if (const auto distance = mission_->shoot(from, direction, far, damage, number(player))) {
+            tallies_[static_cast<std::size_t>(number(player))].kills += before - alive();
             hits_.push_back({from + direction * *distance, direction * -1.0f, direction, HitKind::Hacker, kBlood});
             return distance;
         }
@@ -535,6 +568,7 @@ void Game::wound(Player& victim, int damage, Vec3 from, const Player& by, Weapon
     victim.health().hurt(damage, from);
     if (match_ && !before && victim.down()) match_->fall(number(victim), number(by), weapon);
     if (hunt_ && !before && victim.down()) hunt_->fall(number(victim));
+    if (!before && victim.down() && &victim != &by) ++tallies_[static_cast<std::size_t>(number(by))].kills;
 }
 
 std::optional<std::size_t> Game::rival_in_sight() const {

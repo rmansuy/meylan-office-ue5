@@ -68,6 +68,23 @@ Controls APlayerPawn::ReadControls(bool bOver) const
 	return Wanted;
 }
 
+Spectator::Orders APlayerPawn::ReadOrders() const
+{
+	Spectator::Orders Wanted;
+	const APlayerController* Player = Cast<APlayerController>(GetController());
+	if (!Player) return Wanted;
+	Wanted.fly = ReadControls(false);
+	Wanted.next = Player->WasInputKeyJustPressed(EKeys::LeftMouseButton) - Player->WasInputKeyJustPressed(EKeys::RightMouseButton);
+	Wanted.change_view = Player->WasInputKeyJustPressed(EKeys::V);
+	// The digits, then the same keys of an AZERTY keyboard.
+	const FKey Digits[][3] = {{EKeys::One, EKeys::NumPadOne, EKeys::Ampersand}, {EKeys::Two, EKeys::NumPadTwo, EKeys::E_AccentAigu}, {EKeys::Three, EKeys::NumPadThree, EKeys::Quote}, {EKeys::Four, EKeys::NumPadFour, EKeys::Apostrophe},
+		{EKeys::Five, EKeys::NumPadFive, EKeys::LeftParantheses}, {EKeys::Six, EKeys::NumPadSix, EKeys::Section}, {EKeys::Seven, EKeys::NumPadSeven, EKeys::E_AccentGrave}, {EKeys::Eight, EKeys::NumPadEight, EKeys::Exclamation}};
+	for (int32 I = 0; I < static_cast<int32>(UE_ARRAY_COUNT(Digits)); ++I)
+		for (const FKey& Key : Digits[I])
+			if (Player->WasInputKeyJustPressed(Key)) Wanted.player = I;
+	return Wanted;
+}
+
 void APlayerPawn::Show(const Game& Now, const Camera& Eyes, bool bWeapon, USurfaceLibrary& Surfaces)
 {
 	SetActorLocationAndRotation(FUnits::Place(Eyes.position), FUnits::Look(Eyes.yaw, Eyes.pitch));

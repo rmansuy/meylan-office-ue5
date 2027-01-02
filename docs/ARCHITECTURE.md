@@ -98,6 +98,14 @@ packets. In `Source/MeylanOffice/Network`, `AMeylanPlayerController` carries the
 to the rules, and `UNetworkNews` opens, joins and leaves a game. On a guest there is no game mode: the controller creates
 the `AMissionActor`.
 
+### A host who does not play
+
+`?watch` in the address of the level opens it. `Game::only_watch()` makes the first player leave and keeps their number free;
+while everybody is gone, `Game::play()` does nothing, and the first guest starts the game again. `Spectator` chooses whom to look
+at with `Game::watch()`, so all that shows "the player of this computer" (weapon, sounds) shows the one who is watched;
+`AMissionActor::Seer()` is nobody when the picture is not taken from their eyes. `Game::tally()` counts kills and falls: only the
+host has it, it is in no packet.
+
 ### Three modes
 
 `Game` is made for a `Mode`, which the packets of the host tell to the guests. To protect Lolo, it has a `Mission`; in a

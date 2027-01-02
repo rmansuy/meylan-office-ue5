@@ -19,6 +19,7 @@ struct Settings {
     bool full_screen = false;
     Difficulty difficulty = Difficulty::Normal;
     Mode mode = Mode::Mission;  // with other players
+    bool host_watches = false;  // without playing
     std::string address;  // of the last computer whose game was joined
 
     static constexpr std::size_t kLongestAddress = 21;  // with the port

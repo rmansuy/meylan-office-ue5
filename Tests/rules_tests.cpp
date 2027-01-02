@@ -19,6 +19,7 @@ int main() {
     tactics_tests();
     grenade_tests();
     hunt_tests();
+    spectator_tests();
     daylight_tests();
     ride_tests();
     wreckage_tests();

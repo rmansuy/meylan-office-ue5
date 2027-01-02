@@ -45,12 +45,20 @@ public:
     std::size_t join();             // one more player, who starts next to the others: their number
     void leave(std::size_t player);  // the others keep their numbers
     void watch(std::size_t player);  // the one who plays on this computer: the first one, unless told
+    void only_watch();              // the player of this computer leaves; the game waits for the others
     void set_mode(Mode mode);        // starts another game
     void set_difficulty(Difficulty difficulty);  // at any time; stays when the game starts again
 
     const std::vector<Player>& players() const { return players_; }  // at least one
     const Player& me() const { return players_[me_]; }
     bool axe_taken() const;  // by any of them
+    bool empty() const;      // they have all left, or are still to come: nothing happens
+    // Only on the computer that decides. Of a deathmatch: see Deathmatch.
+    struct Tally {
+        int kills = 0;  // hackers, or players
+        int falls = 0;
+    };
+    Tally tally(std::size_t player) const;  // since the game started
     const std::vector<Vec3>& blasts() const { return blasts_; }  // of the grenades of all the players, during this frame
 
     Camera camera() const { return me().camera(); }
@@ -107,6 +115,7 @@ public:
 
 private:
     void restart();
+    int alive() const;  // hackers of the mission
     Player newcomer();  // next to the others, or far from them in a deathmatch
     Player fighter();
     Player lolo_played();
@@ -157,6 +166,8 @@ private:
     std::optional<Box> around_;  // the players stay in it; none: anywhere
     std::vector<Player> players_;
     std::size_t me_ = 0;
+    bool watches_ = false;        // the first number is kept for who only watches
+    std::vector<Tally> tallies_;  // by their number
     Mode mode_ = Mode::Mission;
     std::uint32_t seed_;
     std::optional<Mission> mission_;

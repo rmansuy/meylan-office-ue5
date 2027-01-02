@@ -37,7 +37,7 @@ std::vector<Menu::Line> Menu::lines() const {
                     {Kind::Options, "OPTIONS", "", {}}, {Kind::Quit, "QUIT", "", {}}};
         case Page::Multiplayer:
             // The difficulty is the one of the hackers: there are none in a deathmatch.
-            return {{Kind::Host, "HOST A GAME", "", {}}, {Kind::Mode, "MODE", name_of(settings_.mode), {}},
+            return {{Kind::Host, "HOST A GAME", "", {}}, {Kind::HostWatches, "THE HOST", settings_.host_watches ? "ONLY WATCHES" : "PLAYS TOO", {}}, {Kind::Mode, "MODE", name_of(settings_.mode), {}},
                     {Kind::Difficulty, difficulty.name, settings_.mode == Mode::Deathmatch ? "NO HACKERS" : difficulty.value, {}, settings_.mode == Mode::Deathmatch},
                     {Kind::Address, "ADDRESS TO JOIN", settings_.address + "_", {}}, {Kind::Join, "JOIN", settings_.address.empty() ? "TYPE THE ADDRESS" : "", {}, settings_.address.empty()}, {Kind::Back, "BACK", "", {}}};
         case Page::Pause:
@@ -76,6 +76,7 @@ void Menu::change(int steps) {
     switch (lines()[chosen_].kind) {
         case Kind::Difficulty: settings_.difficulty = static_cast<Difficulty>(around(static_cast<int>(settings_.difficulty) + steps, static_cast<int>(Difficulty::Count))); break;
         case Kind::Mode: settings_.mode = static_cast<Mode>(around(static_cast<int>(settings_.mode) + steps, static_cast<int>(Mode::Count))); break;
+        case Kind::HostWatches: settings_.host_watches = !settings_.host_watches; break;
         case Kind::Music: settings_.music += steps; break;
         case Kind::Voices: settings_.voices += steps; break;
         case Kind::Noises: settings_.noises += steps; break;
@@ -130,6 +131,7 @@ Menu::Action Menu::press() {
             return Action::None;
         case Kind::Difficulty:
         case Kind::Mode:
+        case Kind::HostWatches:
         case Kind::Image:
         case Kind::FullScreen: change(1); return Action::None;
         default: return Action::None;

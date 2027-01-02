@@ -19,8 +19,9 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
-	void Host(const UObject& World, Mode Played);
+	void Host(const UObject& World, Mode Played, bool bOnlyWatches);
 	static Mode GetMode(const UWorld& World);  // the one it was opened for
+	static bool OnlyWatches(const UWorld& World);  // the host does not play
 	void Join(APlayerController& Player, const FString& Address);
 	void Leave(const UObject& World);  // back to the first screen
 

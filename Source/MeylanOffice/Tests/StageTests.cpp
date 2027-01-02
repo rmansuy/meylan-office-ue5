@@ -34,6 +34,7 @@
 #include "Stage/RiderView.h"
 #include "Stage/SkyView.h"
 #include "Stage/SurfaceLibrary.h"
+#include "Stage/SupervisionView.h"
 #include "Stage/Units.h"
 #include "Stage/WeaponView.h"
 #include "Tests/TestStage.h"
@@ -437,6 +438,32 @@ bool FModesTest::RunTest(const FString&)
 	TestEqual(TEXT("with a weapon"), ShownGuns(), 1);
 	View->HideGun(true);
 	TestEqual(TEXT("put away once down"), ShownGuns(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSupervisionTest, "Meylan.Stage.Supervision", Flags)
+bool FSupervisionTest::RunTest(const FString&)
+{
+	const FTestStage Stage;
+	TestFalse(TEXT("the host plays"), UNetworkNews::OnlyWatches(Stage.GetWorld()));
+	Stage.GetWorld().URL.AddOption(TEXT("hunt"));
+	Stage.GetWorld().URL.AddOption(TEXT("watch"));
+	TestTrue(TEXT("or only watches"), UNetworkNews::OnlyWatches(Stage.GetWorld()));
+	TestTrue(TEXT("in every mode"), UNetworkNews::GetMode(Stage.GetWorld()) == Mode::Hunt);
+
+	const AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	for (const Mode Played : {Mode::Mission, Mode::Deathmatch, Mode::Hunt})
+	{
+		Game Rules(Office->GetLevel(), 1, Played);
+		Rules.only_watch();
+		TestEqual(TEXT("it waits for the players"), FSupervisionView::GetNews(Rules), FString(TEXT("WAITING FOR THE PLAYERS")));
+		Rules.join();
+		Rules.join();
+		Rules.update({}, 1.0f / 60);
+		const TCHAR* Starts = Played == Mode::Mission ? TEXT("WAVE ") : Played == Mode::Hunt ? TEXT("8:00") : TEXT("DEATHMATCH");
+		TestTrue(TEXT("then it tells how the game goes: ") + FSupervisionView::GetNews(Rules), FSupervisionView::GetNews(Rules).StartsWith(Starts));
+		TestEqual(TEXT("and who is who"), FSupervisionView::GetState(Rules, 1), FString(Played == Mode::Hunt ? TEXT("LOLO") : TEXT("")));
+	}
 	return true;
 }
 
