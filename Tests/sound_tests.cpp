@@ -83,7 +83,7 @@ void sounds_follow_the_story() {
 
 // They say who they are when they get out, then take turns with Lolo.
 void boss_talks() {
-    Game game(meylan());
+    Game game(meylan(), 2);
     SoundDirector director;
     std::map<std::string, int> heard;
     float talking = 0, seconds = 0;

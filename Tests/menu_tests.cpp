@@ -169,7 +169,8 @@ void harder_hurts_more() {
                 game.update({}, kStep);
                 for (const Hacker& hacker : game.mission()->hackers()) walked[level] = std::max(walked[level], hacker.speed);
             }
-            health[level] = game.health().left();
+            const int wounds = std::max(1, game.health().wounds());  // two can come at the same time
+            health[level] = Health::kFull - (Health::kFull - game.health().left()) / static_cast<float>(wounds);
         }
     }
     CHECK(health[0] == 93 && health[1] == 86 && health[2] == 82);  // a bullet of 14

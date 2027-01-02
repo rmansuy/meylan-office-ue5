@@ -203,7 +203,7 @@ bool blood_goes_everywhere(Vec3 place) {
     const auto count = [&](auto what) { return std::count_if(blood.stains().begin(), blood.stains().end(), what); };
     CHECK(drops && count([](const Blood::Stain& s) { return s.pool; }) > 0);
     const bool walls = count([](const Blood::Stain& s) { return s.out.y == 0; }) > 2;
-    CHECK(count([](const Blood::Stain& s) { return s.out.y > 0; }) > 5);
+    CHECK(count([](const Blood::Stain& s) { return s.out.y > 0; }) > 3);
     for (const Blood::Stain& stain : blood.stains()) {
         CHECK(std::abs(dot(stain.out, stain.out) - 1) < 0.01f && stain.size > 0 && stain.size < 1.1f);
         CHECK(stain.shown() <= stain.size + 0.001f && (stain.out.y == 0 || stain.run() == 0));

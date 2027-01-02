@@ -246,6 +246,47 @@ void rooms_are_lit() {
     CHECK(std::count_if(level.scenery.begin(), level.scenery.end(), [](const Box& box) { return box.surface.glow == Glow::Exit; }) == 5);
 }
 
+// How far one can go from here before a wall, at the height of the chest.
+float free_way(const Level& level, Vec3 from, Vec3 direction) {
+    float way = 100;
+    for (const Box& box : level.boxes)
+        if (const auto wall = box.hit_by_ray(from, direction)) way = std::min(way, *wall);
+    return way;
+}
+
+// Two players can pass each other in the corridors and in the stairs.
+void ways_are_wide() {
+    const Level& level = meylan();
+    const auto wide = [&](Vec3 at) { return free_way(level, at, {0, 0, 1}) + free_way(level, at, {0, 0, -1}); };
+    for (float x : {10.5f, 12.0f, 15.0f}) CHECK(wide({x, 7.8f, -2.8f}) > 2.2f);  // to OISANS, BERARDE and the CEO
+    for (float x : {10.5f, 12.0f, 15.0f}) CHECK(wide({x, 4.5f, -3.0f}) > 1.9f);  // below
+    for (float z : {-1.2f, 0.9f}) CHECK(wide({7.5f, 3.0f, z}) > 1.9f);           // the stairs of the hall
+    for (float z : {-1.2f, 0.3f}) CHECK(wide({-15.0f, 3.0f, z}) > 1.35f);        // those of the emergency exit
+}
+
+// No wall, rail or skirting board touches the next one only by an edge: the light would come through the corner.
+void corners_are_closed() {
+    const Level& level = meylan();
+    constexpr int kWide = 2900, kDeep = 1400;  // cells of one unit of the map
+    const auto cell = [](float metres, int half) { return static_cast<int>(std::lround(metres * 64)) + half; };
+    const auto open_corners = [&](const std::vector<Box>& boxes, float height, float thin) {
+        std::vector<char> solid(static_cast<std::size_t>(kWide) * kDeep);
+        for (const Box& box : boxes) {
+            const Vec3 size = box.max - box.min;
+            if (box.min.y > height || box.max.y <= height || box.hidden || box.shape != Shape::Box || box.bevel > 0) continue;
+            if (std::min(size.x, size.z) > thin || size.y < 0.09f) continue;
+            for (int z = std::max(0, cell(box.min.z, kDeep / 2)); z < std::min(kDeep, cell(box.max.z, kDeep / 2)); ++z)
+                for (int x = std::max(0, cell(box.min.x, kWide / 2)); x < std::min(kWide, cell(box.max.x, kWide / 2)); ++x) solid[static_cast<std::size_t>(z) * kWide + x] = 1;
+        }
+        int open = 0;
+        for (std::size_t i = 0; i + kWide + 1 < solid.size(); ++i)
+            open += solid[i] == solid[i + kWide + 1] && solid[i + 1] == solid[i + kWide] && solid[i] != solid[i + 1];
+        return open;
+    };
+    for (float height : {0.5f, 1.6f, 3.7f, 4.7f, 6.1f, 7.0f, 7.8f, 9.2f}) CHECK(open_corners(level.boxes, height, 1) == 0);
+    for (float height : {3.3f, 6.55f}) CHECK(open_corners(level.scenery, height, 0.02f) == 0);  // the skirting boards
+}
+
 // Only the furniture has bevels, never more than a quarter of the thinnest side.
 void furniture_is_bevelled() {
     const Level level = Level::load("Content/Data/meylan.map");
@@ -411,6 +452,8 @@ void map_tests() {
     buildings_have_floors_and_an_entrance();
     scenery_is_not_solid();
     rooms_are_lit();
+    ways_are_wide();
+    corners_are_closed();
     furniture_is_bevelled();
     models_replace_blocks();
     outdoors_have_models();
