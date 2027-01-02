@@ -93,10 +93,10 @@ void UCharacterView::HideGun(bool bHidden)
 	if (Gun) Gun->SetHiddenInGame(bHidden, true);
 }
 
-void UCharacterView::DressTeammate(USurfaceLibrary& Surfaces)
+void UCharacterView::DressTeammate(USurfaceLibrary& Surfaces, bool bRescuer)
 {
 	bMannequin = true;
-	DressPlayer(Surfaces);
+	DressPlayer(Surfaces, bRescuer);
 	Hanging = Anim(TEXT("Unarmed/Jump"), TEXT("MM_Fall_Loop"));
 }
 
@@ -118,23 +118,23 @@ void UCharacterView::Arm(WeaponKind Kind)
 	Gun->Take(Kind, *this);
 }
 
-void UCharacterView::PaintPlayer(USkeletalMeshComponent& Player)
+void UCharacterView::PaintPlayer(USkeletalMeshComponent& Player, bool bRescuer)
 {
 	for (int32 I = 0; I < Player.GetNumMaterials(); ++I)
 		if (UMaterialInstanceDynamic* Material = Player.CreateDynamicMaterialInstance(I))
 		{
-			Material->SetVectorParameterValue(TEXT("Paint Tint"), FLinearColor(0.035f, 0.045f, 0.06f));
+			Material->SetVectorParameterValue(TEXT("Paint Tint"), bRescuer ? FLinearColor(0.80f, 0.16f, 0.01f) : FLinearColor(0.035f, 0.045f, 0.06f));
 			Material->SetVectorParameterValue(TEXT("LogoTint"), FLinearColor::Black);
 			Material->SetScalarParameterValue(TEXT("MetalPaintRoughness"), 0.7f);
 			Material->SetScalarParameterValue(TEXT("MetalPaintMetallic"), 0);
 		}
 }
 
-void UCharacterView::DressPlayer(USurfaceLibrary& Surfaces)
+void UCharacterView::DressPlayer(USurfaceLibrary& Surfaces, bool bRescuer)
 {
 	SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple")));
-	PaintPlayer(*this);
-	const CharacterModel Drawn = CharacterModel::player();
+	PaintPlayer(*this, bRescuer);
+	const CharacterModel Drawn = CharacterModel::player(bRescuer);
 	FBlockMesh Helmet;
 	for (const Box& Block : Drawn.boxes()) Helmet.Add(Block);
 	Attach(Helmet, PlayerHead, Surfaces);

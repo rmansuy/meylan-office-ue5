@@ -262,7 +262,7 @@ void SoundDirector::hear_others(const Game& game, float dt, std::vector<SoundCue
             if (player.shots() > last.shots && arsenal.spec().reach == 0) cues.push_back({arsenal.spec().sound, chest, arsenal.kind() == WeaponKind::MachineGun ? 0.7f : 1});
             if (arsenal.swings() > last.swings) cues.push_back({arsenal.spec().sound, chest, 0.8f});
             if (player.down() && !last.down && game.hunt() && game.hunt()->is_lolo(static_cast<int>(i))) cues.push_back({"scream_player", chest, 1});
-            else if (player.down() && !last.down) {
+            else if (player.down() && !last.down && !player.aloft()) {
                 cues.push_back({"gore", chest, 1});
                 cues.push_back({"scream_death", chest, 1});
             } else if (player.health().wounds() > last.wounds) cues.push_back({"scream_player", chest, 0.9f});
@@ -299,7 +299,7 @@ void SoundDirector::hear_match(const Deathmatch& match, int me, std::vector<Soun
 // Lolo is a player, who talks with their friends: only what matters to everybody is said.
 void SoundDirector::hear_hunt(const Game& game, float dt, std::vector<SoundCue>& cues) {
     const Hunt& hunt = *game.hunt();
-    const bool lolo = &game.me() == game.players().data() + std::max(hunt.lolo(), 0);
+    const bool lolo = hunt.with_lolo(static_cast<int>(&game.me() - game.players().data()));
     const auto say = [&](const char* line) { cues.push_back({line, mouth(*game.mission()), 1, true}); };
     if (left_ > kLastMinute && hunt.left() <= kLastMinute) cues.push_back({"alarm", {}, 0.4f});
     if (hunt.over()) {
@@ -362,6 +362,10 @@ void SoundDirector::hear_vehicles(const Game& game, float dt, std::vector<SoundC
     if (arrival.helicopter_here() && rotor_ <= 0) {
         rotor_ = kBetweenRotors;
         cues.push_back({"rotor", arrival.helicopter(), 0.9f});
+    }
+    if (game.me().aloft() && rotor_ <= 0) {  // around the player
+        rotor_ = kBetweenRotors;
+        cues.push_back({"rotor", {}, 0.45f});
     }
     if (arrival.phase() == Arrival::Phase::Falling && phase_ == Arrival::Phase::Aboard) cues.push_back({"hero_jump", {}, 1, false, true});
     if (arrival.phase() == Arrival::Phase::Gliding && phase_ != Arrival::Phase::Gliding) cues.push_back({"parachute", {}, 0.7f});

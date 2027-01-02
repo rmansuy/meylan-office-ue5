@@ -14,7 +14,7 @@ class CharacterModel {
 public:
     static CharacterModel hacker(HackerKind kind);
     static CharacterModel lolo();
-    static CharacterModel player();  // a helmet, for the motorbike
+    static CharacterModel player(bool rescuer = false);  // a helmet, for the motorbike
 
     // Where Lolo's body goes in the office.
     static Mat4 place(const Lolo& lolo, bool carried);

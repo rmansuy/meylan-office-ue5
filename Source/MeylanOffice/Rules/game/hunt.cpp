@@ -14,6 +14,8 @@ constexpr float kClick = 0.022f;       // of what Lolo needs to break free
 constexpr float kFastestClicks = 0.09f;  // seconds between two that count
 constexpr float kTires = 0.02f;        // lost each second in the arms of a hacker
 constexpr float kAlone = 0.05f;        // won each second on the floor, when nobody holds Lolo
+constexpr float kHelped = 0.3f;        // won each second with the help of Roro
+constexpr float kSeesFall = 4.0f;      // seconds on the floor, for Roro, before they are in the helicopter again
 constexpr float kHarder = 0.8f;        // each time after the first one
 constexpr float kHardest = 0.4f;
 constexpr std::size_t kMost = 32;      // members, in a packet
@@ -33,19 +35,33 @@ void Hunt::join(int player) {
     one.here = true;
     one.safe = kProtected;
     if (lolo_ == kNobody) lolo_ = player;
+    else if (rescue_ && roro_ == kNobody) call_roro(player);
+}
+
+void Hunt::call_roro(int player) {
+    roro_ = player;
+    Member& one = *find(player);
+    one.down = true;
+    one.back = std::max(kBeforeBack, kRoroComes - (kLasts - left_));
+}
+
+bool Hunt::roro_waits() const {
+    const Member* one = find(roro_);
+    return one && one->down && (one->back < kRoroBack - kSeesFall || !one->fell);
 }
 
 void Hunt::leave(int player) {
     if (!find(player)) return;
     if (carrier_ == player) drop();
     *find(player) = {};
+    if (roro_ == player) roro_ = kNobody;  // until somebody else joins, or the next round
 }
 
 void Hunt::next_round() {
     const int count = static_cast<int>(members_.size());
-    for (Member& one : members_) one.down = false, one.back = one.stunned = 0, one.safe = kProtected;
+    for (Member& one : members_) one.down = one.fell = false, one.back = one.stunned = 0, one.safe = kProtected;
     const int before = lolo_;
-    lolo_ = kNobody;
+    lolo_ = roro_ = kNobody;
     for (int step = 1; step <= count && lolo_ == kNobody; ++step)
         if (const int next = (before + step) % count; here(next)) lolo_ = next;
     carrier_ = kNobody;
@@ -53,6 +69,8 @@ void Hunt::next_round() {
     grabbing_ = freed_ = clicked_ = over_for_ = 0;
     left_ = kLasts;
     end_ = End::None;
+    for (int step = 1; rescue_ && step < count && roro_ == kNobody; ++step)
+        if (const int next = (lolo_ + step) % count; here(next)) call_roro(next);
 }
 
 void Hunt::update(float dt) {
@@ -68,15 +86,17 @@ void Hunt::update(float dt) {
 }
 
 int Hunt::hackers_to_add() const {
-    const auto here = std::count_if(members_.begin(), members_.end(), [](const Member& one) { return one.here; });
-    return std::max(0, kTeam - static_cast<int>(here) + 1);
+    int played = 0;
+    for (int i = 0; i < static_cast<int>(members_.size()); ++i) played += here(i) && !with_lolo(i);
+    const Member* friend_of_lolo = find(roro_);
+    return std::max(0, kTeam + (friend_of_lolo && !friend_of_lolo->down ? kMore : 0) - played);
 }
 
 void Hunt::fall(int player) {
     Member* one = find(player);
     if (over() || !one || one->down) return;
-    one->down = true;
-    one->back = kBeforeBack;
+    one->down = one->fell = true;
+    one->back = is_roro(player) ? kRoroBack : kBeforeBack;
     if (is_lolo(player)) freed_ = grabbing_ = 0, clicked_ = 1;
     if (carrier_ == player) drop();
 }
@@ -116,8 +136,12 @@ void Hunt::struggle(bool pulled, bool carried, float dt) {
     freed_ = std::clamp(freed_ + (click ? kClick * strength : 0) + (carried ? -kTires : kAlone) * dt, 0.0f, 1.0f);
 }
 
+void Hunt::help(float dt) {
+    if (lolo_down() && !over()) freed_ = std::min(1.0f, freed_ + kHelped * dt);
+}
+
 void Hunt::grab(int player, float dt) {
-    if (carrier_ != kNobody || !lolo_down() || is_lolo(player) || is_stunned(player)) return;
+    if (carrier_ != kNobody || !lolo_down() || with_lolo(player) || is_stunned(player)) return;
     grabbing_ += dt;
     if (grabbing_ < kGrabs) return;
     carrier_ = player;
@@ -160,9 +184,10 @@ void Hunt::sync(Archive& data) {
     for (Member& one : members_) {
         data.sync(one.here);
         data.sync(one.down);
+        data.sync(one.fell);
         for (float* value : {&one.back, &one.safe, &one.stunned, &one.held}) data.sync(*value);
     }
-    for (int* who : {&lolo_, &carrier_}) {
+    for (int* who : {&lolo_, &carrier_, &roro_}) {
         data.sync_short(*who);
         if (*who < kNobody || *who >= static_cast<int>(members_.size())) throw std::runtime_error("a packet names a player who is not there");
     }

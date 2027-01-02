@@ -24,14 +24,14 @@ void CharacterModel::wear(Vec3 center, Vec3 size, Vec3 color, Surface surface, f
     boxes_.swap(chest_);
 }
 
-CharacterModel CharacterModel::player() {
+CharacterModel CharacterModel::player(bool rescuer) {
     CharacterModel model;
-    constexpr Vec3 kBlack{0.03f, 0.03f, 0.034f}, kRed{0.34f, 0.015f, 0.012f};
+    const Vec3 shell = rescuer ? Vec3{0.75f, 0.75f, 0.72f} : Vec3{0.03f, 0.03f, 0.034f}, stripes = rescuer ? Vec3{0.80f, 0.16f, 0.01f} : Vec3{0.34f, 0.015f, 0.012f};
     constexpr Surface kLacquer{0.12f, 0.3f};
-    model.add({0, 1.705f, -0.015f}, {0.262f, 0.285f, 0.315f}, kBlack, kLacquer, 0.125f);
+    model.add({0, 1.705f, -0.015f}, {0.262f, 0.285f, 0.315f}, shell, kLacquer, 0.125f);
     model.add({0, 1.700f, -0.060f}, {0.240f, 0.105f, 0.240f}, {0.05f, 0.07f, 0.09f}, {0.05f, 0.6f}, 0.050f);  // the visor
-    model.add({0, 1.615f, -0.070f}, {0.200f, 0.100f, 0.215f}, kBlack, kLacquer, 0.048f);                     // the chin
-    for (float side : {-1.0f, 1.0f}) model.add({side * 0.030f, 1.720f, -0.015f}, {0.022f, 0.262f, 0.318f}, kRed, kLacquer, 0.010f);
+    model.add({0, 1.615f, -0.070f}, {0.200f, 0.100f, 0.215f}, shell, kLacquer, 0.048f);                     // the chin
+    for (float side : {-1.0f, 1.0f}) model.add({side * 0.030f, 1.720f, -0.015f}, {0.022f, 0.262f, 0.318f}, stripes, kLacquer, 0.010f);
     return model;
 }
 

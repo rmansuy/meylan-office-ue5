@@ -120,6 +120,9 @@ private:
     Player fighter();
     Player lolo_played();
     Player hunter();  // next to the truck
+    Player jumper();  // Roro, from the helicopter
+    void wait_aloft(Player& roro, float dt);
+    Player starter() const;  // where the level says, next to the others
     bool versus() const { return match_ || hunt_; }  // the players against each other
     bool enemies(int a, int b) const { return match_ ? a != b : hunt_ && hunt_->enemies(a, b); }
     void tell_mission();       // in a hunt: what the player who is Lolo does

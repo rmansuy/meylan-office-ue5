@@ -42,6 +42,8 @@ private:
 	void DrawPlayers(const Game& Now);  // where the other ones are
 	void DrawMatch(const Game& Now, const Deathmatch& Match);  // everyone against everyone
 	void DrawHunt(const Game& Now, const Hunt& Chase);  // one of them is Lolo
+	void DrawFriend(const Game& Now, const Hunt& Chase);           // Roro, for Lolo
+	bool DrawRoro(const Game& Now, const Hunt& Chase, int32 Me);  // false: they do not play yet
 	void DrawHuntEnd(const Hunt& Chase, int32 Me);
 	void DrawGauge(float Part, float Height, FLinearColor Color);  // under a message
 	void DrawKills(const Deathmatch& Match, int32 Me);

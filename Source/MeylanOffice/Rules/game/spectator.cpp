@@ -72,6 +72,7 @@ void Spectator::look(const Game& game, float dt) {
 }
 
 std::string Spectator::place(const Game& game, const Player& player) {
+    if (player.aloft()) return "IN THE HELICOPTER";
     if (player.arrival().flying()) return "IN THE AIR";
     const Vec3 chest = player.feet() + Vec3{0, kChest, 0};
     if (free_way(game.solids(), chest, {0, 1, 0}, 100) >= 100) return "OUTSIDE";

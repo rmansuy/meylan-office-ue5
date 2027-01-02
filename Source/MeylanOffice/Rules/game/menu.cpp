@@ -15,6 +15,7 @@ const char* name_of(Mode mode) {
     switch (mode) {
         case Mode::Deathmatch: return "DEATHMATCH";
         case Mode::Hunt: return "LOLO AGAINST THE HACKERS";
+        case Mode::Rescue: return "LOLO AND RORO";
         default: return "PROTECT LOLO";
     }
 }

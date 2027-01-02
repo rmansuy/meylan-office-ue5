@@ -106,18 +106,22 @@ at with `Game::watch()`, so all that shows "the player of this computer" (weapon
 `AMissionActor::Seer()` is nobody when the picture is not taken from their eyes. `Game::tally()` counts kills and falls: only the
 host has it, it is in no packet.
 
-### Three modes
+### Four modes
 
 `Game` is made for a `Mode`, which the packets of the host tell to the guests. To protect Lolo, it has a `Mission`; in a
 deathmatch it has a `Deathmatch` instead, with the time, the scores and who must come back. **Whoever reads `Game::mission()`
 or `Game::match()` must expect that there is none.** In a deathmatch, `Trail` remembers where each player was for the last
 0.4 second, so that a guest hits what they see, and `Pickups` counts in seconds instead of waves. The mode is in the address
-of the level that the host opens (`?deathmatch`, `?hunt`).
+of the level that the host opens (`?deathmatch`, `?hunt`, `?roro`).
 
 When a player is Lolo, the game has both a `Hunt` and a `Mission`. `Hunt` has the time, the roles, who comes back and how Lolo
 breaks free. `Mission`, made with `Kind::Hunt`, has no waves: it keeps the hackers that nobody plays, who search, shoot and
 carry as usual, and its Lolo only follows the player (`Mission::follow`). **`Game::mission()` is therefore not enough to know
 that Lolo must be protected: look at `Game::hunt()` first.**
+
+`Mode::Rescue` is a `Hunt` with one more role, Roro. Ask `Hunt::with_lolo()` which side a player is on, not `is_lolo()`. Until
+they jump, Roro is `Player::aloft()`: they look from far above, count as down, and nobody sees or hits them. To come back,
+they are a new `Player` with an `Arrival`, as at the start of a mission.
 
 ### Two spaces
 

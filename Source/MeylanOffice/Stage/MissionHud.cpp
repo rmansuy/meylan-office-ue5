@@ -91,8 +91,8 @@ void AMissionHud::DrawSupervision(const Game& Now, const Spectator& Watching, co
 		for (int32 I = 0; I < static_cast<int32>(Now.players().size()); ++I)
 		{
 			const Player& Who = Now.players()[I];
-			if (Who.gone() || (bEyes && &Who == &Now.me()) || (Now.hunt() && Now.hunt()->is_lolo(I))) continue;
-			DrawMarker(NameOf(I), Who.feet() + Vec3{0, Who.down() ? 0.7f : 2.05f, 0}, 0.026f, Who.down() ? Red : Green);
+			if (Who.gone() || Who.aloft() || (bEyes && &Who == &Now.me()) || (Now.hunt() && Now.hunt()->is_lolo(I))) continue;
+			DrawMarker(Now.hunt() && Now.hunt()->is_roro(I) ? FString(TEXT("RORO")) : NameOf(I), Who.feet() + Vec3{0, Who.down() ? 0.7f : 2.05f, 0}, 0.026f, Who.down() ? Red : Green);
 		}
 		const bool bIsLolo = bEyes && Now.hunt() && &Now.me() == &Now.players()[FMath::Max(0, Now.hunt()->lolo())];
 		if (Now.mission() && !Now.over() && !bIsLolo) DrawMarker(TEXT("LOLO"), Now.mission()->lolo().body().feet() + Vec3{0, Now.lolo_carried() ? 2.5f : 2.2f, 0}, 0.035f, Orange);
@@ -169,13 +169,18 @@ void AMissionHud::DrawHunt(const Game& Now, const Hunt& Chase)
 		}
 		if (bBegins) DrawLine(TEXT("YOU ARE LOLO"), 0.60f, 0.09f, Orange);
 		DrawLine(bBegins ? TEXT("Hold on until the end: the hackers want to take you to their truck") : Story.seen() ? TEXT("THEY KNOW WHERE YOU ARE") : TEXT("HOLD ON"), 0.78f, 0.035f, Story.seen() && !bBegins ? Orange : White);
+		if (Chase.roro() != Hunt::kNobody) DrawFriend(Now, Chase);
+	}
+	else if (Chase.is_roro(Me))
+	{
+		if (!DrawRoro(Now, Chase, Me)) return;
 	}
 	else
 	{
 		for (int32 I = 0; I < static_cast<int32>(Now.players().size()); ++I)
 		{
 			const Player& Who = Now.players()[I];
-			if (I != Me && !Who.gone() && !Who.down() && !Chase.is_lolo(I)) DrawMarker(NameOf(I), Who.feet() + Vec3{0, 2.05f, 0}, 0.028f, Green);
+			if (I != Me && !Who.gone() && !Who.down() && !Chase.with_lolo(I)) DrawMarker(NameOf(I), Who.feet() + Vec3{0, 2.05f, 0}, 0.028f, Green);
 		}
 		const bool bMine = Chase.carrier() == Me;
 		if (!bMine && (Story.seen() || bCarried)) DrawMarker(TEXT("LOLO"), Story.lolo().body().feet() + Vec3{0, bCarried ? 2.3f : 1.9f, 0}, 0.045f, Orange);
@@ -197,10 +202,47 @@ void AMissionHud::DrawHunt(const Game& Now, const Hunt& Chase)
 	if (Chase.is_protected(Me)) DrawLine(TEXT("PROTECTED"), -0.62f, 0.035f, Blue);
 }
 
+void AMissionHud::DrawFriend(const Game& Now, const Hunt& Chase)
+{
+	const Player& Roro = Now.players()[Chase.roro()];
+	const int32 Before = FMath::CeilToInt32(Chase.before_back(Chase.roro()));
+	if (Roro.aloft() || Roro.down()) DrawLine(FString::Printf(TEXT("RORO JUMPS IN %d"), FMath::Max(1, Before)), 0.71f, 0.032f, Green);
+	else if (Roro.arrival().flying()) DrawLine(TEXT("RORO IS COMING!"), 0.71f, 0.04f, Green);
+	if (!Roro.aloft()) DrawMarker(TEXT("RORO"), Roro.feet() + Vec3{0, Roro.down() ? 0.7f : 2.05f, 0}, 0.032f, Roro.down() ? Red : Green);
+}
+
+bool AMissionHud::DrawRoro(const Game& Now, const Hunt& Chase, int32 Me)
+{
+	const Mission& Story = *Now.mission();
+	const bool bCarried = Now.lolo_carried(), bDown = Chase.lolo_down();
+	DrawMarker(TEXT("LOLO"), Story.lolo().body().feet() + Vec3{0, bCarried ? 2.3f : bDown ? 0.7f : 2.05f, 0}, 0.04f, Orange);
+	if (bCarried) DrawMarker(TEXT("TRUCK"), Story.truck().place() + Vec3{0, 3, 0}, 0.035f, Red);
+	const int32 Before = FMath::Max(1, FMath::CeilToInt32(Chase.before_back(Me)));
+	if (Now.me().aloft())
+	{
+		DrawLine(TEXT("YOU ARE RORO"), 0.60f, 0.09f, Orange);
+		DrawLine(FString::Printf(TEXT("You jump in %d"), Before), 0.47f, 0.05f, White);
+		DrawLine(bCarried ? TEXT("LOLO IS BEING KIDNAPPED!") : bDown ? TEXT("LOLO IS DOWN") : TEXT("Until then, Lolo is alone"), 0.78f, 0.035f, bCarried || bDown ? Red : White);
+		return false;
+	}
+	if (Now.me().down())
+	{
+		DrawLine(TEXT("YOU ARE DOWN"), 0.60f, 0.09f, Red);
+		DrawLine(FString::Printf(TEXT("You jump again in %d"), Before), 0.47f, 0.045f, White);
+		return false;
+	}
+	DrawLine(bCarried ? TEXT("STOP THEM BEFORE THE TRUCK!") : bDown ? TEXT("LOLO IS DOWN: STAY CLOSE TO HELP THEM UP") : TEXT("FIGHT WITH LOLO"), 0.78f, 0.04f, bCarried || bDown ? Orange : White);
+	if (bCarried || bDown) DrawGauge(Chase.freed(), 0.71f, Green);
+	const Arrival::Phase Phase = Now.arrival().phase();
+	if (Phase == Arrival::Phase::Aboard) DrawLine(TEXT("Get ready to jump"), 0.60f, 0.045f, Orange);
+	if (Phase == Arrival::Phase::Gliding) DrawLine(TEXT("Move to steer, Shift to go down faster"), 0.60f, 0.045f, Orange);
+	return true;
+}
+
 void AMissionHud::DrawHuntEnd(const Hunt& Chase, int32 Me)
 {
 	DrawDark(0.45f);
-	const bool bHeld = Chase.ending() == Hunt::End::Held, bWon = bHeld == Chase.is_lolo(Me);
+	const bool bHeld = Chase.ending() == Hunt::End::Held, bWon = bHeld == Chase.with_lolo(Me);
 	DrawLine(bHeld ? TEXT("LOLO HELD ON!") : TEXT("THE HACKERS TOOK LOLO AWAY"), 0.70f, 0.10f, bWon ? Green : Red);
 	DrawLine(bWon ? TEXT("YOU WIN") : TEXT("YOU LOSE"), 0.55f, 0.06f, White);
 	const double Half = Canvas->ClipY / 2, Middle = Canvas->ClipX / 2;

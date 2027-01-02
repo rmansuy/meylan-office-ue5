@@ -31,6 +31,7 @@ FScreenTour::FScreenTour()
 	FParse::Value(Line, TEXT("MeylanPlayers="), Players);
 	if (FParse::Param(Line, TEXT("MeylanDeathmatch"))) Played = Mode::Deathmatch;
 	if (FParse::Param(Line, TEXT("MeylanHunt"))) Played = Mode::Hunt;
+	if (FParse::Param(Line, TEXT("MeylanRoro"))) Played = Mode::Rescue;
 	FParse::Value(Line, TEXT("MeylanMe="), Me);
 	FString From;
 	if (FParse::Value(Line, TEXT("MeylanWatch="), From)) Watch = From == TEXT("behind") ? Spectator::View::Behind : From == TEXT("free") ? Spectator::View::Free : Spectator::View::Eyes;

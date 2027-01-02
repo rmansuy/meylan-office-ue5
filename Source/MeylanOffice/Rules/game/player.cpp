@@ -104,6 +104,14 @@ void Player::hold(Vec3 feet) {
     held_ = true;
 }
 
+void Player::wait_aloft(Vec3 feet, float yaw) {
+    if (!aloft_) pitch_ = kLookingDown;
+    hold(feet);
+    yaw_ = yaw;
+    fallen_ = 0;
+    aloft_ = true;
+}
+
 void Player::recover(float dt) { shaken_ = std::max(0.0f, shaken_ - dt / kShakeTime); }
 
 void Player::shake(float amount) { shaken_ = std::max(shaken_, std::clamp(amount, 0.0f, 1.0f)); }
@@ -191,6 +199,7 @@ void Player::sync(Archive& data) {
     data.sync(shots_);
     data.sync(on_ground_);
     data.sync(held_);
+    data.sync(aloft_);
 }
 
 void Player::put(Vec3 feet, float yaw) {

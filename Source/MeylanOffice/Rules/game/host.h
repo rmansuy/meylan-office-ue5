@@ -13,7 +13,7 @@
 // How the packets travel is not its business; some may be lost, or come in another order.
 class Host {
 public:
-    static constexpr std::uint8_t kVersion = 3;           // of the packets: to change with them
+    static constexpr std::uint8_t kVersion = 4;           // of the packets: to change with them
     static constexpr float kBetweenPackets = 1.0f / 20;  // seconds
 
     explicit Host(Game& game);  // it must stay
