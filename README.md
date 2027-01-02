@@ -40,7 +40,7 @@ The game begins with a menu. Its options are kept for the next time:
 ### Play with friends
 
 Up to eight players, on computers of the same network (the same Wi-Fi, for example), protect Lolo together, fight each
-other in a deathmatch, or hunt the one who plays Lolo:
+other in a deathmatch, or hunt the one who plays Lolo, whom Roro may come to help:
 
 1. One player chooses MULTIPLAYER, the MODE, then HOST A GAME. Their address is written at the top of the screen, for example
    `192.168.1.12`.
@@ -76,6 +76,18 @@ truck. The host is Lolo first, then another player at each round.
 - Lolo wins at the end of the 8 minutes. If Lolo is down at that moment, the round goes on until they are free or in the truck.
 - After the round, any player can press R for the next one. The table shows how long each player held as Lolo.
 - It also works alone, against five hackers played by the game.
+
+**Lolo and Roro.** The same, but Lolo has a friend: Roro, in orange with a white helmet. It is best from three players: Lolo,
+Roro and a hacker. With only two, they are both against the hackers played by the game.
+
+- The host is Lolo first and the next player is Roro. Both change at each round.
+- Lolo is alone for the first minute. Roro waits in the helicopter, looks at the building from above, then jumps with the pistol.
+  The other weapons are in the building.
+- Nothing hurts Roro under the parachute. On the ground, they are as easy to hurt as a hacker.
+- Roro always knows where Lolo is. Standing next to Lolo helps them up, without a click; shooting the one who carries Lolo frees them.
+- Once down, Roro jumps again 20 seconds later.
+- The hackers are at least seven while Roro is there, and five otherwise.
+- Lolo and Roro win or lose together, and do not hurt each other.
 
 **Host without playing.** In the MULTIPLAYER page, THE HOST can be `ONLY WATCHES`. This computer then opens the game, in any mode,
 and shows what the others do. The game waits for the first player.
@@ -297,7 +309,7 @@ To check the pictures without playing,
 takes a picture of each view in `Saved/Tour` and writes how long it takes to draw (see `ScreenTour.h`).
 `-MeylanMenu=title`, `multiplayer`, `pause` or `options` shows that page of the menu.
 `-MeylanDeathmatch -MeylanPlayers=3` shows a deathmatch with three players, who only stand there. `-MeylanHunt` does the same
-with Lolo against the hackers, and `-MeylanMe=1` shows it from the second player. `-MeylanWatch=eyes`, `behind` or `free` shows it as the host who only watches.
+with Lolo against the hackers, `-MeylanRoro` with Roro too, and `-MeylanMe=1` shows it from the second player. `-MeylanWatch=eyes`, `behind` or `free` shows it as the host who only watches.
 `-MeylanNight=0.8` shows another time, from 0, the afternoon, to 1, the middle of the night.
 `-MeylanRide=6` shows the end of a game that is won, 6 seconds after the motorbike is seen.
 

@@ -277,12 +277,141 @@ void on_two_computers() {
     CHECK(there.hunt()->is_lolo(1) && here.hunt()->is_lolo(1) && there.me().arsenal().has(WeaponKind::Axe) && !there.over());
 }
 
+void roro_has_a_role() {
+    Hunt hunt(true);
+    hunt.join(0);
+    CHECK(hunt.is_lolo(0) && hunt.roro() == Hunt::kNobody && hunt.hackers_to_add() == Hunt::kTeam);
+    for (int i : {1, 2, 3}) hunt.join(i);
+    CHECK(hunt.is_roro(1) && hunt.with_lolo(0) && hunt.with_lolo(1) && !hunt.with_lolo(2) && hunt.roro_waits());
+    CHECK(!hunt.enemies(0, 1) && hunt.enemies(1, 2) && hunt.enemies(3, 0) && !hunt.enemies(2, 3));
+    CHECK(hunt.hackers_to_add() == Hunt::kTeam - 2);  // not more of them before Roro is there
+    hunt.update(Hunt::kRoroComes - 1);
+    CHECK(!hunt.must_come_back(1) && hunt.before_back(1) > 0.9f);
+    hunt.update(1.1f);
+    CHECK(hunt.must_come_back(1));
+    hunt.come_back(1);
+    CHECK(!hunt.roro_waits() && hunt.hackers_to_add() == Hunt::kTeam + Hunt::kMore - 2);
+    hunt.fall(1);
+    CHECK(!hunt.roro_waits() && hunt.before_back(1) == Hunt::kRoroBack);  // first, they see where they fell
+    hunt.update(Hunt::kRoroBack / 2);
+    CHECK(hunt.roro_waits() && !hunt.must_come_back(1));
+    hunt.fall(0);
+    hunt.grab(1, 5);
+    CHECK(hunt.carrier() == Hunt::kNobody);  // never by a friend
+    for (int i = 0; i < 4 * 60; ++i) hunt.help(kStep);
+    CHECK(hunt.freed() == 1);
+    hunt.next_round();
+    CHECK(hunt.is_lolo(1) && hunt.is_roro(2) && hunt.roro_waits() && hunt.before_back(2) == Hunt::kRoroComes);
+    hunt.leave(2);
+    CHECK(hunt.roro() == Hunt::kNobody && hunt.hackers_to_add() == Hunt::kTeam - 2);
+    hunt.update(50);
+    hunt.join(2);
+    CHECK(hunt.is_roro(2) && std::abs(hunt.before_back(2) - 10) < 0.1f);
+}
+
+// They shoot at the closest hacker that nobody plays.
+Controls defend(const Game& game, const Player& player) {
+    const Hacker* closest = nullptr;
+    for (const Hacker& one : game.mission()->hackers())
+        if (one.alive() && (!closest || far(one.body.feet(), player.feet()) < far(closest->body.feet(), player.feet()))) closest = &one;
+    if (!closest) return {};
+    Controls controls = aim(player, closest->body.feet() + Vec3{0, 1.2f, 0});
+    if (player.arsenal().has(WeaponKind::MachineGun)) controls.take = WeaponKind::MachineGun;
+    controls.shoot = player.arsenal().kind() == WeaponKind::MachineGun || static_cast<int>(game.elapsed() * 10) % 2;
+    return controls;
+}
+
+// From the helicopter to the help of Lolo, and back after a fall.
+void roro_comes() {
+    Level level = hall();
+    level.boxes.erase(level.boxes.begin() + 1);  // no ceiling
+    level.player_drop = 20;
+    Game game(level, 3, Mode::Rescue);
+    for (int i = 0; i < 3; ++i) game.join();
+    const auto lolo_defends = [&](int) { return std::vector<Controls>{defend(game, game.players()[0])}; };
+    const Player &lolo = game.players()[0], &roro = game.players()[1], &hacker = game.players()[2];
+    SoundDirector sounds;
+    sounds.listen(game, kStep, false);
+    const Vec3 before = roro.feet();
+    CHECK(roro.aloft() && roro.down() && roro.feet().y > 20 && !lolo.aloft() && !hacker.aloft());
+    until(game, 5, [] { return false; }, lolo_defends);
+    CHECK(far(roro.feet(), before) > 5 && roro.health().wounds() == 0 && roro.shots() == 0);
+    CHECK(until(game, Hunt::kRoroComes, [&] { return !roro.down(); }, lolo_defends));
+    CHECK(roro.arrival().phase() == Arrival::Phase::Aboard && !roro.aloft() && roro.arsenal().kind() == WeaponKind::Pistol && !roro.arsenal().has(WeaponKind::Shotgun));
+    CHECK(until(game, 30, [&] { return !roro.arrival().flying(); }, lolo_defends));
+    CHECK(roro.feet().y < 0.1f && roro.health().wounds() == 0);
+    // A hacker shoots Roro, who comes back later.
+    CHECK(until(game, 120, [&] { return roro.down(); }, [&](int i) {
+        std::vector<Controls> all(4);
+        all[0] = defend(game, lolo);
+        all[2] = aim(hacker, roro.feet() + Vec3{0, 1, 0});
+        all[2].shoot = i % 2;
+        return all;
+    }));
+    CHECK(!game.over() && lolo.health().left() > 0);
+    const Vec3 fell = roro.feet();
+    until(game, 2, [] { return false; }, lolo_defends);
+    CHECK(!roro.aloft() && far(roro.feet(), fell) < 1);
+    until(game, 4, [] { return false; }, lolo_defends);
+    CHECK(roro.aloft());
+    CHECK(until(game, Hunt::kRoroBack, [&] { return !roro.down(); }, lolo_defends));
+    CHECK(roro.arrival().flying() && roro.health().left() == Health::kFull);
+}
+
+void roro_helps_lolo_up() {
+    Level level = hall();
+    level.player_start = {1, 0.02f, -11};  // next to Lolo
+    Game game(level, 3, Mode::Rescue);
+    for (int i = 0; i < 7; ++i) game.join();
+    const Player &lolo = game.players()[0], &roro = game.players()[1], &hacker = game.players()[2];
+    const auto come = [&] {
+        Controls controls = defend(game, roro);
+        if (far(roro.feet(), lolo.feet()) < 1) return controls;
+        controls = aim(roro, lolo.feet() + Vec3{0, 1, 0});
+        controls.advance = 1;
+        return controls;
+    };
+    const auto both_defend = [&](int) { return std::vector<Controls>{defend(game, lolo), come()}; };
+    CHECK(until(game, Hunt::kRoroComes + 2, [&] { return !roro.down() && far(roro.feet(), lolo.feet()) < 1; }, both_defend));
+    CHECK(until(game, 60, [&] { return lolo.down(); }, [&](int i) {
+        std::vector<Controls> all(3);
+        all[1] = come();
+        all[2] = aim(hacker, lolo.feet() + Vec3{0, 1, 0});
+        all[2].shoot = i % 2;
+        return all;
+    }));
+    const float fell = game.elapsed();
+    CHECK(until(game, 10, [&] { return !lolo.down(); }, both_defend));  // without a click
+    CHECK(game.elapsed() - fell < 4 && lolo.health().left() == Hunt::kRisesWith);
+}
+
+void roro_on_two_computers() {
+    Game here(hall(), 3, Mode::Rescue), there(hall(), 9);
+    Host host(here);
+    Guest guest(there);
+    const int number = host.join();
+    for (int i = 0; i < 60 * 62; ++i) {
+        host.play(defend(here, here.players()[0]), kStep);
+        for (const auto& [player, packet] : host.packets()) guest.hear(packet);
+        Controls looks;
+        looks.turn = 0.001f;
+        guest.play(looks, kStep);
+        host.hear(number, guest.packet());
+        if (i == 600) CHECK(there.mode() == Mode::Rescue && there.hunt()->is_roro(1) && there.me().aloft() && far(there.feet(), here.players()[1].feet()) < 2);
+    }
+    CHECK(!there.me().aloft() && !there.me().down() && far(there.feet(), here.players()[1].feet()) < 0.5f);
+}
+
 void it_is_in_the_menu() {
     Settings settings;
     settings.mode = Mode::Hunt;
     Menu menu(settings);
     menu.open(Menu::Page::Multiplayer);
     CHECK(menu.lines()[2].value == "LOLO AGAINST THE HACKERS" && !menu.lines()[3].locked);
+    settings.mode = Mode::Rescue;
+    Menu other(settings);
+    other.open(Menu::Page::Multiplayer);
+    CHECK(other.lines()[2].value == "LOLO AND RORO");
 }
 
 }  // namespace
@@ -297,5 +426,9 @@ void hunt_tests() {
     the_others_take_lolo_away();
     lolo_fights_them();
     on_two_computers();
+    roro_has_a_role();
+    roro_comes();
+    roro_helps_lolo_up();
+    roro_on_two_computers();
     it_is_in_the_menu();
 }

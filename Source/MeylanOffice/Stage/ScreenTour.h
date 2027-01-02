@@ -16,6 +16,7 @@
 //   -MeylanPlayers=3    that many players, who only stand there but the first one
 //   -MeylanDeathmatch   everyone against everyone
 //   -MeylanHunt         the first player is Lolo, against the hackers
+//   -MeylanRoro         the same, and the second one is Roro
 //   -MeylanMe=1         which player it is seen from, from 0
 //   -MeylanWatch=eyes   as the host who only watches: eyes, behind or free
 //   -MeylanMenu=title   with this page of the menu: title, multiplayer, pause or options

@@ -66,6 +66,7 @@ FString FSupervisionView::GetState(const Game& Now, int32 Player)
 	const class Player& Who = Now.players()[Player];
 	const Hunt* Chase = Now.hunt();
 	if (Chase && Chase->is_lolo(Player)) return Now.lolo_carried() ? TEXT("LOLO, CARRIED") : Who.down() ? TEXT("LOLO, DOWN") : TEXT("LOLO");
+	if (Chase && Chase->is_roro(Player)) return Who.aloft() ? FString::Printf(TEXT("RORO, JUMPS IN %d"), FMath::CeilToInt32(Chase->before_back(Player))) : FString(Who.down() ? TEXT("RORO, DOWN") : TEXT("RORO"));
 	if (Who.down()) return TEXT("DOWN");
 	if (Chase && Chase->carrier() == Player) return TEXT("CARRIES LOLO");
 	return Chase ? TEXT("HACKER") : TEXT("");
@@ -102,7 +103,7 @@ void FSupervisionView::Draw(UCanvas& Canvas, const Game& Now, const Spectator& W
 			const FString State = GetState(Now, Number);
 			const float Part = Who.health().left() / Health::kFull;
 			Write(NameOf(Number), Left + 0.04, Y, 0.036f, bWatched ? Orange : White);
-			if (!State.IsEmpty()) Write(State, Left + 0.04, Y + 0.056, 0.027f, Who.down() ? Red : State.Contains(TEXT("LOLO")) ? Orange : Gray);
+			if (!State.IsEmpty()) Write(State, Left + 0.04, Y + 0.056, 0.027f, Who.down() && !Who.aloft() ? Red : State.Contains(TEXT("LOLO")) || State.Contains(TEXT("RORO")) ? Orange : Gray);
 			Fill(Canvas, FLinearColor(0, 0, 0, 0.6f), (Left + 0.42) * Half, (Y - 0.014) * Half, 0.27 * Half, 0.028 * Half);
 			if (!Who.down()) Fill(Canvas, Part > 0.6f ? Green : Part > 0.3f ? Orange : Red, (Left + 0.42) * Half, (Y - 0.014) * Half, 0.27 * Half * Part, 0.028 * Half);
 			const Arsenal& Weapons = Who.arsenal();

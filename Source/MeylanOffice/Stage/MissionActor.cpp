@@ -283,16 +283,18 @@ void AMissionActor::ShowLolo(const Mission& Story, float Seconds)
 void AMissionActor::ShowPlayers(float Seconds)
 {
 	const std::vector<Player>& Players = Rules->players();
-	if (Dressed != Rules->mode())
+	const int32 Roro = Rules->hunt() ? Rules->hunt()->roro() : Hunt::kNobody;
+	if (Dressed != Rules->mode() || DressedRoro != Roro)
 	{
 		for (const auto& [Number, View] : PlayerViews) View->DestroyComponent();
 		PlayerViews.Empty();
 		Dressed = Rules->mode();
+		DressedRoro = Roro;
 	}
 	const Hunt* Chase = Rules->hunt();
 	const auto IsShown = [&](int32 Number) {
 		if (Chase && Chase->is_lolo(Number)) return false;
-		return Number < static_cast<int32>(Players.size()) && &Players[Number] != Seer() && !Players[Number].gone() && !GetRide().on();
+		return Number < static_cast<int32>(Players.size()) && &Players[Number] != Seer() && !Players[Number].gone() && !Players[Number].aloft() && !GetRide().on();
 	};
 	for (auto It = PlayerViews.CreateIterator(); It; ++It)
 	{
@@ -310,8 +312,8 @@ void AMissionActor::ShowPlayers(float Seconds)
 			View = NewObject<UCharacterView>(this);
 			View->SetupAttachment(RootComponent);
 			View->RegisterComponent();
-			if (Chase) View->DressHacker(HackerKind::Regular, Office->GetSurfaces());
-			else View->DressTeammate(Office->GetSurfaces());
+			if (Chase && Number != Roro) View->DressHacker(HackerKind::Regular, Office->GetSurfaces());
+			else View->DressTeammate(Office->GetSurfaces(), Number == Roro);
 		}
 		View->Show(Players[Number], Seconds);
 	}

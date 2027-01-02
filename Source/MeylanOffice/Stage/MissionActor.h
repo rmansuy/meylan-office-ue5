@@ -69,6 +69,7 @@ private:
 	UPROPERTY(Transient)
 	TMap<int32, TObjectPtr<UCharacterView>> PlayerViews;  // of the others, by their number
 	Mode Dressed = Mode::Mission;  // how they are
+	int32 DressedRoro = -1;         // and who is in orange
 	UPROPERTY(Transient)
 	TMap<int32, TObjectPtr<UCharacterView>> HackerViews;  // by the number of the hacker
 	UPROPERTY()

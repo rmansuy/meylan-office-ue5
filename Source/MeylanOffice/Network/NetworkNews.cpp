@@ -13,7 +13,7 @@ namespace
 const FName Map(TEXT("/Game/Maps/Meylan"));
 constexpr float Patience = 12;  // seconds
 // In the address of the level, for the modes that are not the usual one.
-const TPair<Mode, const TCHAR*> Options[] = {{Mode::Deathmatch, TEXT("deathmatch")}, {Mode::Hunt, TEXT("hunt")}};
+const TPair<Mode, const TCHAR*> Options[] = {{Mode::Deathmatch, TEXT("deathmatch")}, {Mode::Hunt, TEXT("hunt")}, {Mode::Rescue, TEXT("roro")}};
 const TCHAR* const Watches = TEXT("watch");  // the host does not play
 }
 

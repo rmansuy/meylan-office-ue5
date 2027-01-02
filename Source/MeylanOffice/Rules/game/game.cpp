@@ -33,6 +33,8 @@ constexpr float kArms = 1.3f;      // metres: to lift Lolo
 constexpr float kLoaded = 0.5f;    // times their speed, for the player who carries Lolo
 constexpr float kAtTruck = 1.6f;   // metres from its doors
 constexpr float kSeen = 25.0f;     // metres
+constexpr float kAloft = 26.0f, kCircle = 42.0f;  // metres: the way of the helicopter where Roro waits
+constexpr float kCircles = 0.12f;  // radians per second
 constexpr std::size_t kGoodPlaces = 4;  // one of the best ones, by chance
 
 }  // namespace
@@ -57,8 +59,8 @@ void Game::set_mode(Mode mode) {
         match_.emplace();
         if (arena_.empty()) arena_ = arena();
     } else if (level_.lolo) {
-        mission_.emplace(level_, seed_, mode == Mode::Hunt ? Mission::Kind::Hunt : Mission::Kind::Waves);
-        if (mode == Mode::Hunt) hunt_.emplace();
+        mission_.emplace(level_, seed_, mode == Mode::Hunt || mode == Mode::Rescue ? Mission::Kind::Hunt : Mission::Kind::Waves);
+        if (mode == Mode::Hunt || mode == Mode::Rescue) hunt_.emplace(mode == Mode::Rescue);
         mission_->set_difficulty(difficulty_);
     }
     restart();
@@ -150,6 +152,22 @@ void Game::restart() {
         if (!players_[i].gone() && !hunt_->here(static_cast<int>(i))) hunt_->join(static_cast<int>(i));
     for (std::size_t i = 0; i < players_.size(); ++i)
         if (!players_[i].gone()) players_[i] = hunt_->is_lolo(static_cast<int>(i)) ? lolo_played() : hunter();
+    if (hunt_->roro() != Hunt::kNobody) wait_aloft(players_[static_cast<std::size_t>(hunt_->roro())], 0);
+}
+
+Player Game::jumper() {
+    Player player = starter();
+    player.start_with_pistol();
+    return player;
+}
+
+// The helicopter goes around the building, and they look at it.
+void Game::wait_aloft(Player& roro, float dt) {
+    const Box all = level_.walk_areas.empty() ? Box{level_.player_start, level_.player_start, {}} : level_.walk_areas.front();
+    const float turn = elapsed_ * kCircles, yaw = roro.aloft() ? roro.yaw() + dt * kCircles : turn - std::numbers::pi_v<float> / 2;
+    const Vec3 middle = (all.min + all.max) * 0.5f;
+    if (!roro.aloft()) roro = jumper();
+    roro.wait_aloft({middle.x + std::cos(turn) * kCircle, level_.player_start.y + kAloft, middle.z + std::sin(turn) * kCircle}, yaw);
 }
 
 Player Game::fighter() {
@@ -204,6 +222,10 @@ Player Game::hunter() {
 Player Game::newcomer() {
     if (match_) return fighter();
     if (hunt_ && hunt_->lolo() != Hunt::kNobody) return hunter();
+    return starter();
+}
+
+Player Game::starter() const {
     const Vec3 start = level_.player_start;
     const auto at = [&](Vec3 place) { return Player(place, level_.player_yaw, level_.player_drop); };
     if (players_.empty()) return at(start);
@@ -231,6 +253,7 @@ std::size_t Game::join() {
     if (hunt_) {
         hunt_->join(static_cast<int>(number));
         if (hunt_->is_lolo(static_cast<int>(number))) players_[number] = lolo_played();
+        if (hunt_->is_roro(static_cast<int>(number))) wait_aloft(players_[number], 0);
     }
     if (match_) match_->join(static_cast<int>(number));
     if (first) restart();  // it waited for them
@@ -307,7 +330,7 @@ void Game::play(const std::vector<std::vector<Command>>& asked, float dt) {
     if (hunt_) tell_mission();
     if (mission_) {
         Mission::Players seen;  // the ones who can be shot
-        for (const Player& player : players_) seen.push_back(player.down() || player.arrival().flying() || (hunt_ && !hunt_->is_lolo(number(player))) ? std::nullopt : std::optional(player.feet()));
+        for (const Player& player : players_) seen.push_back(player.down() || player.arrival().flying() || (hunt_ && !hunt_->with_lolo(number(player))) ? std::nullopt : std::optional(player.feet()));
         const int wave = mission_->wave();
         mission_->update(dt, seen);
         if (wave > 0 && mission_->wave() > wave)  // who was down comes back with the next truck, when they are several
@@ -318,12 +341,13 @@ void Game::play(const std::vector<std::vector<Command>>& asked, float dt) {
     }
     if (match_) match_->update(dt);
     if (hunt_) hunt_->update(dt);
+    if (hunt_ && hunt_->roro_waits() && !hunt_->over()) wait_aloft(players_[static_cast<std::size_t>(hunt_->roro())], dt);
     if (versus()) {
         trails_.resize(players_.size());
         for (std::size_t i = 0; i < players_.size(); ++i) {
             const int who = static_cast<int>(i);
             if (match_ ? !match_->must_come_back(who) : !hunt_->must_come_back(who)) continue;
-            players_[i] = newcomer();
+            players_[i] = hunt_ && hunt_->is_roro(who) ? jumper() : newcomer();
             match_ ? match_->come_back(who) : hunt_->come_back(who);
             trails_[i].forget();
             commands[i].clear();  // what they asked for while they were on the floor
@@ -383,7 +407,7 @@ void Game::tell_mission() {
 void Game::report_lolo() {
     const Vec3 chest = mission_->lolo().chest();
     for (const Player& player : players_) {
-        if (player.down() || hunt_->is_lolo(number(player))) continue;
+        if (player.down() || hunt_->with_lolo(number(player))) continue;
         const Vec3 way = chest - player.camera().position;
         const float far = std::sqrt(dot(way, way));
         if (far < kSeen && dot(way, player.camera().forward()) > far * 0.7f && sees(player, chest)) return mission_->report();
@@ -406,6 +430,11 @@ void Game::carry_lolo(float dt) {
     else if (hunt_->carrier() != Hunt::kNobody) {
         const Player& carrier = players_[static_cast<std::size_t>(hunt_->carrier())];
         under = {carrier.feet(), carrier.yaw()};
+    }
+    if (!under && hunt_->roro() != Hunt::kNobody) {
+        const Player& roro = players_[static_cast<std::size_t>(hunt_->roro())];
+        const Vec3 way = lolo.feet() - roro.feet();
+        if (!roro.down() && std::hypot(way.x, way.z) < kArms && std::abs(way.y) < 1) hunt_->help(dt);
     }
     if (hunt_->freed() >= 1) {
         mission_->release_lolo();
@@ -473,7 +502,7 @@ void Game::blow_up(const Player& thrower, Vec3 ground) {
         if (wall && !wall->truck && wall->what == i) strike(*wall, place, way * (1 / far), 0, hits_);
     }
     break_around(place);
-    if (mission_ && (!hunt_ || hunt_->is_lolo(number(thrower)))) {
+    if (mission_ && (!hunt_ || hunt_->with_lolo(number(thrower)))) {
         mission_->hear_shot(place, number(thrower));
         const std::vector<Hacker> all = mission_->hackers();
         const int before = alive();
@@ -490,7 +519,7 @@ void Game::blow_up(const Player& thrower, Vec3 ground) {
         tallies_[static_cast<std::size_t>(number(thrower))].kills += before - alive();
     }
     for (Player& player : players_) {
-        if (player.gone()) continue;
+        if (player.gone() || player.aloft()) continue;
         const Vec3 chest = player.feet() + Vec3{0, kChest, 0}, way = chest - place;
         const float far = std::sqrt(dot(way, way));
         player.shake(1 - far / kShakeFelt);
@@ -544,7 +573,7 @@ std::optional<float> Game::hit_somebody(const Player& player, Vec3 from, Vec3 di
         if (const auto distance = body.hit_by_ray(from, direction); distance && *distance < far) far = *distance, hit = &players_[i], feet = body.min.y;
     }
     const int before = alive();
-    if (mission_ && (!hunt_ || hunt_->is_lolo(number(player))))
+    if (mission_ && (!hunt_ || hunt_->with_lolo(number(player))))
         if (const auto distance = mission_->shoot(from, direction, far, damage, number(player))) {
             tallies_[static_cast<std::size_t>(number(player))].kills += before - alive();
             hits_.push_back({from + direction * *distance, direction * -1.0f, direction, HitKind::Hacker, kBlood});
@@ -561,6 +590,7 @@ void Game::wound(Player& victim, int damage, Vec3 from, const Player& by, Weapon
     if (match_ && (match_->over() || match_->is_protected(number(victim)))) return;
     if (hunt_) {
         const int who = number(victim), from_whom = number(by);
+        if (victim.arrival().flying()) return;  // Roro has both hands on the parachute
         if (hunt_->over() || hunt_->is_protected(who) || (who != from_whom && !hunt_->enemies(who, from_whom))) return;
         if (hunt_->is_lolo(who)) damage = Hunt::damage_to_lolo(damage);
     }
@@ -588,7 +618,7 @@ void Game::shoot(Player& player) {
     if (match_) match_->attack(number(player));
     if (hunt_) hunt_->attack(number(player));
     const Camera eyes = player.camera();
-    if (mission_ && (!hunt_ || hunt_->is_lolo(number(player)))) mission_->hear_shot(eyes.position, number(player));
+    if (mission_ && (!hunt_ || hunt_->with_lolo(number(player)))) mission_->hear_shot(eyes.position, number(player));
     const WeaponSpec& weapon = player.arsenal().spec();
     const Vec3 ahead = eyes.forward(), right = eyes.right(), up = eyes.up();
     for (int i = 0; i < weapon.pellets; ++i) {
@@ -736,7 +766,7 @@ void Game::be_shot(Gunshot& shot) {
     Player* hit = nullptr;  // the first one on its way
     std::optional<float> far;
     for (Player& player : players_) {
-        if (player.gone() || (hunt_ && !hunt_->is_lolo(number(player)))) continue;
+        if (player.gone() || player.aloft() || (hunt_ && !hunt_->with_lolo(number(player)))) continue;
         const auto distance = player.body().hit_by_ray(shot.from, shot.direction);
         if (distance && (!far || *distance < *far)) far = distance, hit = &player;
     }
@@ -745,8 +775,8 @@ void Game::be_shot(Gunshot& shot) {
         if (far && (!wall || *far < wall->distance)) {
             shot.to = shot.from + shot.direction * *far;
             int damage = static_cast<int>(std::lround(static_cast<float>(shot.damage) * DifficultySpec::of(difficulty_).wounds));
-            if (hunt_ && (hunt_->over() || hunt_->is_protected(number(*hit)))) return;
-            if (hunt_) damage = Hunt::damage_to_lolo(damage);
+            if (hunt_ && (hunt_->over() || hit->arrival().flying() || hunt_->is_protected(number(*hit)))) return;
+            if (hunt_ && hunt_->is_lolo(number(*hit))) damage = Hunt::damage_to_lolo(damage);
             const bool before = hit->down();
             hit->health().hurt(damage, shot.from);
             if (hunt_ && !before && hit->down()) hunt_->fall(number(*hit));

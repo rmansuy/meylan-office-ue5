@@ -42,6 +42,8 @@ public:
     void rise(Vec3 feet, float health);  // after a fall
     void hold(Vec3 feet);      // somebody carries them: they only look around, until they rise or are let go
     void let_go() { held_ = false; }
+    void wait_aloft(Vec3 feet, float yaw);  // in a helicopter, far above: they look around, nobody sees them
+    bool aloft() const { return aloft_; }   // until they are replaced
     bool held() const { return held_; }
 
     Camera camera() const;
@@ -49,7 +51,7 @@ public:
     Vec3 speed() const { return speed_; }  // during the last frame
     Box body() const;                      // what a bullet meets
     bool on_ground() const { return on_ground_; }
-    bool down() const { return gone_ || health_.down(); }
+    bool down() const { return gone_ || aloft_ || health_.down(); }
     bool gone() const { return gone_; }  // they have left the game; another one may take their number
     void leave() { gone_ = true; }
     const Arrival& arrival() const { return arrival_; }
@@ -95,4 +97,5 @@ private:
     bool on_ground_ = false;
     bool gone_ = false;
     bool held_ = false;
+    bool aloft_ = false;
 };

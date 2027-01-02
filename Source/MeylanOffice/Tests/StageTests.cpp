@@ -411,7 +411,7 @@ bool FWreckageTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FModesTest, "Meylan.Stage.Modes", Flags)
 bool FModesTest::RunTest(const FString&)
 {
-	for (const auto& [Played, Option] : {TPair<Mode, const TCHAR*>(Mode::Mission, TEXT("")), {Mode::Deathmatch, TEXT("deathmatch")}, {Mode::Hunt, TEXT("hunt")}})
+	for (const auto& [Played, Option] : {TPair<Mode, const TCHAR*>(Mode::Mission, TEXT("")), {Mode::Deathmatch, TEXT("deathmatch")}, {Mode::Hunt, TEXT("hunt")}, {Mode::Rescue, TEXT("roro")}})
 	{
 		const FTestStage Stage;
 		if (*Option) Stage.GetWorld().URL.AddOption(Option);
@@ -452,7 +452,7 @@ bool FSupervisionTest::RunTest(const FString&)
 	TestTrue(TEXT("in every mode"), UNetworkNews::GetMode(Stage.GetWorld()) == Mode::Hunt);
 
 	const AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
-	for (const Mode Played : {Mode::Mission, Mode::Deathmatch, Mode::Hunt})
+	for (const Mode Played : {Mode::Mission, Mode::Deathmatch, Mode::Hunt, Mode::Rescue})
 	{
 		Game Rules(Office->GetLevel(), 1, Played);
 		Rules.only_watch();
@@ -460,9 +460,12 @@ bool FSupervisionTest::RunTest(const FString&)
 		Rules.join();
 		Rules.join();
 		Rules.update({}, 1.0f / 60);
-		const TCHAR* Starts = Played == Mode::Mission ? TEXT("WAVE ") : Played == Mode::Hunt ? TEXT("8:00") : TEXT("DEATHMATCH");
+		const TCHAR* Starts = Played == Mode::Mission ? TEXT("WAVE ") : Played == Mode::Hunt || Played == Mode::Rescue ? TEXT("8:00") : TEXT("DEATHMATCH");
 		TestTrue(TEXT("then it tells how the game goes: ") + FSupervisionView::GetNews(Rules), FSupervisionView::GetNews(Rules).StartsWith(Starts));
-		TestEqual(TEXT("and who is who"), FSupervisionView::GetState(Rules, 1), FString(Played == Mode::Hunt ? TEXT("LOLO") : TEXT("")));
+		TestEqual(TEXT("and who is who"), FSupervisionView::GetState(Rules, 1), FString(Played == Mode::Hunt || Played == Mode::Rescue ? TEXT("LOLO") : TEXT("")));
+		if (Played != Mode::Rescue) continue;
+		TestTrue(TEXT("Roro too: ") + FSupervisionView::GetState(Rules, 2), FSupervisionView::GetState(Rules, 2).StartsWith(TEXT("RORO, JUMPS IN ")));
+		TestEqual(TEXT("in the helicopter"), FString(UTF8_TO_TCHAR(Spectator::place(Rules, Rules.players()[2]).c_str())), FString(TEXT("IN THE HELICOPTER")));
 	}
 	return true;
 }
