@@ -39,8 +39,8 @@ The game begins with a menu. Its options are kept for the next time:
 
 ### Play with friends
 
-Up to eight players, on computers of the same network (the same Wi-Fi, for example), protect Lolo together or fight each
-other in a deathmatch:
+Up to eight players, on computers of the same network (the same Wi-Fi, for example), protect Lolo together, fight each
+other in a deathmatch, or hunt the one who plays Lolo:
 
 1. One player chooses MULTIPLAYER, the MODE, then HOST A GAME. Their address is written at the top of the screen, for example
    `192.168.1.12`.
@@ -63,6 +63,19 @@ other in a deathmatch:
 - Weapons hurt players less than hackers (65%). Hold Tab to see the scores.
 - The time waits while there is only one player, and everything starts again when the second one comes.
 - At the end, the scores stay for 5 seconds; then any player can press R to play again.
+
+**Lolo against the hackers.** One player is Lolo, alone; the others are the hackers, who have 8 minutes to carry Lolo to their
+truck. The host is Lolo first, then another player at each round.
+
+- Lolo has all the weapons, the axe included, and is three times harder to hurt than a player in a deathmatch.
+- The hackers start next to the truck with the pistol, and find the other weapons in the building. They are at least five:
+  the game plays the missing ones. They do not hurt each other, and come back 5 seconds after a fall.
+- When a hacker sees Lolo, all of them know where Lolo is.
+- Once Lolo is down, a hacker who stays close for a second lifts them, then walks slowly and cannot shoot.
+- Lolo clicks as fast as possible to break free, with half of their health. Each time, it is a little harder.
+- Lolo wins at the end of the 8 minutes. If Lolo is down at that moment, the round goes on until they are free or in the truck.
+- After the round, any player can press R for the next one. The table shows how long each player held as Lolo.
+- It also works alone, against five hackers played by the game.
 
 ### Weapons
 
@@ -275,7 +288,8 @@ To check the pictures without playing,
 `tools/run.sh -MeylanAdvance=24 -MeylanFreeze -MeylanTour="player;lolo;hacker;4 5.2 6.7 100 -8"`
 takes a picture of each view in `Saved/Tour` and writes how long it takes to draw (see `ScreenTour.h`).
 `-MeylanMenu=title`, `multiplayer`, `pause` or `options` shows that page of the menu.
-`-MeylanDeathmatch -MeylanPlayers=3` shows a deathmatch with three players, who only stand there.
+`-MeylanDeathmatch -MeylanPlayers=3` shows a deathmatch with three players, who only stand there. `-MeylanHunt` does the same
+with Lolo against the hackers, and `-MeylanMe=1` shows it from the second player.
 `-MeylanNight=0.8` shows another time, from 0, the afternoon, to 1, the middle of the night.
 `-MeylanRide=6` shows the end of a game that is won, 6 seconds after the motorbike is seen.
 

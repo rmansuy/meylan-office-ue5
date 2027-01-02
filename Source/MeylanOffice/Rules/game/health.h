@@ -15,6 +15,7 @@ public:
     void update(float dt);
     void hurt(int damage, Vec3 from);
     void heal();         // all of it
+    void rise(float left);  // somebody who was down
     void put_on_vest();  // a new one
 
     float left() const { return left_; }

@@ -12,7 +12,8 @@ namespace
 {
 const FName Map(TEXT("/Game/Maps/Meylan"));
 constexpr float Patience = 12;  // seconds
-const TCHAR* const Deathmatch = TEXT("deathmatch");  // in the address of the level
+// In the address of the level, for the modes that are not the usual one.
+const TPair<Mode, const TCHAR*> Options[] = {{Mode::Deathmatch, TEXT("deathmatch")}, {Mode::Hunt, TEXT("hunt")}};
 }
 
 void UNetworkNews::Initialize(FSubsystemCollectionBase& Collection)
@@ -32,10 +33,18 @@ void UNetworkNews::Deinitialize()
 void UNetworkNews::Host(const UObject& World, Mode Played)
 {
 	Message.Empty();
-	UGameplayStatics::OpenLevel(&World, Map, true, Played == Mode::Deathmatch ? FString(TEXT("listen?")) + Deathmatch : FString(TEXT("listen")));
+	FString Address = TEXT("listen");
+	for (const auto& [Which, Option] : Options)
+		if (Which == Played) Address += FString(TEXT("?")) + Option;
+	UGameplayStatics::OpenLevel(&World, Map, true, Address);
 }
 
-Mode UNetworkNews::GetMode(const UWorld& World) { return World.URL.HasOption(Deathmatch) ? Mode::Deathmatch : Mode::Mission; }
+Mode UNetworkNews::GetMode(const UWorld& World)
+{
+	for (const auto& [Which, Option] : Options)
+		if (World.URL.HasOption(Option)) return Which;
+	return Mode::Mission;
+}
 
 void UNetworkNews::Join(APlayerController& Player, const FString& Address)
 {

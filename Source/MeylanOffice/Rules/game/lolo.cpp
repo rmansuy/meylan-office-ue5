@@ -47,6 +47,12 @@ void Lolo::be_carried(const Character& kidnapper) {
     punch_ = 0;
 }
 
+void Lolo::be_played(Vec3 feet, float yaw, int point, bool down) {
+    body_.put(feet, yaw);
+    if (point >= 0) body_.stand_near(point);
+    hidden_ = down;  // on their knees
+}
+
 void Lolo::update(const NavGrid& grid, const std::vector<Place>& places, const std::vector<Place>& corners,
                   const NavGrid::Field& to_lolo, std::vector<Hacker>& hackers, Dice& dice, float dt, const Place* axe) {
     fight(hackers, dt);

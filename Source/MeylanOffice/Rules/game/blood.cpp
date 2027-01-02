@@ -11,6 +11,7 @@ constexpr float kSpread = 0.12f;      // seconds for a stain
 constexpr float kPoolSpread = 9.0f;   // and for a pool
 constexpr float kRunning = 6.0f;      // seconds to run down a wall
 constexpr float kChest = 1.2f, kNeck = 1.5f;
+constexpr int kPlayers = 100000;      // their numbers, after the ones of the hackers
 constexpr float kLying = 0.6f;        // metres behind the feet: the middle of a body on the floor
 
 }  // namespace
@@ -65,10 +66,11 @@ void Blood::follow(const Game& game, float dt) {
             const Vec3 feet = hacker.body.feet();
             bleed(game, {hacker.number, hacker.health, hacker.spec().health, feet, hacker.spec().size, hacker.headless, feet - game.mission()->lolo().body().feet()}, now);  // or a blow of Lolo
         }
-    if (game.match())
+    if (game.match() || game.hunt())
         for (std::size_t i = 0; i < game.players().size(); ++i) {
             const Player& player = game.players()[i];
-            if (!player.gone()) bleed(game, {static_cast<int>(i), static_cast<int>(std::ceil(player.health().left())), static_cast<int>(Health::kFull), player.feet(), 1, false, player.feet() - player.health().from()}, now);
+            if (game.hunt() && game.hunt()->is_lolo(static_cast<int>(i))) continue;  // no blood on Lolo
+            if (!player.gone()) bleed(game, {kPlayers + static_cast<int>(i), static_cast<int>(std::ceil(player.health().left())), static_cast<int>(Health::kFull), player.feet(), 1, false, player.feet() - player.health().from()}, now);
         }
     health_ = std::move(now);
 }

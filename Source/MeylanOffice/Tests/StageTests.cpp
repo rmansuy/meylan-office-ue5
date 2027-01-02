@@ -19,6 +19,7 @@
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
 #include "ProceduralMeshComponent.h"
+#include "Network/NetworkNews.h"
 #include "Stage/CharacterView.h"
 #include "Stage/DebrisView.h"
 #include "Stage/GrenadeView.h"
@@ -403,6 +404,39 @@ bool FWreckageTest::RunTest(const FString&)
 	AddInfo(FString::Printf(TEXT("longest: %.1f ms"), Longest * 1000));
 	TestTrue(TEXT("fast enough to be done during a fight"), Longest < 0.02);
 	TestTrue(TEXT("as new in a new game"), Hidden() == 0 && Drawn() == Whole);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FModesTest, "Meylan.Stage.Modes", Flags)
+bool FModesTest::RunTest(const FString&)
+{
+	for (const auto& [Played, Option] : {TPair<Mode, const TCHAR*>(Mode::Mission, TEXT("")), {Mode::Deathmatch, TEXT("deathmatch")}, {Mode::Hunt, TEXT("hunt")}})
+	{
+		const FTestStage Stage;
+		if (*Option) Stage.GetWorld().URL.AddOption(Option);
+		TestEqual(FString(TEXT("the address of the level says the mode: ")) + Option, static_cast<int32>(UNetworkNews::GetMode(Stage.GetWorld())), static_cast<int32>(Played));
+	}
+
+	// A player is Lolo: the body holds the weapon of that player, and puts it away once down.
+	const FTestStage Stage;
+	AOfficeActor* Office = Stage.GetWorld().SpawnActor<AOfficeActor>();
+	UCharacterView* View = AddTo<UCharacterView>(*Office);
+	View->DressLolo(Office->GetSurfaces());
+	Game Rules(Office->GetLevel(), 1, Mode::Hunt);
+	const Player& Lolo = Rules.players()[0];
+	View->Show(Lolo, 0);
+	TestTrue(TEXT("the body of Lolo is where the player is"), FVector::Dist(View->GetComponentLocation(), FUnits::Place(Lolo.feet())) < 1);
+	const auto ShownGuns = [&] {
+		TArray<USceneComponent*> Parts;
+		View->GetChildrenComponents(true, Parts);
+		int32 Number = 0;
+		for (const USceneComponent* Part : Parts)
+			if (const UHackerGunView* Gun = Cast<UHackerGunView>(Part)) Number += !Gun->bHiddenInGame;
+		return Number;
+	};
+	TestEqual(TEXT("with a weapon"), ShownGuns(), 1);
+	View->HideGun(true);
+	TestEqual(TEXT("put away once down"), ShownGuns(), 0);
 	return true;
 }
 

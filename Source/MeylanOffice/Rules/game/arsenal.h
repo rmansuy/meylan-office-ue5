@@ -54,6 +54,7 @@ public:
 
     bool update(const Wish& wish, float dt);  // true when a shot leaves, or when a blow lands
     void find(WeaponKind kind);               // and takes it in the hands; only ammunition for one they already have
+    void take_at_once(WeaponKind kind) { kind_ = wanted_ = kind, change_left_ = 0; }  // at the beginning
     bool needs_ammo() const;                  // for what they have, less than what can be carried
     void find_ammo();                         // a box, for all the weapons
     void start_wave(int wave);                // a few more shots, if it is a new one

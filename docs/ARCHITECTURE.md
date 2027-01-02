@@ -98,13 +98,18 @@ packets. In `Source/MeylanOffice/Network`, `AMeylanPlayerController` carries the
 to the rules, and `UNetworkNews` opens, joins and leaves a game. On a guest there is no game mode: the controller creates
 the `AMissionActor`.
 
-### Two modes
+### Three modes
 
 `Game` is made for a `Mode`, which the packets of the host tell to the guests. To protect Lolo, it has a `Mission`; in a
 deathmatch it has a `Deathmatch` instead, with the time, the scores and who must come back. **Whoever reads `Game::mission()`
 or `Game::match()` must expect that there is none.** In a deathmatch, `Trail` remembers where each player was for the last
 0.4 second, so that a guest hits what they see, and `Pickups` counts in seconds instead of waves. The mode is in the address
-of the level that the host opens (`?deathmatch`).
+of the level that the host opens (`?deathmatch`, `?hunt`).
+
+When a player is Lolo, the game has both a `Hunt` and a `Mission`. `Hunt` has the time, the roles, who comes back and how Lolo
+breaks free. `Mission`, made with `Kind::Hunt`, has no waves: it keeps the hackers that nobody plays, who search, shoot and
+carry as usual, and its Lolo only follows the player (`Mission::follow`). **`Game::mission()` is therefore not enough to know
+that Lolo must be protected: look at `Game::hunt()` first.**
 
 ### Two spaces
 

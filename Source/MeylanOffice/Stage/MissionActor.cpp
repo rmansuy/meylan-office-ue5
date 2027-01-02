@@ -75,6 +75,7 @@ void AMissionActor::BeginPlay()
 		Sounds->LoadWords(FPaths::ProjectContentDir() / TEXT("Data/voices.txt"));
 		Rules = std::make_unique<Game>(Office->GetLevel(), FScreenTour().IsOn() ? 1 : FPlatformTime::Cycles(), Tour.IsOn() ? Tour.GetMode() : UNetworkNews::GetMode(*GetWorld()));
 		for (int32 I = 1; I < Tour.GetPlayers(); ++I) Rules->join();
+		if (Tour.IsOn()) Rules->watch(FMath::Min(Tour.GetMe(), static_cast<int32>(Rules->players().size()) - 1));
 	}
 	catch (const std::exception& Error)
 	{
@@ -208,8 +209,7 @@ void AMissionActor::ShowPeople(float Seconds)
 		HackerViews.Empty();
 		return;
 	}
-	LoloView->Show(Story->lolo(), Story->kidnapper() != nullptr, Seconds);
-	LoloView->SetVisibility(Story->state() != Mission::State::Lost && !GetRide().on(), true);  // otherwise in the truck, or on the motorbike
+	ShowLolo(*Story, Seconds);
 
 	TSet<int32> Here;
 	for (const Hacker& Who : Story->hackers())
@@ -234,10 +234,39 @@ void AMissionActor::ShowPeople(float Seconds)
 	}
 }
 
+void AMissionActor::ShowLolo(const Mission& Story, float Seconds)
+{
+	const Hunt* Chase = Rules->hunt();
+	const Player* Played = Chase && Chase->lolo() != Hunt::kNobody ? &Rules->players()[Chase->lolo()] : nullptr;
+	const bool bCarried = Rules->lolo_carried();
+	const bool bFights = Played && !Played->down() && !bCarried;
+	// First: it also shows the flash of the weapon, which Show() then hides.
+	LoloView->SetVisibility(Story.state() != Mission::State::Lost && !GetRide().on() && Played != &Rules->me(), true);  // otherwise in the truck, on the motorbike, or the one who looks
+	if (bFights) LoloView->Show(*Played, Seconds);
+	else LoloView->Show(Story.lolo(), bCarried, Seconds);
+	LoloView->HideGun(!bFights);
+	if (Rules->hands_full())
+	{ // The one who looks carries them: placed from here, since the copy from the host is late, and aside, to see the way.
+		Lolo Near = Story.lolo();
+		Near.be_played(Rules->feet(), Rules->camera().yaw, -1, true);
+		LoloView->Show(Near, true, 0);
+		const FVector OnShoulder(15, 30, 0);  // ahead, right, up
+		LoloView->AddWorldOffset(FUnits::Look(Rules->camera().yaw, 0).RotateVector(OnShoulder));
+	}
+}
+
 void AMissionActor::ShowPlayers(float Seconds)
 {
 	const std::vector<Player>& Players = Rules->players();
+	if (Dressed != Rules->mode())
+	{
+		for (const auto& [Number, View] : PlayerViews) View->DestroyComponent();
+		PlayerViews.Empty();
+		Dressed = Rules->mode();
+	}
+	const Hunt* Chase = Rules->hunt();
 	const auto IsShown = [&](int32 Number) {
+		if (Chase && Chase->is_lolo(Number)) return false;
 		return Number < static_cast<int32>(Players.size()) && &Players[Number] != &Rules->me() && !Players[Number].gone() && !GetRide().on();
 	};
 	for (auto It = PlayerViews.CreateIterator(); It; ++It)
@@ -256,7 +285,8 @@ void AMissionActor::ShowPlayers(float Seconds)
 			View = NewObject<UCharacterView>(this);
 			View->SetupAttachment(RootComponent);
 			View->RegisterComponent();
-			View->DressTeammate(Office->GetSurfaces());
+			if (Chase) View->DressHacker(HackerKind::Regular, Office->GetSurfaces());
+			else View->DressTeammate(Office->GetSurfaces());
 		}
 		View->Show(Players[Number], Seconds);
 	}
@@ -315,7 +345,7 @@ void AMissionActor::ShowAxes()
 	};
 	const Level& Place = Rules->level();
 	Add(AxeModel::Owner::Player, Place.axe, !Rules->axe_waits());
-	Add(AxeModel::Owner::Lolo, Place.lolo_axe, !Rules->mission() || Rules->mission()->lolo().has_axe());
+	Add(AxeModel::Owner::Lolo, Place.lolo_axe, !Rules->mission() || Rules->hunt() || Rules->mission()->lolo().has_axe());
 	Axes->Show(Parts);
 }
 

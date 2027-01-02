@@ -39,6 +39,10 @@ public:
     void shake(float amount);   // the eyes, by a grenade: up to 1
     void find_axe();
     void start_with_pistol();  // and nothing else
+    void rise(Vec3 feet, float health);  // after a fall
+    void hold(Vec3 feet);      // somebody carries them: they only look around, until they rise or are let go
+    void let_go() { held_ = false; }
+    bool held() const { return held_; }
 
     Camera camera() const;
     Vec3 feet() const { return feet_; }
@@ -90,4 +94,5 @@ private:
     int shots_ = 0;
     bool on_ground_ = false;
     bool gone_ = false;
+    bool held_ = false;
 };

@@ -55,6 +55,7 @@ void Player::update(const Controls& controls, const Room& room, float elapsed, f
     yaw_ += controls.turn;
     const float pitch_before = pitch_;
     pitch_ = std::clamp(pitch_ + controls.look_up, -kMaxPitch, kMaxPitch);
+    if (held_) return;
 
     const Vec3 right = Camera{{}, yaw_, 0}.right();
     const Vec3 ahead = Camera{{}, yaw_, 0}.forward();
@@ -87,6 +88,20 @@ void Player::update(const Controls& controls, const Room& room, float elapsed, f
     speed_ = dt > 0 ? (feet_ - before) * (1 / dt) : Vec3{};
     news_ = std::max(0.0f, news_ - dt);
     weapon_.update(controls.turn, pitch_ - pitch_before, on_ground_ && dt > 0 ? moved / dt : 0, dt);
+}
+
+void Player::rise(Vec3 feet, float health) {
+    health_.rise(health);
+    feet_ = feet;
+    fallen_ = fall_speed_ = 0;
+    held_ = false;
+}
+
+void Player::hold(Vec3 feet) {
+    feet_ = feet;
+    fall_speed_ = 0;
+    speed_ = {};
+    held_ = true;
 }
 
 void Player::recover(float dt) { shaken_ = std::max(0.0f, shaken_ - dt / kShakeTime); }
@@ -175,6 +190,7 @@ void Player::sync(Archive& data) {
     for (float* value : {&yaw_, &pitch_, &fall_speed_, &fallen_, &shaken_, &news_, &climbing_}) data.sync(*value);
     data.sync(shots_);
     data.sync(on_ground_);
+    data.sync(held_);
 }
 
 void Player::put(Vec3 feet, float yaw) {

@@ -22,6 +22,7 @@ public:
     void update(const NavGrid& grid, const std::vector<Place>& places, const std::vector<Place>& corners,
                 const NavGrid::Field& to_lolo, std::vector<Hacker>& hackers, Dice& dice, float dt, const Place* axe = nullptr);
     void be_carried(const Character& kidnapper);
+    void be_played(Vec3 feet, float yaw, int point, bool down);  // by a player, who decides everything
 
     const Character& body() const { return body_; }
     bool hidden() const { return hidden_; }     // crouched in a hiding place

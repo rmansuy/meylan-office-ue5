@@ -21,6 +21,7 @@ public:
     explicit Truck(const std::vector<Vec3>& corners);
 
     void come();
+    void park();  // it is there since a long time
     void leave();
     void update(float dt);
 

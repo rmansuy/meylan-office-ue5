@@ -40,6 +40,9 @@ private:
 	void DrawGrenades(const Grenades& Now);
 	void DrawPlayers(const Game& Now);  // where the other ones are
 	void DrawMatch(const Game& Now, const Deathmatch& Match);  // everyone against everyone
+	void DrawHunt(const Game& Now, const Hunt& Chase);  // one of them is Lolo
+	void DrawHuntEnd(const Hunt& Chase, int32 Me);
+	void DrawGauge(float Part, float Height, FLinearColor Color);  // under a message
 	void DrawKills(const Deathmatch& Match, int32 Me);
 	void DrawScores(const Deathmatch& Match, int32 Me, float Top);  // of everyone, the best first
 	void DrawPlayed(const Game& Now);  // what the player has: weapon, health...

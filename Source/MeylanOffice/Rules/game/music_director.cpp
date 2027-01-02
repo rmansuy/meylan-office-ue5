@@ -29,7 +29,7 @@ bool MusicDirector::fighting(const Game& game, int shots, int wounds) {
 MusicDirector::Mood MusicDirector::follow(const Game& game, float dt) {
     if (game.elapsed() < elapsed_) *this = {};  // a new game
     const Mission* mission = game.mission();
-    const bool played = mission ? mission->state() == Mission::State::Playing && !game.health().down() : game.match() && !game.match()->over();
+    const bool played = mission ? mission->state() == Mission::State::Playing && !game.over() && !game.health().down() : game.match() && !game.match()->over();
     if (!played) {
         mood_ = game.ride().coming() ? Mood::Ending : Mood::Calm;
     } else {
